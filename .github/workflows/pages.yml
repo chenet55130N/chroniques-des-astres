@@ -5,6 +5,8 @@ on:
     paths:
       - 'Astres-partie-1.zip'
       - 'Astres-partie-2.zip'
+      - 'patch26.py'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +35,10 @@ jobs:
           test -f site/manifest.webmanifest
           test -f site/sw.js
           test "$(find site -type f | wc -l)" -eq 552
+          python3 patch26.py site
+          python3 -c "import re,pathlib; s=pathlib.Path('site/index.html').read_text(); pathlib.Path('/tmp/astres-check.js').write_text(max(re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',s,re.S),key=len))"
+          node --check /tmp/astres-check.js
+          node --check site/sw.js
           touch site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
