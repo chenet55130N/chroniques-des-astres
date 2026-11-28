@@ -6,6 +6,8 @@ on:
       - 'Astres-partie-1.zip'
       - 'Astres-partie-2.zip'
       - 'patch26.py'
+      - 'Astralys-RC1-preview.zip'
+      - 'prepare_astralys_preview.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -40,6 +42,14 @@ jobs:
           node --check /tmp/astres-check.js
           node --check site/sw.js
           touch site/.nojekyll
+      - name: Préparer Astralys RC1 en parallèle
+        run: |
+          if [ -f Astralys-RC1-preview.zip ]; then
+            python3 prepare_astralys_preview.py site Astralys-RC1-preview.zip
+            node --check site/astralys-beta/sw.js
+          else
+            echo "Archive Astralys absente : la V10.26 reste seule publiée."
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
