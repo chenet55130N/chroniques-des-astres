@@ -8,6 +8,8 @@ on:
       - 'patch26.py'
       - 'Astralys-RC1-preview.zip'
       - 'prepare_astralys_preview.py'
+      - 'patch_rc2.py'
+      - 'test_rc2.cjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -46,7 +48,9 @@ jobs:
         run: |
           if [ -f Astralys-RC1-preview.zip ]; then
             python3 prepare_astralys_preview.py site Astralys-RC1-preview.zip
+            python3 patch_rc2.py site/astralys-beta
             node --check site/astralys-beta/sw.js
+            node test_rc2.cjs site/astralys-beta/index.html
           else
             echo "Archive Astralys absente : la V10.26 reste seule publiée."
           fi
