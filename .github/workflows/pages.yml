@@ -12,6 +12,7 @@ on:
       - 'test_rc2.cjs'
       - 'patch_rc3.py'
       - 'test_rc3.cjs'
+      - 'Astralys-RC4-reliques.zip'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -56,6 +57,16 @@ jobs:
             node --check site/astralys-beta/sw.js
             node test_rc2.cjs site/astralys-beta/index.html
             node test_rc3.cjs site/astralys-beta/index.html
+            if [ -f Astralys-RC4-reliques.zip ]; then
+              echo '85b66def0a12b7be95a2eeec1be03a32bd5a7f3808560400a555cfa9d8fd6650  Astralys-RC4-reliques.zip' | sha256sum -c -
+              mkdir -p /tmp/astralis-rc4
+              unzip -q Astralys-RC4-reliques.zip -d /tmp/astralis-rc4
+              python3 /tmp/astralis-rc4/apply.py site/astralys-beta
+              node --check site/astralys-beta/sw.js
+              node test_rc2.cjs site/astralys-beta/index.html
+              node test_rc3.cjs site/astralys-beta/index.html
+              node /tmp/astralis-rc4/test_rc4.cjs site/astralys-beta/index.html
+            fi
           else
             echo "Archive Astralys absente : la V10.26 reste seule publiée."
           fi
