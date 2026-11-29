@@ -129,6 +129,20 @@ jobs:
       - name: Appliquer l’icône officielle Astralys
         run: |
           if [ -d site/astralys-beta ]; then
+            # Ubuntu runners may ship ImageMagick 7 (magick) instead of convert.
+            if ! command -v magick >/dev/null 2>&1 && { ! command -v convert >/dev/null 2>&1 || ! command -v identify >/dev/null 2>&1; }; then
+              sudo apt-get update
+              sudo apt-get install -y imagemagick
+            fi
+            if command -v magick >/dev/null 2>&1; then
+              mkdir -p "$RUNNER_TEMP/astralys-imagemagick"
+              printf '%s\n' '#!/bin/sh' 'exec magick "$@"' > "$RUNNER_TEMP/astralys-imagemagick/convert"
+              printf '%s\n' '#!/bin/sh' 'exec magick identify "$@"' > "$RUNNER_TEMP/astralys-imagemagick/identify"
+              chmod +x "$RUNNER_TEMP/astralys-imagemagick/"*
+              export PATH="$RUNNER_TEMP/astralys-imagemagick:$PATH"
+            fi
+            convert -version
+            identify -version
             python3 patch_astralys_icon.py site/astralys-beta
             node --check site/astralys-beta/sw.js
             node test_rc10.cjs site/astralys-beta/index.html
