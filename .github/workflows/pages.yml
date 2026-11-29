@@ -22,6 +22,8 @@ on:
       - 'test_rc7.cjs'
       - 'patch_rc8.py'
       - 'test_rc8.cjs'
+      - 'patch_rc9.py'
+      - 'test_rc9.cjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -99,6 +101,14 @@ jobs:
               node test_rc6.cjs site/astralys-beta/index.html
               node test_rc7.cjs site/astralys-beta/index.html
               node test_rc8.cjs site/astralys-beta/index.html
+              python3 patch_rc9.py site/astralys-beta
+              node --check site/astralys-beta/sw.js
+              node test_rc2.cjs site/astralys-beta/index.html
+              node test_rc3.cjs site/astralys-beta/index.html
+              node test_rc6.cjs site/astralys-beta/index.html
+              node test_rc7.cjs site/astralys-beta/index.html
+              node test_rc8.cjs site/astralys-beta/index.html
+              node test_rc9.cjs site/astralys-beta/index.html
             fi
           else
             echo "Archive Astralys absente : la V10.26 reste seule publiée."
