@@ -1,0 +1,13 @@
+const fs=require('fs'),assert=require('node:assert/strict');const h=fs.readFileSync(process.argv[2],'utf8'),src=[...h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];let nodes={};let stub=()=>({innerHTML:'',value:'',classList:{add(){},remove(){},toggle(){}},style:{},querySelector(){return null}});let doc={body:stub(),getElementById(id){return nodes[id]??=stub()},querySelector(){return null},querySelectorAll(){return []}};const tests=String.raw`
+render=()=>{};persist=()=>{};showModal=()=>{};closeModal=()=>{};sound=()=>{};enqueue=()=>{};
+assert.equal(all.length,527);assert.equal(fusionStats7.before,149916);assert.equal(fusionStats7.after,74958);assert.equal(fusionStats7.outputs,168);assert.equal(Object.keys(supportRecipes8).length,74);
+let outputs=new Set(),m=all.filter(c=>c.type==='monster'),count=0;
+for(let a of m)for(let b of m){let f=fusePair(a.id,b.id);if(f.kind==='fusion'&&!supportRecipes8[key(a.id,b.id)]){count++;outputs.add(f.id);assert.equal(fusePair(b.id,a.id).id,f.id);assert.equal(rawFuse7RC(a.id,b.id).id,f.id)}}
+assert.equal(count,74958);assert.equal(outputs.size,168);for(let k of Object.keys(supportRecipes8))assert.equal(fusePair(...k.split('|')).id,rawFuse7RC(...k.split('|')).id);
+function setup(){save=fresh();sync11();save.sound=false;fxSpeed=0;start('mirror',true);game.turn=4;game.side='e';game.played=true;game.p.mon.fill(null);game.e.mon.fill(null);game.p.sup.fill(null);game.e.sup.fill(null);game.p.hp=8000;game.e.hp=8000;game.metrics11={};busy=false;}
+setup();game.e.deck=[];game.e.hand=[];assert.equal(draw('e'),false);assert.equal(game.won,true);assert.equal(game.e.hp,8000);
+setup();game.p.deck=[];game.p.hand=[];assert.equal(draw('p'),false);assert.equal(game.won,false);assert.equal(game.p.hp,8000);
+setup();game.e.mon[0]=unit10('M0_0',0,'atk');let d=m.find(c=>c.def>2000);game.p.mon[0]=unit10(d.id,0,'def');battle('e',0,0);assert.equal(game.metrics11.defenseWins,1);
+setup();game.turn=5;game.side='p';game.e.hp=1;let a=m.find(c=>c.atk>2500),def=m.find(c=>c.atk<500);let sa=a.stars[0],sd=STARS.findIndex((_,i)=>beats(sa,i));game.p.mon[0]=unit10(a.id,sa,'atk');game.e.mon[0]=unit10(def.id,sd,'atk');battle('p',0,0);assert.equal(game.won,true);assert.equal(state11().metrics.astralWins,1);
+console.log('RC7 : 527 cartes, 74 soutiens, 74 958 associations, 168 résultats, symétrie, défense, métrique finale, épuisement des deux decks validés.');
+`;new Function('document','window','localStorage','setTimeout','clearTimeout','navigator','module','assert',src+'\n'+tests)(doc,{},{getItem:()=>null,setItem(){}},()=>0,()=>{},{},undefined,assert);
