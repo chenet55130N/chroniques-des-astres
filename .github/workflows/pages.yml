@@ -147,6 +147,20 @@ jobs:
             node --check site/astralys-beta/sw.js
             node test_rc10.cjs site/astralys-beta/index.html
           fi
+      - name: Diagnostic des événements audio RC10
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path('site/astralys-beta/index.html')
+          s=p.read_text()
+          for m in re.finditer(r'\b(?:sound|enqueue|AudioContext|webkitAudioContext|Audio|playSound)\s*\(',s):
+              print(s[max(0,m.start()-110):min(len(s),m.end()+150)].replace('\n',' '))
+          for key in ['function sound','function enqueue','function render','function finish','function draw','function battle','function damage','function begin11','function resolvePower4','function start','let game=','const game=','function transition10']:
+              i=s.find(key)
+              if i!=-1: print('SOURCE',key,s[i:i+1800])
+          print('SW',Path('site/astralys-beta/sw.js').read_text()[-5000:])
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
