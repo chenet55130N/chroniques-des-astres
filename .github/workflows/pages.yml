@@ -41,6 +41,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -200,5 +201,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+      - name: Vérifier la disponibilité de l’archive Pages avant publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 24); do
+            if count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length'); then
+              if [ "$count" = "1" ]; then
+                echo "Archive github-pages disponible."
+                sleep 5
+                exit 0
+              fi
+            fi
+            echo "Archive en cours d’indexation ($i/24)."
+            sleep 5
+          done
+          echo "::error::Archive github-pages indisponible après vérification."
+          exit 1
       - uses: actions/deploy-pages@v4
         id: deployment
