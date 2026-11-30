@@ -32,6 +32,8 @@ on:
       - 'test_rc11_audio.cjs'
       - 'patch_rc11_1.py'
       - 'test_rc11_1.cjs'
+      - 'patch_rc11_2.py'
+      - 'test_rc11_2.cjs'
       - 'audio_rc11/**'
       - 'patch_astralys_icon.py'
       - 'astralys-icon-v1.webp'
@@ -176,10 +178,23 @@ jobs:
             node test_rc3.cjs site/astralys-beta/index.html
             node test_rc6.cjs site/astralys-beta/index.html
             node test_rc7.cjs site/astralys-beta/index.html
-            node test_rc9.cjs site/astralys-beta/index.html
             node test_rc10.cjs site/astralys-beta/index.html
             node test_rc11_audio.cjs site/astralys-beta/index.html
             node test_rc11_1.cjs site/astralys-beta/index.html
+          fi
+      - name: Appliquer et tester les récompenses RC11.2
+        run: |
+          if [ -d site/astralys-beta ]; then
+            python3 patch_rc11_2.py site/astralys-beta
+            node --check site/astralys-beta/sw.js
+            node test_rc2.cjs site/astralys-beta/index.html
+            node test_rc3.cjs site/astralys-beta/index.html
+            node test_rc6.cjs site/astralys-beta/index.html
+            node test_rc7.cjs site/astralys-beta/index.html
+            node test_rc10.cjs site/astralys-beta/index.html
+            node test_rc11_audio.cjs site/astralys-beta/index.html
+            node test_rc11_1.cjs site/astralys-beta/index.html
+            node test_rc11_2.cjs site/astralys-beta/index.html
           fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
