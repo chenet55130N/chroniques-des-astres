@@ -43,7 +43,10 @@ assert count==1 and "createOscillator()" not in s,"legacy oscillator still prese
 rep("sound(e.kind==='battle'?155:e.kind==='fusion'?760:420,.16);","audio11Event(e);")
 rep("kind:'battle',a:a.id,b:","kind:'battle',lost1,lost2,removed:(!g[s].mon[ai]||!!(d&&di!==null&&!o.mon[di])),removedDefender:!!(d&&di!==null&&!o.mon[di]),a:a.id,b:")
 rep("if(!fxSpeed||!cinemaQueue.length){cinemaRunning=false;","if(!fxSpeed||!cinemaQueue.length){cinemaRunning=false;audio11FlushResult();")
-rep('<button onclick="visualSettings()">Effets</button>','<button onclick="visualSettings()">Effets</button><button onclick="audioSettings11()">Audio</button>')
+# The RC10 build exposes the visual settings in both menus.
+button='<button onclick="visualSettings()">Effets</button>'
+assert s.count(button)==2,("visual settings menus",s.count(button))
+s=s.replace(button,button+'<button onclick="audioSettings11()">Audio</button>')
 assert "V11.0 RC10" in s
 s=s.replace("V11.0 RC10","V11.0 RC11")
 marker="\nrender();\n</script>"
