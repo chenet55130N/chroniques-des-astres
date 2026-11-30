@@ -27,6 +27,10 @@ on:
       - 'rc10.js'
       - 'patch_rc10.py'
       - 'test_rc10.cjs'
+      - 'patch_rc11_audio.py'
+      - 'rc11_audio.js'
+      - 'test_rc11_audio.cjs'
+      - 'audio_rc11/**'
       - 'patch_astralys_icon.py'
       - 'astralys-icon-v1.webp'
       - '.github/workflows/pages.yml'
@@ -147,20 +151,20 @@ jobs:
             node --check site/astralys-beta/sw.js
             node test_rc10.cjs site/astralys-beta/index.html
           fi
-      - name: Diagnostic des événements audio RC10
+      - name: Intégrer la bande sonore Astralys RC11 V3
         run: |
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          p=Path('site/astralys-beta/index.html')
-          s=p.read_text()
-          for m in re.finditer(r'\b(?:sound|enqueue|AudioContext|webkitAudioContext|Audio|playSound)\s*\(',s):
-              print(s[max(0,m.start()-110):min(len(s),m.end()+150)].replace('\n',' '))
-          for key in ['function sound','function enqueue','function render','function finish','function draw','function battle','function damage','function begin11','function resolvePower4','function start','let game=','const game=','function transition10']:
-              i=s.find(key)
-              if i!=-1: print('SOURCE',key,s[i:i+1800])
-          print('SW',Path('site/astralys-beta/sw.js').read_text()[-5000:])
-          PY
+          if [ -d site/astralys-beta ]; then
+            python3 patch_rc11_audio.py site/astralys-beta
+            node --check site/astralys-beta/sw.js
+            node --check rc11_audio.js
+            node test_rc2.cjs site/astralys-beta/index.html
+            node test_rc3.cjs site/astralys-beta/index.html
+            node test_rc6.cjs site/astralys-beta/index.html
+            node test_rc7.cjs site/astralys-beta/index.html
+            node test_rc8.cjs site/astralys-beta/index.html
+            node test_rc10.cjs site/astralys-beta/index.html
+            node test_rc11_audio.cjs site/astralys-beta/index.html
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
