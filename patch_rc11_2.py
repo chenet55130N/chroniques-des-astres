@@ -9,7 +9,17 @@ def rep(a,b):
     s=s.replace(a,b,1)
 rep("cards:({C:2,B:2,A:3,S:4}[rank])+(first&&!free?1:0),stars:({C:4,B:6,A:9,S:12}[rank])+Math.floor((duel.chapter||0)/2)+(first&&!free?5:0)", "cards:1,stars:6+Math.floor((duel.chapter||0)/2)+(first&&!free?5:0)")
 rep("cards:({C:2,B:2,A:3,S:4}[grade]||2)+(first?1:0),stars:({C:4,B:6,A:9,S:12}[grade]||4)+(first?10:0)", "cards:1,stars:6+(first?10:0)")
-rep("let fresh=pool.filter(c=>!s.economy.owned[c.id]);if(r()<.85){if(fresh.length)pool=fresh;else if(!reward.guaranteed||i!==0){let ceiling=Math.max(...pool.map(level));let missing=C.cards.filter(c=>ordinary(c)&&level(c)<=Math.min(cap,ceiling)&&!s.economy.owned[c.id]);if(missing.length)pool=missing;}}let c=pool[Math.floor(r()*pool.length)];s.economy.owned[c.id]", "pool=rewardBand112(C.cards.filter(c=>ordinary(c)&&level(c)<=rewardCap112(s)),rank);if(!pool.length)throw Error('Aucune carte de récompense éligible');let fresh=pool.filter(c=>!s.economy.owned[c.id]);if(fresh.length&&r()<.85)pool=fresh;let c=pool[Math.floor(r()*pool.length)];s.economy.owned[c.id]")
+# The global rank array is not the awarded grade. Bind the actual fifth parameter
+# in the award function and fail the build if its signature is not recognized.
+import re
+award_sig=re.search(r'\bfunction\s+award\s*\(([^)]*)\)\s*\{',s)
+assert award_sig, 'Missing award function'
+award_args=award_sig.group(1).split(',')
+assert len(award_args)>=5, ('Award signature',award_sig.group(0))
+award_grade=award_args[4].split('=')[0].strip()
+assert re.fullmatch(r'[A-Za-z_$][\w$]*',award_grade),award_grade
+print('RC11.2: award signature',award_sig.group(0),'grade parameter:',award_grade)
+rep("let fresh=pool.filter(c=>!s.economy.owned[c.id]);if(r()<.85){if(fresh.length)pool=fresh;else if(!reward.guaranteed||i!==0){let ceiling=Math.max(...pool.map(level));let missing=C.cards.filter(c=>ordinary(c)&&level(c)<=Math.min(cap,ceiling)&&!s.economy.owned[c.id]);if(missing.length)pool=missing;}}let c=pool[Math.floor(r()*pool.length)];s.economy.owned[c.id]", "pool=rewardBand112(C.cards.filter(c=>ordinary(c)&&level(c)<=rewardCap112(s)),"+award_grade+");if(!pool.length)throw Error('Aucune carte de récompense éligible');let fresh=pool.filter(c=>!s.economy.owned[c.id]);if(fresh.length&&r()<.85)pool=fresh;let c=pool[Math.floor(r()*pool.length)];s.economy.owned[c.id]")
 rep("Les victoires offrent 2 à 4 cartes, plus une en première victoire de campagne ou d’épreuve. Les récompenses privilégient les cartes non possédées sans dépasser les raretés débloquées (hors récompense rare garantie).", "Une victoire offre une seule carte ordinaire, même la première fois. Le rang détermine sa tranche de puissance parmi les cartes accessibles : C faible, B intermédiaire, A élevée, S très élevée. Les étoiles sont indépendantes du rang ; les cartes manquantes sont privilégiées dans la tranche. Les fragments scénaristiques et les limites de progression sont conservés.")
 marker='\nrender();\n</script>'
 js=r'''
@@ -30,7 +40,8 @@ function rewardCap112(s){
 }
 function rewardBand112(eligible,rank){
  let sorted=[...eligible].sort((a,b)=>rewardPower112(a)-rewardPower112(b)||String(a.id).localeCompare(String(b.id)));
- let q=Math.max(0,['C','B','A','S'].indexOf(rank)),n=sorted.length;
+ let q=['C','B','A','S'].indexOf(rank),n=sorted.length;
+ if(q<0)throw Error('Rang de victoire invalide : '+JSON.stringify(rank));
  if(!n)return [];
  let lo=Math.floor(q*n/4),hi=Math.max(lo+1,Math.floor((q+1)*n/4));
  return sorted.slice(lo,hi);
@@ -43,5 +54,5 @@ p.write_text(s)
 sw=root/'sw.js'
 w=sw.read_text()
 assert 'v11-rc11-1-icon2-audio3' in w
-sw.write_text(w.replace('v11-rc11-1-icon2-audio3','v11-rc11-2b-icon2-audio3'))
+sw.write_text(w.replace('v11-rc11-1-icon2-audio3','v11-rc11-2c-icon2-audio3'))
 print('RC11.2 : une carte par victoire, rang = puissance, étoiles indépendantes.')
