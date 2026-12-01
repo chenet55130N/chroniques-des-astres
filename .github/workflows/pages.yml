@@ -36,6 +36,8 @@ on:
       - 'test_rc11_2.cjs'
       - 'patch_rc11_3.py'
       - 'test_rc11_3.cjs'
+      - 'Astralys-RC11.4-immersif.zip'
+      - 'test_rc11_4_immersif.cjs'
       - 'audio_rc11/**'
       - 'patch_astralys_icon.py'
       - 'astralys-icon-v1.webp'
@@ -213,6 +215,25 @@ jobs:
           node test_rc11_1.cjs site/astralys-beta/index.html
           node test_rc11_2.cjs site/astralys-beta/index.html
           node test_rc11_3.cjs site/astralys-beta/index.html
+      - name: Appliquer et tester les arènes immersives RC11.4 validées
+        run: |
+          if [ -f Astralys-RC11.4-immersif.zip ]; then
+            echo 'f42d74af51232030bd700d88a71cef112c5101475ac3f55e0f21b9c590d7d949  Astralys-RC11.4-immersif.zip' | sha256sum -c -
+            test -d site/astralys-beta
+            unzip -oq Astralys-RC11.4-immersif.zip -d site/astralys-beta
+            node --check site/astralys-beta/sw.js
+            node test_rc2.cjs site/astralys-beta/index.html
+            node test_rc3.cjs site/astralys-beta/index.html
+            node test_rc6.cjs site/astralys-beta/index.html
+            node test_rc7.cjs site/astralys-beta/index.html
+            node test_rc10.cjs site/astralys-beta/index.html
+            node test_rc11_audio.cjs site/astralys-beta/index.html
+            node test_rc11_1.cjs site/astralys-beta/index.html
+            node test_rc11_2.cjs site/astralys-beta/index.html
+            node test_rc11_4_immersif.cjs site/astralys-beta/index.html
+          else
+            echo 'Archive RC11.4 immersive absente : conserver RC11.3.'
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
