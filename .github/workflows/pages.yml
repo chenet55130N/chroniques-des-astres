@@ -43,6 +43,9 @@ on:
       - 'audio_rc11/**'
       - 'patch_astralys_icon.py'
       - 'astralys-icon-v1.webp'
+      - 'rc12-preview-build.py'
+      - 'rc12-preview.part*'
+      - 'rc12-preview.sha256'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -248,6 +251,23 @@ jobs:
           else
             echo 'Archive RC11.5 absente : conserver la campagne RC11.4.'
           fi
+      - name: Construire la RC12 de test isolée si les fichiers sont disponibles
+        run: |
+          set -euo pipefail
+          files=(rc12-preview-build.py rc12-preview.sha256 rc12-preview.part01 rc12-preview.part02 rc12-preview.part03 rc12-preview.part04 rc12-preview.part05 rc12-preview.part06)
+          missing=()
+          for f in "${files[@]}"; do
+            if [ ! -f "$f" ]; then missing+=("$f"); fi
+          done
+          if [ "${#missing[@]}" -ne 0 ]; then
+            echo "::warning::RC12 TEST non disponible : fichiers manquants ${missing[*]}. Publication officielle inchangée."
+            exit 0
+          fi
+          echo '378577d0ad37e3eb79c4c7d3fd47c657ad03838cffdde73a4a507c9ca37a876c  rc12-preview-build.py' | sha256sum -c -
+          python3 rc12-preview-build.py site
+          node --check site/astralys-rc12-test/sw.js
+          test -f site/astralys-beta/index.html
+          test -f site/astralys-rc12-test/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
