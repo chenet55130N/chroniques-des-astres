@@ -37,6 +37,8 @@ on:
       - 'patch_rc11_3.py'
       - 'test_rc11_3.cjs'
       - 'Astralys-RC11.4-immersif.zip'
+      - 'Astralys-RC11.5-campagne.zip'
+      - 'test_rc11_5_campaign.cjs'
       - 'test_rc11_4_immersif.cjs'
       - 'audio_rc11/**'
       - 'patch_astralys_icon.py'
@@ -233,6 +235,18 @@ jobs:
             node test_rc11_4_immersif.cjs site/astralys-beta/index.html
           else
             echo 'Archive RC11.4 immersive absente : conserver RC11.3.'
+          fi
+      - name: Appliquer et tester la campagne RC11.5
+        run: |
+          if [ -f Astralys-RC11.5-campagne.zip ]; then
+            test -f Astralys-RC11.4-immersif.zip
+            echo '8981a99f85342427ef884427669f001c87740d47cc7db83806a6f63c8e69ffce  Astralys-RC11.5-campagne.zip' | sha256sum -c -
+            cp site/astralys-beta/index.html /tmp/astralys-rc114.html
+            unzip -oq Astralys-RC11.5-campagne.zip -d site/astralys-beta
+            node --check site/astralys-beta/sw.js
+            node test_rc11_5_campaign.cjs site/astralys-beta/index.html /tmp/astralys-rc114.html
+          else
+            echo 'Archive RC11.5 absente : conserver la campagne RC11.4.'
           fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
