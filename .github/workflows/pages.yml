@@ -48,6 +48,7 @@ on:
       - 'rc12-preview.sha256'
       - 'patch_rc12_fullscreen.py'
       - 'patch_rc12_portrait.py'
+      - 'rc12-gardien.webp'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -269,6 +270,13 @@ jobs:
           python3 rc12-preview-build.py site
           python3 patch_rc12_fullscreen.py site/astralys-rc12-test
           python3 patch_rc12_portrait.py site/astralys-rc12-test
+          if [ -f rc12-gardien.webp ]; then
+            echo '476faa844747a0dec3f01ad024497a5b6a3c34c70c03ed6ff037118919999fd4  rc12-gardien.webp' | sha256sum -c -
+            cp rc12-gardien.webp site/astralys-rc12-test/prologue/gardien.webp
+            python3 -c "from pathlib import Path; p=Path('site/astralys-rc12-test/sw.js'); s=p.read_text(); old='v11-rc12-prologue-preview-3'; assert s.count(old)==1; p.write_text(s.replace(old,'v11-rc12-prologue-preview-4'))"
+          else
+            echo 'Illustration définitive RC12 absente : conserver le visuel provisoire.'
+          fi
           python3 -c "import re,pathlib; s=pathlib.Path('site/astralys-rc12-test/index.html').read_text(); pathlib.Path('/tmp/rc12-fullscreen-check.js').write_text(max(re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',s,re.S),key=len))"
           node --check /tmp/rc12-fullscreen-check.js
           node --check site/astralys-rc12-test/sw.js
