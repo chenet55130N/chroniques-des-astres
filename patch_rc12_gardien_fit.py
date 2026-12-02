@@ -22,3 +22,17 @@ js=replace_once(js,'await c.addAll(FILES.slice(i,i+25));}})()','await c.addAll(F
 js=replace_once(js,'return await fetch(e.request);','return await fetch(e.request,{cache:"no-store"});')
 p.write_text(s);sw.write_text(js)
 print('RC12 TEST R6: full-height versioned card artwork, original untouched, independent cache refresh.')
+
+# R7: native square artwork selected by the player. Keep R6 until upload.
+new_art=Path('rc12-gardien-v7.webp')
+if new_art.is_file():
+    import hashlib, shutil
+    assert hashlib.sha256(new_art.read_bytes()).hexdigest()=='7f9c2dcf2b47ab253b2bed54b6bce4dfdafb7905f2191e2a9af6213b1e2039cb'
+    shutil.copyfile(new_art,root/'prologue/gardien-v7.webp')
+    s=replace_once(s,'./prologue/gardien-v6.svg','./prologue/gardien-v7.webp')
+    s=replace_once(s,css,'<style id="pr12-gardien-fit-v7">img[src$="/gardien-v7.webp"]{object-fit:cover!important;object-position:50% 40%!important;background:none!important}</style>')
+    s=replace_once(s,'RC12 · TEST R6</div>','RC12 · TEST R7</div>')
+    js=replace_once(js,'./prologue/gardien-v6.svg','./prologue/gardien-v7.webp')
+    js=replace_once(js,'v11-rc12-prologue-preview-6','v11-rc12-prologue-preview-7')
+    p.write_text(s);sw.write_text(js)
+    print('RC12 TEST R7: selected square artwork, no blurred margins, unchanged save keys and statistics.')
