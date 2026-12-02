@@ -57,7 +57,7 @@ on:
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   actions: read
   pages: write
   id-token: write
@@ -288,8 +288,45 @@ jobs:
           node --check site/astralys-rc12-test/sw.js
           test -f site/astralys-beta/index.html
           test -f site/astralys-rc12-test/index.html
+      - name: Récupérer l’archive M1 depuis Google Drive si nécessaire
+        run: |
+          set -euo pipefail
+          parts=(rc12-m1.part{01..09})
+          missing=0
+          for p in "${parts[@]}"; do
+            if [ ! -f "$p" ]; then missing=1; fi
+          done
+          if [ "$missing" -eq 0 ]; then
+            echo "Les neuf parties M1 sont déjà présentes dans le dépôt."
+            exit 0
+          fi
+          python3 -m venv "$RUNNER_TEMP/astralys-drive-venv"
+          "$RUNNER_TEMP/astralys-drive-venv/bin/pip" install --disable-pip-version-check gdown==5.2.0
+          "$RUNNER_TEMP/astralys-drive-venv/bin/gdown" '1IGwE3_5Wdy1OHtibOHFg6QeiLCInAiFu' -O "$RUNNER_TEMP/astralys-m1.zip"
+          echo "dd231b03dac3fe82bdf695d0c0a60a4230aa6f0960e3c7d35bc15db70ea94872  $RUNNER_TEMP/astralys-m1.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import os, zipfile, shutil
+          from pathlib import Path
+          archive=Path(os.environ['RUNNER_TEMP'])/'astralys-m1.zip'
+          names=[f'rc12-m1.part{i:02d}' for i in range(1,10)]
+          with zipfile.ZipFile(archive) as z:
+              assert sorted(z.namelist())==names
+              for i,name in enumerate(names):
+                  assert z.getinfo(name).file_size==(24500000 if i<8 else 22056516)
+                  with z.open(name) as src, open(name,'wb') as dst:
+                      shutil.copyfileobj(src,dst)
+          print('Archive M1 authentique : neuf parties extraites.')
+          PY
       - name: Publier la RC12 officielle si les huit vidéos M1 validées sont complètes
         run: python3 patch_rc12_official.py site
+      - name: Conserver définitivement les huit vidéos dans GitHub après validation
+        run: |
+          set -euo pipefail
+          git add -- rc12-m1.part{01..09}
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Conserver les huit cinématiques M1 validées de la RC12'
+            git push origin HEAD:refs/heads/main
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
