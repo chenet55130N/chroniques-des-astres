@@ -1,4 +1,4 @@
-name: Astralys - validation M1 en conditions réelles
+name: Astralys - production M1 huit cinematiques
 on:
   push:
     branches: [astralys-essais-voix]
@@ -6,38 +6,56 @@ on:
 permissions:
   contents: read
 jobs:
-  samples:
+  voices:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        chapter: ['01','02','03','04','05','06','07','08']
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Installer Supertonic
         run: python -m pip install supertonic
-      - name: Générer M1 à vitesse naturelle
+      - name: Générer la narration M1 par séquence de sous-titres
+        env:
+          CHAPTER: ${{ matrix.chapter }}
         run: |
           mkdir -p samples
           python - <<'PY'
           from supertonic import TTS
-          import wave
+          import os, json, textwrap, wave
+          from pathlib import Path
+          chapter=os.environ['CHAPTER']
+          rows=json.loads("{\"01\":[\"En des temps perdus dans le temps lui-même, les astres vivaient en harmonie.\",\"Cinq royaumes, aussi différents que les forces qui les animaient, partageaient un équilibre ancestral.\",\"Au cœur de cet équilibre rayonnait la Couronne céleste, protégée par quatre sceaux sacrés.\",\"Tant que ces sceaux demeuraient intacts, l’harmonie des astres semblait éternelle.\",\"Mais un jour, le Néant brisa les sceaux de la Couronne céleste.\",\"Privée de ses protections, la Couronne se fractura en huit fragments, qui se dispersèrent parmi les astres.\",\"L’harmonie céda alors sa place au chaos. Pourtant, de cette tragédie naquit une prophétie, dont les paroles traversèrent les âges…\",\"Seules les forces présentes lors de sa destruction pourront un jour la réunifier et offrir à un cœur céleste une chance de rétablir l’équilibre des cinq royaumes.\",\"Les siècles passèrent… La prophétie sombra peu à peu dans l’oubli. Les fragments furent convoités, recherchés, puis revendiqués par des êtres avides de puissance.\",\"Leur pouvoir devint l’objet de convoitises et d’affrontements. Pendant ce temps, dans les profondeurs des astres, le Néant attendait…\",\"Mais aujourd’hui, alors que les ténèbres étendent de nouveau leur emprise sur les cinq royaumes, les paroles de cette ancienne prophétie résonnent à nouveau.\",\"Un cœur céleste s’apprête à défier le destin… Le tien.\"],\"02\":[\"Réveille-toi…\",\"Enfin… te voilà.\",\"Ne crains rien, jeune voyageur.\",\"Tu te trouves dans le sanctuaire où sont préservées les mémoires des astres.\",\"Depuis des siècles, j’observe les royaumes perdre leur lumière.\",\"Depuis des siècles, j’attends que les paroles d’une ancienne prophétie prennent vie.\",\"Seules les forces présentes lors de sa destruction pourront un jour la réunifier\",\"et offrir à un cœur céleste une chance de rétablir l’équilibre des cinq royaumes.\",\"Ces paroles renferment encore bien des mystères.\",\"Serais-tu ce cœur céleste ?\",\"Seul ton voyage nous permettra de le découvrir.\",\"Depuis des temps immémoriaux, les essences des créatures\",\"et les pouvoirs de la magie céleste sont scellés dans des cartes.\",\"Certaines renferment des forces que même les plus anciens d’entre nous redoutent.\",\"Mais souviens-toi : posséder une puissance et savoir la maîtriser sont deux choses bien différentes.\",\"Approche, jeune cœur céleste.\",\"Il est temps pour toi d’apprendre.\"],\"03\":[\"Observe attentivement cette carte. Elle renferme une essence céleste, une\",\"créature dont la puissance demeure scellée.\",\"Lorsque tu invoques une essence, l’énergie des astres lui permet\",\"de prendre forme sur le terrain.\",\"Regarde. La lumière se rassemble… le sceau s’ouvre… et l’essence\",\"se libère.\",\"Chaque créature possède sa propre force et sa propre résistance.\",\"Apprends à les connaître avant de les engager au combat.\",\"Tu viens d’assister à la libération d’une essence céleste. Mais\",\"observer ne suffit pas.\",\"Il est temps pour toi de ressentir cette puissance… et\",\"d’apprendre à la maîtriser. À ton tour, jeune cœur céleste.\"],\"04\":[\"Jusqu’à présent, j’ai guidé chacun de tes pas.\",\"Mais le destin des cinq royaumes ne saurait reposer sur un cœur qui doute de ses propres décisions.\",\"Il est temps de mettre tes connaissances à l’épreuve.\",\"Aujourd’hui, je ne serai plus ton guide.\",\"Je serai ton adversaire.\",\"Montre-moi ce que les astres t’ont enseigné, jeune cœur céleste.\"],\"05\":[\"Ainsi donc… les astres ne se seraient peut-être pas trompés.\",\"Tu possèdes désormais les connaissances nécessaires pour entreprendre ton voyage.\",\"Mais ce que je t’ai enseigné n’est qu’une infime partie de ce que notre univers renferme.\",\"Les huit fragments de la Couronne sont aujourd’hui entre les mains de ceux que l’on nomme les Hérétiques de la Couronne.\",\"Chacun d’eux convoite une puissance dont il ne comprend pas nécessairement les conséquences.\",\"Retrouve-les. Affronte-les.\",\"Mais garde-toi de reproduire les erreurs de ceux qui ont précipité notre monde dans le chaos.\",\"Les fragments ne constituent qu’une partie du mystère. N’oublie jamais les paroles de la prophétie.\",\"Accepte ces essences. Elles constitueront les premiers compagnons de ton voyage.\",\"Et avec elles, le Gardien de la première lumière. Que son éclat te rappelle que l’espoir n’est jamais perdu.\",\"D’autres viendront. Certaines te sembleront insignifiantes.\",\"Pourtant, même la plus humble des créatures peut jouer un rôle déterminant lorsqu’elle se trouve entre les bonnes mains.\",\"Et si le doute venait à t’envahir, les portes de ce sanctuaire te resteront ouvertes.\",\"Va, cœur céleste. Que les astres éclairent ton chemin… là où la lumière elle-même a disparu.\"],\"06\":[\"\",\"Tu l’as fait, jeune cœur céleste… Les huit fragments de la Couronne céleste sont de nouveau réunis.\",\"Bien des êtres ont convoité ce pouvoir… Mais rares sont ceux qui ont seulement approché ce résultat.\",\"Pourtant… regarde. La Couronne refuse encore de renaître.\",\"Car les fragments, à eux seuls, ne suffisent pas. Sans les quatre sceaux sacrés, son union serait incomplète… instable… et dangereuse.\",\"Aux confins des royaumes demeurent quatre Souverains célestes. Chacun protège l’un des sceaux ancestraux.\",\"Si tu veux rendre à la Couronne sa véritable puissance, il te faudra traverser leurs domaines… comprendre leurs forces… et triompher d’eux.\",\"Les sceaux ne se remportent pas par la seule force. Il faut comprendre les royaumes qui les ont vus naître.\",\"N’oublie jamais ceci : un deck puissant ne suffit pas toujours. Il faut savoir l’accorder au royaume que l’on affronte.\",\"Les fragments t’ont conduit jusqu’ici. Les sceaux te montreront si tu es réellement digne d’aller plus loin.\",\"\"],\"07\":[\"Les sceaux répondent enfin à l’appel des fragments… et les astres s’alignent à nouveau.\",\"Depuis la chute de la Couronne, jamais une telle convergence n’avait eu lieu.\",\"Tu as franchi les épreuves des royaumes. Tu as fait ce que bien d’autres auraient jugé impossible.\",\"Mais lorsqu’une lumière renaît… elle attire aussi le regard de ce qui la hait.\",\"Néantor. L’incarnation du Néant. L’ombre qui a brisé les sceaux. La force contre laquelle même les puissances les plus anciennes ont vacillé.\",\"N’espère pas le vaincre avec la seule assurance de tes victoires passées. Le dernier affrontement exigera davantage que du courage.\",\"Analyse tes cartes. Réévalue tes choix. Certaines essences renferment des forces que tu n’as peut-être pas encore appris à maîtriser.\",\"Souviens-toi de mes enseignements : la véritable puissance ne réside pas uniquement dans les cartes que tu possèdes, mais dans la manière dont tu les utilises.\",\"Car face à Néantor, aucune faiblesse ne restera impunie.\",\"Tu as parcouru un long chemin depuis notre première rencontre. Prépare-toi, cœur céleste… car la fin de ton voyage approche.\",\"\"],\"08\":[\"\",\"En des temps perdus dans le temps lui-même, les astres vivaient en harmonie.\",\"Puis vint le Néant… et avec lui, la chute de la Couronne céleste. Les royaumes sombrèrent dans le chaos, et l’espoir devint peu à peu un souvenir.\",\"Mais là où la lumière semblait devoir s’éteindre à jamais, un cœur céleste refusa de céder.\",\"Il traversa les royaumes. Réunit les fragments. Ralluma les sceaux. Et affronta les ténèbres jusque dans leur origine.\",\"Les forces présentes lors de la destruction de la Couronne étaient enfin réunies. La prophétie trouvait son accomplissement.\",\"Et les astres retrouvèrent leur harmonie.\",\"\",\"Lorsque tu as franchi les portes de mon sanctuaire, tu n’étais encore qu’une étincelle. Je t’ai enseigné la maîtrise des essences et les rudiments de la magie céleste.\",\"Mais le courage, la persévérance et la sagesse dont tu as fait preuve tout au long de ton voyage… tu les as trouvés en toi-même.\",\"Aujourd’hui, tu es devenu une lumière que même le Néant n’a pu éteindre. Les cinq royaumes te doivent leur équilibre retrouvé.\",\"Les astres se souviendront de toi. Merci… cœur céleste.\",\"Ainsi s’achève la légende de la Couronne brisée. Mais parmi les astres, ton histoire ne s’éteindra jamais.\",\"\"]}")
           tts=TTS(intra_op_num_threads=2, inter_op_num_threads=2)
-          texts={
-            'narrateur': "En des temps perdus dans le temps lui-même, les astres vivaient en harmonie. Puis vint le Néant… et avec lui, la chute de la Couronne céleste. Les royaumes sombrèrent dans le chaos, et l'espoir devint peu à peu un souvenir.",
-            'orevan': "Tu l'as fait, jeune cœur céleste… Les huit fragments de la Couronne céleste sont de nouveau réunis. Bien des êtres ont convoité ce pouvoir… Mais rares sont ceux qui ont seulement approché ce résultat. Pourtant… regarde. La Couronne refuse encore de renaître."
-          }
-          for role,txt in texts.items():
-              wav,dur=tts.synthesize(txt,voice_style=tts.get_voice_style('M1'),lang='fr',speed=1.0,total_steps=10)
-              path='samples/'+role+'.wav'
-              tts.save_audio(wav,path)
-              with wave.open(path,'rb') as w:
-                  assert w.getnframes()>0
-                  print(role,w.getnframes()/w.getframerate())
-              open('samples/'+role+'.txt','w').write(txt)
+          style=tts.get_voice_style('M1')
+          entries=[]
+          for group,txt in enumerate(rows[chapter]):
+              caps=textwrap.wrap(txt,112,break_long_words=False) if chapter in ('06','07','08') and txt else [txt]
+              for cap in caps:
+                  i=len(entries)
+                  if not cap:
+                      entries.append({'i':i,'text':'','group':group})
+                      continue
+                  # Preserve words and normalize punctuation only. No timing or effect manipulation.
+                  spoken=cap.replace('’',"'").replace('…',',')
+                  if spoken.endswith(','): spoken=spoken[:-1]+'.'
+                  wav,dur=tts.synthesize(spoken,voice_style=style,lang='fr',speed=1.0,total_steps=10)
+                  path=f'samples/{i:03d}.wav'
+                  tts.save_audio(wav,path)
+                  with wave.open(path,'rb') as w:
+                      duration=w.getnframes()/w.getframerate()
+                  assert duration>0
+                  entries.append({'i':i,'text':cap,'group':group,'duration':duration})
+                  print(chapter,i,round(duration,2),cap,flush=True)
+          Path('samples/manifest.json').write_text(json.dumps(entries,ensure_ascii=False,indent=2))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: astralys-m1-mixage
+          name: astralys-m1-${{ matrix.chapter }}
           path: samples/
           retention-days: 7
           if-no-files-found: error
