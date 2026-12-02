@@ -51,6 +51,9 @@ on:
       - 'rc12-gardien.webp'
       - 'patch_rc12_gardien_fit.py'
       - 'rc12-gardien-v7.webp'
+      - 'rc12-m1.part*'
+      - 'rc12-m1-transcripts.json'
+      - 'patch_rc12_official.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -285,6 +288,8 @@ jobs:
           node --check site/astralys-rc12-test/sw.js
           test -f site/astralys-beta/index.html
           test -f site/astralys-rc12-test/index.html
+      - name: Publier la RC12 officielle si les huit vidéos M1 validées sont complètes
+        run: python3 patch_rc12_official.py site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
