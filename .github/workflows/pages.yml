@@ -55,6 +55,7 @@ on:
       - 'rc12-m1-transcripts.json'
       - 'patch_rc12_official.py'
       - 'patch_rc12_nav.py'
+      - 'patch_rc122_duel_test.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -332,6 +333,11 @@ jobs:
         run: |
           python3 patch_rc12_nav.py site/astralys-beta
           python3 patch_rc12_nav.py site/astralys-rc12-test
+      - name: Tester les commandes tactiles RC12.2 uniquement dans la version TEST
+        run: |
+          python3 patch_rc122_duel_test.py site/astralys-rc12-test
+          grep -q 'RC12.1 · OFFICIELLE' site/astralys-beta/index.html
+          if grep -q 'rc122-gesture-test' site/astralys-beta/index.html; then exit 1; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
