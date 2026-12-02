@@ -50,6 +50,7 @@ on:
       - 'patch_rc12_portrait.py'
       - 'rc12-gardien.webp'
       - 'patch_rc12_gardien_fit.py'
+      - 'rc12-gardien-v7.webp'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
