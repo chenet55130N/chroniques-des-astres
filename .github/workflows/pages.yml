@@ -54,6 +54,7 @@ on:
       - 'rc12-m1.part*'
       - 'rc12-m1-transcripts.json'
       - 'patch_rc12_official.py'
+      - 'patch_rc12_nav.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -327,6 +328,10 @@ jobs:
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Conserver les huit cinématiques M1 validées de la RC12'
             git push origin HEAD:refs/heads/main
           fi
+      - name: Appliquer la navigation simplifiée RC12.1
+        run: |
+          python3 patch_rc12_nav.py site/astralys-beta
+          python3 patch_rc12_nav.py site/astralys-rc12-test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
