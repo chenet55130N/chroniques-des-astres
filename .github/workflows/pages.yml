@@ -49,6 +49,7 @@ on:
       - 'patch_rc12_fullscreen.py'
       - 'patch_rc12_portrait.py'
       - 'rc12-gardien.webp'
+      - 'patch_rc12_gardien_fit.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -274,6 +275,7 @@ jobs:
             echo '476faa844747a0dec3f01ad024497a5b6a3c34c70c03ed6ff037118919999fd4  rc12-gardien.webp' | sha256sum -c -
             cp rc12-gardien.webp site/astralys-rc12-test/prologue/gardien.webp
             python3 -c "from pathlib import Path; p=Path('site/astralys-rc12-test/sw.js'); s=p.read_text(); old='v11-rc12-prologue-preview-3'; assert s.count(old)==1; p.write_text(s.replace(old,'v11-rc12-prologue-preview-4'))"
+            python3 patch_rc12_gardien_fit.py site/astralys-rc12-test
           else
             echo 'Illustration définitive RC12 absente : conserver le visuel provisoire.'
           fi
