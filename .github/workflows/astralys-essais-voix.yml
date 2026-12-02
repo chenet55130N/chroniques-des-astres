@@ -1,4 +1,4 @@
-name: Astralys - comparaison nouvelle synthèse française
+name: Astralys - validation M1 en conditions réelles
 on:
   push:
     branches: [astralys-essais-voix]
@@ -15,25 +15,29 @@ jobs:
           python-version: '3.11'
       - name: Installer Supertonic
         run: python -m pip install supertonic
-      - name: Générer les essais à vitesse normale
+      - name: Générer M1 à vitesse naturelle
         run: |
           mkdir -p samples
           python - <<'PY'
           from supertonic import TTS
           import wave
           tts=TTS(intra_op_num_threads=2, inter_op_num_threads=2)
-          txt="Tu l'as fait, jeune cœur céleste. Les huit fragments de la Couronne céleste sont de nouveau réunis. Pourtant, regarde. La Couronne refuse encore de renaître. Les astres se souviendront de toi."
-          for name in ['M1','M2','M3']:
-              wav,dur=tts.synthesize(txt,voice_style=tts.get_voice_style(name),lang='fr',speed=1.0,total_steps=10)
-              path='samples/Astralys-'+name+'.wav'
+          texts={
+            'narrateur': "En des temps perdus dans le temps lui-même, les astres vivaient en harmonie. Puis vint le Néant… et avec lui, la chute de la Couronne céleste. Les royaumes sombrèrent dans le chaos, et l'espoir devint peu à peu un souvenir.",
+            'orevan': "Tu l'as fait, jeune cœur céleste… Les huit fragments de la Couronne céleste sont de nouveau réunis. Bien des êtres ont convoité ce pouvoir… Mais rares sont ceux qui ont seulement approché ce résultat. Pourtant… regarde. La Couronne refuse encore de renaître."
+          }
+          for role,txt in texts.items():
+              wav,dur=tts.synthesize(txt,voice_style=tts.get_voice_style('M1'),lang='fr',speed=1.0,total_steps=10)
+              path='samples/'+role+'.wav'
               tts.save_audio(wav,path)
               with wave.open(path,'rb') as w:
-                  print(name,w.getnframes()/w.getframerate())
-          open('samples/Texte.txt','w').write(txt)
+                  assert w.getnframes()>0
+                  print(role,w.getnframes()/w.getframerate())
+              open('samples/'+role+'.txt','w').write(txt)
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: astralys-supertonic
+          name: astralys-m1-mixage
           path: samples/
           retention-days: 7
           if-no-files-found: error
