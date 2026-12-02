@@ -31,7 +31,7 @@ jobs:
             printf '%s\n' "En des temps perdus dans le temps lui-même, les astres vivaient en harmonie. Mais un jour, le Néant brisa les sceaux de la Couronne céleste." | python -m piper --model models/fr_FR-mls-medium.onnx --speaker "$i" --length_scale 1.10 --output_file /tmp/narrateur.wav
             printf '%s\n' "Tu l’as fait, jeune cœur céleste. Les huit fragments de la Couronne céleste sont de nouveau réunis. Pourtant… regarde. La Couronne refuse encore de renaître." | python -m piper --model models/fr_FR-mls-medium.onnx --speaker "$i" --length_scale 1.15 --output_file /tmp/orevan.wav
             for role in narrateur orevan; do
-              ffmpeg -hide_banner -loglevel error -y -i "/tmp/$role.wav" -af 'highpass=f=65,lowpass=f=9500,loudnorm=I=-18:TP=-2:LRA=8' -c:a libmp3lame -b:a 128k "samples/voix-$i-$role.mp3"
+              cp "/tmp/$role.wav" "samples/voix-$i-$role.wav"
             done
           done
           printf '%s\n' 'Piper, voix fr_FR-mls-medium. Dataset Multilingual LibriSpeech (Pratap et al.), CC BY 4.0, https://www.openslr.org/94/ ; https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/mls/medium. Essais de synthèse, aucune modification du jeu.' > samples/CREDITS.txt
