@@ -24,17 +24,59 @@ jobs:
           curl --retry 2 -fL "$base/fr_FR-mls-medium.onnx" -o models/fr_FR-mls-medium.onnx
           curl --retry 2 -fL "$base/fr_FR-mls-medium.onnx.json" -o models/fr_FR-mls-medium.onnx.json
           curl --retry 2 -fL "$base/MODEL_CARD" -o samples/MODEL_CARD.txt
-      - name: Produire des essais sur les textes du jeu
+      - name: Produire trois variantes de la voix 01
         run: |
           set -euo pipefail
-          for i in 0 1 2 3; do
-            printf '%s\n' "En des temps perdus dans le temps lui-même, les astres vivaient en harmonie. Mais un jour, le Néant brisa les sceaux de la Couronne céleste." | python -m piper --model models/fr_FR-mls-medium.onnx --speaker "$i" --length_scale 1.10 --output_file /tmp/narrateur.wav
-            printf '%s\n' "Tu l’as fait, jeune cœur céleste. Les huit fragments de la Couronne céleste sont de nouveau réunis. Pourtant… regarde. La Couronne refuse encore de renaître." | python -m piper --model models/fr_FR-mls-medium.onnx --speaker "$i" --length_scale 1.15 --output_file /tmp/orevan.wav
-            for role in narrateur orevan; do
-              cp "/tmp/$role.wav" "samples/voix-$i-$role.wav"
-            done
-          done
-          printf '%s\n' 'Piper, voix fr_FR-mls-medium. Dataset Multilingual LibriSpeech (Pratap et al.), CC BY 4.0, https://www.openslr.org/94/ ; https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/mls/medium. Essais de synthèse, aucune modification du jeu.' > samples/CREDITS.txt
+          cat > /tmp/essais.py <<'PY'
+          import wave, subprocess, numpy as np
+          from pathlib import Path
+          phrases=[
+            ("En des temps perdus dans le temps lui-même.", 380),
+            ("Les astres vivaient en harmonie.", 650),
+            ("Mais un jour, le Néant brisa les sceaux de la Couronne céleste.", 1100),
+            ("Tu l'as fait, jeune cœur céleste.", 480),
+            ("Les huit fragments de la Couronne céleste sont de nouveau réunis.", 650),
+            ("Pourtant.", 420),
+            ("Regarde.", 550),
+            ("La Couronne refuse encore de renaître.", 900),
+          ]
+          for name, scale, noise, warm, pause in [
+            ('A-naturelle',1.22,0.55,0.12,1.0),
+            ('B-chaleureuse',1.32,0.48,0.22,1.15),
+            ('C-solennelle',1.42,0.48,0.16,1.3),
+          ]:
+            parts=[]
+            rate=None
+            for i,(phrase,ms) in enumerate(phrases):
+              tmp=Path('/tmp/phrase.wav')
+              subprocess.run(['python','-m','piper','--model','models/fr_FR-mls-medium.onnx','--speaker','0','--length_scale',str(scale),'--noise_scale',str(noise),'--noise_w','0.65','--output_file',str(tmp)],input=phrase+'\n',text=True,check=True)
+              with wave.open(str(tmp),'rb') as w:
+                rate=w.getframerate()
+                assert w.getnchannels()==1 and w.getsampwidth()==2
+                x=np.frombuffer(w.readframes(w.getnframes()),dtype='<i2').astype(np.float64)/32768
+              active=np.flatnonzero(np.abs(x)>0.008)
+              if len(active):
+                x=x[max(0,active[0]-int(rate*.045)):min(len(x),active[-1]+int(rate*.09)+1)]
+              # gentle high-frequency softening, no artificial pitch or echo
+              z=np.empty_like(x); v=0.
+              for j,a in enumerate(x):
+                v=.35*v+.65*a
+                z[j]=v
+              x=(1-warm)*x+warm*z
+              rms=np.sqrt(np.mean(x*x))+1e-8
+              x=x*min(.095/rms,.85/(np.max(np.abs(x))+1e-8))
+              n=min(int(rate*.012),len(x)//2)
+              if n:
+                x[:n]*=np.linspace(0,1,n)
+                x[-n:]*=np.linspace(1,0,n)
+              parts.extend([x,np.zeros(int(rate*ms*pause/1000))])
+            audio=np.concatenate(parts)
+            with wave.open('samples/voix-01-'+name+'.wav','wb') as w:
+              w.setnchannels(1);w.setsampwidth(2);w.setframerate(rate)
+              w.writeframes((np.clip(audio,-1,1)*32767).astype('<i2').tobytes())
+          PY
+          python /tmp/essais.py
+          printf '%s\n' 'Piper fr_FR-mls-medium, locuteur 0. Essais de rythme, sans modification du jeu.' > samples/CREDITS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: astralys-essais-voix
