@@ -47,6 +47,7 @@ on:
       - 'rc12-preview.part*'
       - 'rc12-preview.sha256'
       - 'patch_rc12_fullscreen.py'
+      - 'patch_rc12_portrait.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -267,6 +268,7 @@ jobs:
           echo '378577d0ad37e3eb79c4c7d3fd47c657ad03838cffdde73a4a507c9ca37a876c  rc12-preview-build.py' | sha256sum -c -
           python3 rc12-preview-build.py site
           python3 patch_rc12_fullscreen.py site/astralys-rc12-test
+          python3 patch_rc12_portrait.py site/astralys-rc12-test
           python3 -c "import re,pathlib; s=pathlib.Path('site/astralys-rc12-test/index.html').read_text(); pathlib.Path('/tmp/rc12-fullscreen-check.js').write_text(max(re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',s,re.S),key=len))"
           node --check /tmp/rc12-fullscreen-check.js
           node --check site/astralys-rc12-test/sw.js
