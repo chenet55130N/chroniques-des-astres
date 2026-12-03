@@ -56,6 +56,7 @@ on:
       - 'patch_rc12_official.py'
       - 'patch_rc12_nav.py'
       - 'patch_rc122_duel_test.py'
+      - 'patch_rc123_rules_test.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -338,6 +339,10 @@ jobs:
           python3 patch_rc122_duel_test.py site/astralys-rc12-test
           grep -q 'RC12.1 · OFFICIELLE' site/astralys-beta/index.html
           if grep -q 'rc122-gesture-test' site/astralys-beta/index.html; then exit 1; fi
+      - name: Tester la pose cachée et Renaissance collective RC12.3
+        run: |
+          python3 patch_rc123_rules_test.py site/astralys-rc12-test
+          grep -q 'RC12.1 · OFFICIELLE' site/astralys-beta/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
