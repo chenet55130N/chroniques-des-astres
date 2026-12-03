@@ -41,21 +41,26 @@ const $id=id=>document.getElementById(id);
 const modes={classic:'Classique',hybrid:'Hybride',touch:'Tactile'};
 const active=()=>screen==='duel'&&game&&!game.over&&!busy&&game.side==='p'&&!modalOpen&&!cinemaRunning&&!cinemaScheduled;
 function notify(msg){const stage=document.querySelector('.stage3');if(!stage)return;stage.querySelector('.ui122notice')?.remove();const el=document.createElement('div');el.className='ui122notice';el.setAttribute('role','status');el.textContent=msg;stage.append(el);setTimeout(()=>el.remove(),1400);}
+const ROTATION_THRESHOLD=85;
+function rotationAngle(a,b,c,d){
+ const x=b.x-a.x,y=b.y-a.y,u=d.x-c.x,v=d.y-c.y;
+ return Math.abs(Math.atan2(x*v-y*u,x*u+y*v)*180/Math.PI);
+}
 function rotation(a,b,c,d){
  const x=b.x-a.x,y=b.y-a.y,u=d.x-c.x,v=d.y-c.y;
  const len=Math.hypot(x,y),end=Math.hypot(u,v);
  if(len<18||end<18||end/len<.65||end/len>1.55)return false;
  const shift=Math.hypot((c.x+d.x-a.x-b.x)/2,(c.y+d.y-a.y-b.y)/2);
- const angle=Math.abs(Math.atan2(x*v-y*u,x*u+y*v)*180/Math.PI);
- return angle>=35&&shift<=65;
+ const angle=rotationAngle(a,b,c,d);
+ return angle>=ROTATION_THRESHOLD&&shift<=65;
 }
 function makeButton(label,fn,cls='',disabled=false){
  const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.disabled=disabled;b.addEventListener('click',fn);return b;
 }
 function runOriginal(button){if(button&&!button.disabled)button.click();}
-function sources(stage){const c=stage.querySelector('.command3'),t=stage.querySelector('.tools3');if(!c||!t)return null;return {c,t,cmd:[...c.querySelectorAll(':scope > button')],tools:[...t.querySelectorAll(':scope > button')]};}
+function sources(stage){if(!stage)return null;const c=stage.querySelector('.command3'),t=stage.querySelector('.tools3');if(!c||!t)return null;return {c,t,cmd:[...c.querySelectorAll(':scope > button')],tools:[...t.querySelectorAll(':scope > button')]};}
 function settings(){
- showModal('<h2>Commandes de duel</h2><p>Choisis ton mode de contrôle. Les règles ne changent pas.</p><div id="ui122choices" class="choices"></div><p><strong>Rotation à deux doigts :</strong> pose deux doigts sur ton monstre, pivote d’environ 45°, puis relâche pour changer sa posture. Un pincement seul ne change rien.</p><p><strong>Autres gestes :</strong> maintenir une carte pour ses détails ; glisser une carte de ta main vers une case ; glisser un monstre en attaque vers un monstre adverse. Les fusions et sacrifices conservent leurs validations.</p><button onclick="closeModal()">Fermer</button>');
+ showModal('<h2>Commandes de duel</h2><p>Choisis ton mode de contrôle. Les règles ne changent pas.</p><div id="ui122choices" class="choices"></div><p><strong>Rotation à deux doigts :</strong> pose deux doigts sur ton monstre, pivote d’environ 90° (seuil de 85°), puis relâche pour changer sa posture. Un pincement seul ne change rien.</p><p><strong>Autres gestes :</strong> maintenir une carte pour ses détails ; glisser une carte de ta main vers une case ; glisser un monstre en attaque vers un monstre adverse. Les fusions et sacrifices conservent leurs validations.</p><button onclick="closeModal()">Fermer</button>');
  const holder=$id('ui122choices');for(const k of Object.keys(modes))holder.append(makeButton(modes[k],()=>{mode=k;try{localStorage.setItem(KEY,k)}catch(_){}closeModal();render();notify('Commandes : '+modes[k]);},k===mode?'primary':''));
 }
 function openMenu(){
@@ -96,7 +101,8 @@ let session=null,blockedUntil=0,holdTimer=null;
 const point=t=>({x:t.clientX,y:t.clientY});
 const findTouch=(list,id)=>Array.from(list).find(t=>t.identifier===id);
 const clearHold=()=>{clearTimeout(holdTimer);holdTimer=null;};
-function clearMark(){document.querySelectorAll('.ui122rotating,.ui122dragtarget').forEach(el=>el.classList.remove('ui122rotating','ui122dragtarget'));}
+function clearMark(){document.querySelectorAll('.ui122rotating,.ui122dragtarget').forEach(el=>el.classList.remove('ui122rotating','ui122dragtarget'));document.querySelector('.ui122angle')?.remove();}
+function rotationFeedback(s){const stage=document.querySelector('.stage3');if(!stage)return;let el=stage.querySelector('.ui122angle');if(!el){el=document.createElement('div');el.className='ui122notice ui122angle';stage.append(el);}const angle=Math.round(rotationAngle(s.a,s.b,s.c,s.d));const ready=rotation(s.a,s.b,s.c,s.d);el.textContent=ready?'Rotation '+angle+'° · Relâche pour valider':'Rotation '+angle+'° / 85°';}
 function stop(){clearHold();clearMark();session=null;}
 function consume(e){if(e.cancelable)e.preventDefault();blockedUntil=Date.now()+550;}
 function locate(t){
@@ -112,22 +118,29 @@ function start(e){
  if(mode==='classic'||!active())return;
  if(e.touches.length===1){const t=e.touches[0],source=locate(t);if(!source)return;
    stop();session={...source,game,turn:game.turn,first:t.identifier,start:point(t),last:point(t),drag:false,multi:false};
-   const s=session;holdTimer=setTimeout(()=>{if(session!==s||s.drag||s.multi||!same(s))return;blockedUntil=Date.now()+800;stop();inspect(s.id);},520);return;
+   const s=session;holdTimer=setTimeout(()=>{if(session!==s||s.drag||s.multi||!same(s))return;blockedUntil=Date.now()+800;stop();inspect(s.id);},600);return;
+ }
+ // Android can report both contacts in a single touchstart.
+ if(!session&&e.touches.length===2){
+   const touches=Array.from(e.touches),hits=touches.map(t=>({t,source:locate(t)})).filter(x=>x.source?.kind==='mon');
+   if(!hits.length||hits.length===2&&hits[0].source.i!==hits[1].source.i)return;
+   const {t,source}=hits[0];
+   session={...source,game,turn:game.turn,first:t.identifier,start:point(t),last:point(t),drag:false,multi:false};
  }
  if(!session)return;clearHold();
  const s=session;s.multi=true;consume(e);
- if(e.touches.length!==2||s.kind!=='mon'||!stanceAllowed(s)){s.invalid=true;return;}
+ if(e.touches.length!==2||s.kind!=='mon'||!stanceAllowed(s)){s.invalid=true;notify('Posture indisponible');return;}
  const a=findTouch(e.touches,s.first),b=Array.from(e.touches).find(t=>t.identifier!==s.first);
  if(!a||!b){s.invalid=true;return;}
- const adjacent=b.target.closest?.('.slots.p.mon');
- const other=b.target.closest?.('.slot.occupied');
- if(!adjacent||(other&&other!==s.el)||Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)>120){s.invalid=true;return;}
- s.second=b.identifier;s.a=point(a);s.b=point(b);s.c=s.a;s.d=s.b;s.el.classList.add('ui122rotating');
+ const rect=s.el.getBoundingClientRect();
+ const near=b.clientX>=rect.left-55&&b.clientX<=rect.right+55&&b.clientY>=rect.top-55&&b.clientY<=rect.bottom+55;
+ if(!near||Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)>145||Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)<18){s.invalid=true;return;}
+ clearMark();s.drag=false;s.second=b.identifier;s.a=point(a);s.b=point(b);s.c=s.a;s.d=s.b;rotationFeedback(s);
 }
 function move(e){
  const s=session;if(!s)return;
  if(!same(s)){stop();return;}
- if(s.multi){consume(e);if(e.touches.length!==2||s.invalid){s.invalid=true;return;}const a=findTouch(e.touches,s.first),b=findTouch(e.touches,s.second);if(!a||!b){s.invalid=true;return;}s.c=point(a);s.d=point(b);s.el.classList.toggle('ui122rotating',rotation(s.a,s.b,s.c,s.d));return;}
+ if(s.multi){consume(e);if(e.touches.length!==2||s.invalid){s.invalid=true;return;}const a=findTouch(e.touches,s.first),b=findTouch(e.touches,s.second);if(!a||!b){s.invalid=true;return;}s.c=point(a);s.d=point(b);s.el.classList.toggle('ui122rotating',rotation(s.a,s.b,s.c,s.d));rotationFeedback(s);return;}
  const t=findTouch(e.touches,s.first);if(!t)return;s.last=point(t);
  if(Math.hypot(s.last.x-s.start.x,s.last.y-s.start.y)>13){s.drag=true;clearHold();consume(e);clearMark();const target=document.elementFromPoint(s.last.x,s.last.y)?.closest('.slot[data-side][data-zone]');if(target)target.classList.add('ui122dragtarget');}
 }
@@ -139,7 +152,7 @@ function end(e){
  const ok=!s.invalid&&s.a&&s.b&&s.c&&s.d&&rotation(s.a,s.b,s.c,s.d)&&stanceAllowed(s);
  stop();
  if(ok){ownMon(s.i);if(active()&&attackFrom===s.i&&canChange92()&&!game.p.mon[s.i]?.used){changeMode();notify(game.p.mon[s.i]?.mode==='def'?'Position défense':'Position attaque');}}
- else notify('Rotation annulée');
+ else notify('Rotation annulée · 85° requis');
  return;
  }
  if(!s.drag){stop();return;}
@@ -161,24 +174,27 @@ document.addEventListener('click',e=>{if(Date.now()<blockedUntil&&e.target.close
 sync();
 })();'''
 s=s.replace('</head>',css+'</head>',1).replace('</body>','<script id="rc122-gesture-test">'+js+'</script></body>',1)
-s=s.replace('RC12.1 · TEST M1','RC12.2 · TEST').replace('V11.0 RC12.1','V11.0 RC12.2 TEST')
+s=s.replace('RC12.1 · TEST M1','RC12.2 · TEST R2').replace('V11.0 RC12.1','V11.0 RC12.2 TEST R2')
 assert w.count('v11-rc12-m1-preview-2')==1
-w=w.replace('v11-rc12-m1-preview-2','v11-rc12-gestures-preview-1')
+w=w.replace('v11-rc12-m1-preview-2','v11-rc12-gestures-preview-2')
 with tempfile.TemporaryDirectory() as d:
     for i,script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S)+[w]):
         f=Path(d)/f'{i}.js'; f.write_text(script); subprocess.run(['node','--check',str(f)],check=True)
     # Exercise exact rotation classifier independently from the DOM.
-    start=js.index('function rotation(');end=js.index('function makeButton(',start)
+    start=js.index('const ROTATION_THRESHOLD=');end=js.index('function makeButton(',start)
     check=Path(d)/'rotation.cjs'
     check.write_text(js[start:end]+"""
 const a={x:0,y:0},b={x:40,y:0};
 const assert=require('node:assert/strict');
 assert.equal(rotation(a,b,{x:20,y:-20},{x:20,y:20}),true);
 assert.equal(rotation(a,b,{x:20,y:20},{x:20,y:-20}),true);
+function at(deg){let t=deg*Math.PI/180;return [{x:20-20*Math.cos(t),y:-20*Math.sin(t)},{x:20+20*Math.cos(t),y:20*Math.sin(t)}];}
+for(const angle of [0,35,45,75,84])assert.equal(rotation(a,b,...at(angle)),false,'Refuse '+angle);
+for(const angle of [86,90,100,-86,-90])assert.equal(rotation(a,b,...at(angle)),true,'Accept '+angle);
 assert.equal(rotation(a,b,{x:-5,y:0},{x:45,y:0}),false);
 assert.equal(rotation(a,b,{x:0,y:0},{x:5,y:0}),false);
 assert.equal(rotation(a,b,{x:100,y:80},{x:100,y:120}),false);
-console.log('Rotation tests: clockwise, counterclockwise, pinch and translation passed.');
+console.log('Rotation threshold 85 degrees: small angles rejected; quarter turns, pinch and translation passed.');
 """)
     subprocess.run(['node',str(check)],check=True)
 p.write_text(s);sw.write_text(w)
