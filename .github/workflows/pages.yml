@@ -60,6 +60,7 @@ on:
       - 'patch_rc123_fusion_ui.py'
       - 'promote_rc123_official.py'
       - 'patch_rc123_invocation_ui.py'
+      - 'patch_rc123_attack.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -359,6 +360,10 @@ jobs:
         run: |
           python3 patch_rc123_invocation_ui.py site/astralys-beta
           python3 patch_rc123_invocation_ui.py site/astralys-rc12-test
+      - name: Supprimer et tester les restrictions du troisième tour dans les deux versions
+        run: |
+          python3 patch_rc123_attack.py site/astralys-beta
+          python3 patch_rc123_attack.py site/astralys-rc12-test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
