@@ -58,6 +58,7 @@ on:
       - 'patch_rc122_duel_test.py'
       - 'patch_rc123_rules_test.py'
       - 'patch_rc123_fusion_ui.py'
+      - 'promote_rc123_official.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -348,6 +349,11 @@ jobs:
         run: |
           python3 patch_rc123_fusion_ui.py site/astralys-rc12-test
           grep -q 'RC12.1 · OFFICIELLE' site/astralys-beta/index.html
+      - name: Publier officiellement les commandes et règles RC12.3 validées
+        run: |
+          python3 promote_rc123_official.py site
+          grep -q 'RC12.3 · OFFICIELLE' site/astralys-beta/index.html
+          grep -q 'RC12.3 · TEST R2' site/astralys-rc12-test/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
