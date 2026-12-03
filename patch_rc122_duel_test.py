@@ -41,7 +41,7 @@ const $id=id=>document.getElementById(id);
 const modes={classic:'Classique',hybrid:'Hybride',touch:'Tactile'};
 const active=()=>screen==='duel'&&game&&!game.over&&!busy&&game.side==='p'&&!modalOpen&&!cinemaRunning&&!cinemaScheduled;
 function notify(msg){const stage=document.querySelector('.stage3');if(!stage)return;stage.querySelector('.ui122notice')?.remove();const el=document.createElement('div');el.className='ui122notice';el.setAttribute('role','status');el.textContent=msg;stage.append(el);setTimeout(()=>el.remove(),1400);}
-const ROTATION_THRESHOLD=85;
+const ROTATION_THRESHOLD=45;
 function rotationAngle(a,b,c,d){
  const x=b.x-a.x,y=b.y-a.y,u=d.x-c.x,v=d.y-c.y;
  return Math.abs(Math.atan2(x*v-y*u,x*u+y*v)*180/Math.PI);
@@ -52,7 +52,7 @@ function rotation(a,b,c,d){
  if(len<18||end<18||end/len<.65||end/len>1.55)return false;
  const shift=Math.hypot((c.x+d.x-a.x-b.x)/2,(c.y+d.y-a.y-b.y)/2);
  const angle=rotationAngle(a,b,c,d);
- return angle>=ROTATION_THRESHOLD&&shift<=65;
+ return angle+1e-8>=ROTATION_THRESHOLD&&shift<=65;
 }
 function makeButton(label,fn,cls='',disabled=false){
  const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.disabled=disabled;b.addEventListener('click',fn);return b;
@@ -60,7 +60,7 @@ function makeButton(label,fn,cls='',disabled=false){
 function runOriginal(button){if(button&&!button.disabled)button.click();}
 function sources(stage){if(!stage)return null;const c=stage.querySelector('.command3'),t=stage.querySelector('.tools3');if(!c||!t)return null;return {c,t,cmd:[...c.querySelectorAll(':scope > button')],tools:[...t.querySelectorAll(':scope > button')]};}
 function settings(){
- showModal('<h2>Commandes de duel</h2><p>Choisis ton mode de contrôle. Les règles ne changent pas.</p><div id="ui122choices" class="choices"></div><p><strong>Rotation à deux doigts :</strong> pose deux doigts sur ton monstre, pivote d’environ 90° (seuil de 85°), puis relâche pour changer sa posture. Un pincement seul ne change rien.</p><p><strong>Autres gestes :</strong> maintenir une carte pour ses détails ; glisser une carte de ta main vers une case ; glisser un monstre en attaque vers un monstre adverse. Les fusions et sacrifices conservent leurs validations.</p><button onclick="closeModal()">Fermer</button>');
+ showModal('<h2>Commandes de duel</h2><p>Choisis ton mode de contrôle. Les règles ne changent pas.</p><div id="ui122choices" class="choices"></div><p><strong>Rotation à deux doigts :</strong> pose deux doigts sur ton monstre, pivote de 45° à 90°, puis relâche (un léger dépassement est accepté) pour changer sa posture. Un pincement seul ne change rien.</p><p><strong>Autres gestes :</strong> maintenir une carte pour ses détails ; glisser une carte de ta main vers une case ; glisser un monstre en attaque vers un monstre adverse. Les fusions et sacrifices conservent leurs validations.</p><button onclick="closeModal()">Fermer</button>');
  const holder=$id('ui122choices');for(const k of Object.keys(modes))holder.append(makeButton(modes[k],()=>{mode=k;try{localStorage.setItem(KEY,k)}catch(_){}closeModal();render();notify('Commandes : '+modes[k]);},k===mode?'primary':''));
 }
 function openMenu(){
@@ -102,7 +102,7 @@ const point=t=>({x:t.clientX,y:t.clientY});
 const findTouch=(list,id)=>Array.from(list).find(t=>t.identifier===id);
 const clearHold=()=>{clearTimeout(holdTimer);holdTimer=null;};
 function clearMark(){document.querySelectorAll('.ui122rotating,.ui122dragtarget').forEach(el=>el.classList.remove('ui122rotating','ui122dragtarget'));document.querySelector('.ui122angle')?.remove();}
-function rotationFeedback(s){const stage=document.querySelector('.stage3');if(!stage)return;let el=stage.querySelector('.ui122angle');if(!el){el=document.createElement('div');el.className='ui122notice ui122angle';stage.append(el);}const angle=Math.round(rotationAngle(s.a,s.b,s.c,s.d));const ready=rotation(s.a,s.b,s.c,s.d);el.textContent=ready?'Rotation '+angle+'° · Relâche pour valider':'Rotation '+angle+'° / 85°';}
+function rotationFeedback(s){const stage=document.querySelector('.stage3');if(!stage)return;let el=stage.querySelector('.ui122angle');if(!el){el=document.createElement('div');el.className='ui122notice ui122angle';stage.append(el);}const angle=Math.round(rotationAngle(s.a,s.b,s.c,s.d));const ready=rotation(s.a,s.b,s.c,s.d);el.textContent=ready?'Rotation '+angle+'° · Relâche pour valider':'Rotation '+angle+'° / 45°';}
 function stop(){clearHold();clearMark();session=null;}
 function consume(e){if(e.cancelable)e.preventDefault();blockedUntil=Date.now()+550;}
 function locate(t){
@@ -152,7 +152,7 @@ function end(e){
  const ok=!s.invalid&&s.a&&s.b&&s.c&&s.d&&rotation(s.a,s.b,s.c,s.d)&&stanceAllowed(s);
  stop();
  if(ok){ownMon(s.i);if(active()&&attackFrom===s.i&&canChange92()&&!game.p.mon[s.i]?.used){changeMode();notify(game.p.mon[s.i]?.mode==='def'?'Position défense':'Position attaque');}}
- else notify('Rotation annulée · 85° requis');
+ else notify('Rotation annulée · 45° minimum');
  return;
  }
  if(!s.drag){stop();return;}
@@ -174,9 +174,9 @@ document.addEventListener('click',e=>{if(Date.now()<blockedUntil&&e.target.close
 sync();
 })();'''
 s=s.replace('</head>',css+'</head>',1).replace('</body>','<script id="rc122-gesture-test">'+js+'</script></body>',1)
-s=s.replace('RC12.1 · TEST M1','RC12.2 · TEST R2').replace('V11.0 RC12.1','V11.0 RC12.2 TEST R2')
+s=s.replace('RC12.1 · TEST M1','RC12.2 · TEST R3').replace('V11.0 RC12.1','V11.0 RC12.2 TEST R3')
 assert w.count('v11-rc12-m1-preview-2')==1
-w=w.replace('v11-rc12-m1-preview-2','v11-rc12-gestures-preview-2')
+w=w.replace('v11-rc12-m1-preview-2','v11-rc12-gestures-preview-3')
 with tempfile.TemporaryDirectory() as d:
     for i,script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S)+[w]):
         f=Path(d)/f'{i}.js'; f.write_text(script); subprocess.run(['node','--check',str(f)],check=True)
@@ -189,12 +189,12 @@ const assert=require('node:assert/strict');
 assert.equal(rotation(a,b,{x:20,y:-20},{x:20,y:20}),true);
 assert.equal(rotation(a,b,{x:20,y:20},{x:20,y:-20}),true);
 function at(deg){let t=deg*Math.PI/180;return [{x:20-20*Math.cos(t),y:-20*Math.sin(t)},{x:20+20*Math.cos(t),y:20*Math.sin(t)}];}
-for(const angle of [0,35,45,75,84])assert.equal(rotation(a,b,...at(angle)),false,'Refuse '+angle);
-for(const angle of [86,90,100,-86,-90])assert.equal(rotation(a,b,...at(angle)),true,'Accept '+angle);
+for(const angle of [0,15,35,44,-44])assert.equal(rotation(a,b,...at(angle)),false,'Refuse '+angle);
+for(const angle of [45,46,60,75,90,100,-45,-60,-90])assert.equal(rotation(a,b,...at(angle)),true,'Accept '+angle);
 assert.equal(rotation(a,b,{x:-5,y:0},{x:45,y:0}),false);
 assert.equal(rotation(a,b,{x:0,y:0},{x:5,y:0}),false);
 assert.equal(rotation(a,b,{x:100,y:80},{x:100,y:120}),false);
-console.log('Rotation threshold 85 degrees: small angles rejected; quarter turns, pinch and translation passed.');
+console.log('Rotation threshold 45 degrees: 45 to 90 and overshoot accepted in both directions; small angles, pinch and translation rejected.');
 """)
     subprocess.run(['node',str(check)],check=True)
 p.write_text(s);sw.write_text(w)
