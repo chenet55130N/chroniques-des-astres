@@ -62,6 +62,7 @@ on:
       - 'patch_rc123_invocation_ui.py'
       - 'patch_rc123_attack.py'
       - 'patch_rc123_codex.py'
+      - 'patch_rc123_collection.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -369,6 +370,10 @@ jobs:
         run: |
           python3 patch_rc123_codex.py site/astralys-beta
           python3 patch_rc123_codex.py site/astralys-rc12-test
+      - name: Synchroniser la collection et ses compteurs avec les recettes actives
+        run: |
+          python3 patch_rc123_collection.py site/astralys-beta
+          python3 patch_rc123_collection.py site/astralys-rc12-test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
