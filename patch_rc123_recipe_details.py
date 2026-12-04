@@ -65,7 +65,7 @@ const art=c=>'./assets/'+c.id+'.webp',cardHTML=c=>'<div class="card">'+c.id+'</d
 let screen='collection',modal='';
 const showModal=h=>{modal=h;};
 const before=JSON.stringify(save);
-"""+active+'\\n'+helper+'\\n'+inspect+"""
+"""+active+'\n'+helper+'\n'+inspect+"""
 inspect('G');
 assert.ok(modal.includes('Recette connue'));
 assert.ok(modal.includes('Autres recettes (2)'));
@@ -81,8 +81,6 @@ for(const tab of ['catalogue','codex']){screen=tab;inspect('G');assert.ok(modal.
 assert.equal(JSON.stringify(save),before);
 console.log('Recipe details: first active discovery, expandable remaining recipes, images and names, no undiscovered or obsolete recipes, no change to duel or save.');
 """)
-    # Python strings used above contain literal newline separators.
-    t.write_text(t.read_text().replace('}\\\\nfunction','}\\nfunction'))
     subprocess.run(['node',str(t)],check=True)
 p.write_text(s);sw.write_text(w)
 print(new_label+': known recipe thumbnails and expandable alternatives.')
