@@ -130,6 +130,7 @@ with tempfile.TemporaryDirectory() as d:
 const h=fs.readFileSync(process.argv[2],'utf8'),src=[...h.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/g)].map(m=>m[1]).sort((a,b)=>b.length-a.length)[0];
 let nodes={};let stub=()=>({innerHTML:'',value:'',classList:{add(){},remove(){},toggle(){}},style:{},querySelector(){return null}});let doc={body:stub(),getElementById(id){return nodes[id]??=stub()},querySelector(){return null},querySelectorAll(){return []},addEventListener(){}};
 const tests=String.raw`
+{
 save=fresh();sync11();render=()=>{};persist=()=>{};showModal=h=>{globalThis.lastModal=h;};save.stars=500;push11();
 const pools=pack124Pools(),eligible=new Set(pools.flat().map(c=>c.id)),fusion=pack124FusionOutputs();
 assert.ok(pools.every(p=>p.length>=2));
@@ -150,6 +151,7 @@ save.c11.completed=Array.from({length:6},(_,i)=>i);assert.ok(pack124Transaction(
 save.c11.completed=Array.from({length:15},(_,i)=>i);assert.ok(pack124Transaction(push11(),'or',pools,rand));
 let found=false;for(const k of Object.keys(supportRecipes8)){const pair=k.split('|');if(pair.length!==2||!cards[pair[0]]||!cards[pair[1]])continue;const f=fusePair(...pair);if(f.kind==='fusion'&&C11.cards.some(c=>c.id===f.id&&pack124Rarities.includes(c.rarity))){save.discovered[k]=f.id;assert.ok(pack124Pools().flat().some(c=>c.id===f.id));found=true;break;}}assert.ok(found);
 console.log('Packs: 600000 openings, exact prices, odds, unlocks, exclusive/unknown fusion exclusions, active discovery inclusion, no triple duplicate, debit and inventory, no duplicate charge, valid save and unchanged deck.');
+}
 `;
 new Function('document','window','localStorage','setTimeout','clearTimeout','navigator','module','assert',src+'\\n'+tests)(doc,{},{getItem:()=>null,setItem(){}},()=>0,()=>{},{},undefined,assert);
 """)
