@@ -68,6 +68,7 @@ on:
       - 'patch_rc123_market.py'
       - 'patch_rc124_packs.py'
       - 'patch_rc124_enemy_speed.py'
+      - 'patch_rc124_mirror.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -399,6 +400,10 @@ jobs:
         run: |
           python3 patch_rc124_enemy_speed.py site/astralys-beta
           python3 patch_rc124_enemy_speed.py site/astralys-rc12-test
+      - name: Tester Miroir adaptatif avec le deck exact du joueur
+        run: |
+          python3 patch_rc124_mirror.py site/astralys-beta
+          python3 patch_rc124_mirror.py site/astralys-rc12-test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
