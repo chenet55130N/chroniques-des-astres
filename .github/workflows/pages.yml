@@ -69,6 +69,7 @@ on:
       - 'patch_rc124_packs.py'
       - 'patch_rc124_enemy_speed.py'
       - 'patch_rc124_mirror.py'
+      - 'patch_rc125_choc_test.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -404,6 +405,11 @@ jobs:
         run: |
           python3 patch_rc124_mirror.py site/astralys-beta
           python3 patch_rc124_mirror.py site/astralys-rc12-test
+      - name: Tester la nouvelle cinématique Choc astral uniquement dans la version TEST
+        run: |
+          python3 patch_rc125_choc_test.py site/astralys-rc12-test
+          grep -q 'RC12.4 · OFFICIELLE R3' site/astralys-beta/index.html
+          if grep -q 'choc125-test' site/astralys-beta/index.html; then exit 1; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
