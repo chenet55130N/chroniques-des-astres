@@ -64,6 +64,7 @@ on:
       - 'patch_rc123_codex.py'
       - 'patch_rc123_collection.py'
       - 'patch_rc123_recipe_details.py'
+      - 'patch_rc123_quest_rewards.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -379,6 +380,10 @@ jobs:
         run: |
           python3 patch_rc123_recipe_details.py site/astralys-beta
           python3 patch_rc123_recipe_details.py site/astralys-rc12-test
+      - name: Ajouter et vérifier la récupération groupée des récompenses
+        run: |
+          python3 patch_rc123_quest_rewards.py site/astralys-beta
+          python3 patch_rc123_quest_rewards.py site/astralys-rc12-test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
