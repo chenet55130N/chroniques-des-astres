@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict"),path=require("node:path");
+const api=require(path.resolve(process.argv[2],"v13/domain/combat/history.js"));
+const b=api.create(3),event={turn:2,side:"p",category:"attack",text:"Attaque publique",playerDelta:0,enemyDelta:-500,hiddenCard:"SECRET"};
+b.add(event);b.add({...event,side:"e",category:"fusion"});b.add({...event,category:"effect"});b.add({...event,category:"attack"});
+assert.equal(b.list().length,3);assert.equal(b.summary().dropped,1);
+assert.deepEqual(b.list().map(r=>r.index),[2,3,4]);assert.equal(b.list("attack").length,1);
+assert.ok(!JSON.stringify(b.list()).includes("SECRET"));
+assert.ok(Object.isFrozen(b.list()[0]));b.list().pop();assert.equal(b.list().length,3);
+assert.throws(()=>b.add({...event,category:"secret"}));
+assert.deepEqual(b.summary().attacks,{p:1,e:0});
+assert.deepEqual(b.summary().fusions,{p:0,e:1});
+assert.equal(api.create().list().length,0);
+console.log("PASS journal domain: filters, order, bounded retention, field allowlist, isolation and summaries.");
