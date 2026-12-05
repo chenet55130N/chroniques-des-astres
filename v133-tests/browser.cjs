@@ -26,10 +26,10 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
   await page.getByRole("heading",{name:"Prévisualisation de l’attaque"}).waitFor();
   assert.equal(await state(),before,"preview modified game or save");
   await page.screenshot({path:path.join(out,name+"-preview.png"),fullPage:true});
-  await page.getByRole("button",{name:"Annuler",exact:true}).click();
+  await page.locator(".v133-preview").getByRole("button",{name:"Annuler",exact:true}).click();
   assert.equal(await state(),before,"cancel modified state");
   await page.evaluate(()=>enemyMon(0));
-  await page.getByRole("button",{name:"Attaquer",exact:true}).click();
+  await page.locator(".v133-preview").getByRole("button",{name:"Attaquer",exact:true}).click();
   assert.equal(await page.evaluate(()=>game.attacks),1);
   // Hidden target and hidden support must never influence visible preview.
   await setup();
@@ -45,7 +45,7 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
   await page.evaluate(()=>enemyMon(0));
   await page.getByText("Cible : Carte face cachée",{exact:true}).waitFor();
   await page.screenshot({path:path.join(out,name+"-hidden.png"),fullPage:true});
-  await page.getByRole("button",{name:"Annuler",exact:true}).click();
+  await page.locator(".v133-preview").getByRole("button",{name:"Annuler",exact:true}).click();
   // Stale turn cannot confirm.
   await setup();await page.evaluate(()=>{enemyMon(0);game.turn++;confirmV133Attack();});
   assert.equal(await page.evaluate(()=>game.attacks),0);
@@ -53,12 +53,12 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
   await setup();await page.evaluate(()=>{game.e.mon.fill(null);direct();});
   await page.getByRole("heading",{name:"Prévisualisation de l’attaque"}).waitFor();
   const damage=await page.evaluate(()=>v133ReadAttack(null).defenderDamage);
-  await page.getByRole("button",{name:"Attaquer",exact:true}).click();
+  await page.locator(".v133-preview").getByRole("button",{name:"Attaquer",exact:true}).click();
   assert.equal(await page.evaluate(()=>game.e.hp),8000-damage);
   // Hidden traps are resolved only when confirmed.
   await setup();await page.evaluate(()=>{game.e.sup[0]="X0";enemyMon(0);});
   assert.equal(await page.evaluate(()=>game.e.sup[0]),"X0");
-  await page.getByRole("button",{name:"Attaquer",exact:true}).click();
+  await page.locator(".v133-preview").getByRole("button",{name:"Attaquer",exact:true}).click();
   assert.equal(await page.evaluate(()=>game.e.sup[0]),null);
   // Disable and reload. The same normal input attacks without a preview.
   await setup();await page.evaluate(()=>{setV133Preview(false);closeModal();});
