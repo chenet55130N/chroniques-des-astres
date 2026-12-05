@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "V13.1 TEST DECKS",
+  "version": "V13.2 TEST EQUILIBRAGE",
   "deployment_authorized": false,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
@@ -31,6 +31,10 @@
     {
       "path": "presentation/cinema/render.js",
       "responsibility": "Cinématiques / rendu"
+    },
+    {
+      "path": "domain/ai/personalities.js",
+      "responsibility": "IA / préférences stratégiques sans accès aux cartes cachées"
     },
     {
       "path": "core.js",
