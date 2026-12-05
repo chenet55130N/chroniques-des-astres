@@ -1,0 +1,42 @@
+name: Astralys V13.2 - progression et recompenses (sans publication)
+on:
+  push:
+    branches: [v13-phase3-isolee]
+    paths:
+      - 'v132-audit/progression-aware.cjs'
+      - '.github/workflows/astralys-v132-progression.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v132-progression
+  cancel-in-progress: true
+jobs:
+  pilot:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -euo pipefail
+          node --check v132-audit/progression-aware.cjs
+          node v132-audit/progression-aware.cjs v13-source/game "$RUNNER_TEMP/pilot.json" 2 784 reward-aware
+  simulate:
+    needs: pilot
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [control, reward-aware]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Comparer 3528 duels avec et sans signatures deja gagnees
+        run: |
+          set -euo pipefail
+          node v132-audit/progression-aware.cjs v13-source/game "$RUNNER_TEMP/progression-${{ matrix.variant }}.json" 196 784 "${{ matrix.variant }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-progression-${{ matrix.variant }}
+          path: ${{ runner.temp }}/progression-${{ matrix.variant }}.json
+          retention-days: 30
