@@ -1,0 +1,34 @@
+name: Astralys V13.2 - essais de composition des decks adverses (sans publication)
+on:
+  push:
+    branches: [v13-phase3-isolee]
+    paths:
+      - 'v132-audit/deck-tuning.cjs'
+      - '.github/workflows/astralys-v132-deck-tuning.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v132-deck-tuning
+  cancel-in-progress: true
+jobs:
+  tuning:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        variant: [control, deck-6, deck-12, deck-18, deck-12-moderate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Tester sur graines identiques
+        run: |
+          set -euo pipefail
+          node --check v132-audit/deck-tuning.cjs
+          node v132-audit/deck-tuning.cjs v13-source/game "$RUNNER_TEMP/tuning-${{ matrix.variant }}.json" 196 0 "${{ matrix.variant }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-deck-tuning-${{ matrix.variant }}
+          path: ${{ runner.temp }}/tuning-${{ matrix.variant }}.json
+          retention-days: 30
