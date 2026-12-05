@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "version": "V13.0 TEST FONDATIONS",
+  "deployment_authorized": false,
+  "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
+  "load_order": [
+    {
+      "path": "domain/ai/mirror-profile.js",
+      "responsibility": "IA / profil adaptatif"
+    },
+    {
+      "path": "presentation/cinema/timing.js",
+      "responsibility": "Cinématiques / temporisation"
+    },
+    {
+      "path": "domain/campaign/filter.js",
+      "responsibility": "Campagne / progression"
+    },
+    {
+      "path": "domain/combat/rules.js",
+      "responsibility": "Combat / règles extraites"
+    },
+    {
+      "path": "domain/economy/packs.js",
+      "responsibility": "Économie / pochettes"
+    },
+    {
+      "path": "domain/economy/rewards.js",
+      "responsibility": "Économie / récompenses"
+    },
+    {
+      "path": "presentation/cinema/render.js",
+      "responsibility": "Cinématiques / rendu"
+    },
+    {
+      "path": "core.js",
+      "responsibility": "Noyau historique / orchestration et état partagé"
+    },
+    {
+      "path": "infrastructure/storage/backup.js",
+      "responsibility": "Persistance / rotation"
+    },
+    {
+      "path": "infrastructure/storage/integrate.js",
+      "responsibility": "Persistance / intégration"
+    },
+    {
+      "path": "infrastructure/storage/recovery.js",
+      "responsibility": "Persistance / restauration"
+    },
+    {
+      "path": "presentation/storage/recovery-ui.js",
+      "responsibility": "Interface / restauration"
+    }
+  ],
+  "source_artifact": 15936259182,
+  "source_run": 47530216729
+}

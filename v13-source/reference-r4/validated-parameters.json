@@ -1,0 +1,15 @@
+{
+  "astral_trials": 30,
+  "attack_preview_can_disable": true,
+  "attack_preview_default": true,
+  "automatic_backups": 3,
+  "lab_unknown_attempts_cap": 30,
+  "lab_unknown_attempts_per_win": 10,
+  "max_decks": 5,
+  "new_gameplay_implemented": false,
+  "phase": 1,
+  "production_deployment_authorized": false,
+  "recycle_protect_decks": true,
+  "recycle_protect_last_copy": true,
+  "recycle_protect_unique": true
+}

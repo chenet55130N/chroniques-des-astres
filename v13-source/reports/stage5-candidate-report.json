@@ -1,0 +1,34 @@
+{
+  "added_files": [
+    "v13/backup-integrate.js",
+    "v13/backup.js",
+    "v13/core.js"
+  ],
+  "backup_limit": 3,
+  "base_commit": "c65f9d269eaf4afa86bb63a16c25bffe9b2e922a",
+  "cache_prefix": "astralys-v13-phase1-only-",
+  "changed_files": [
+    "index.html",
+    "sw.js"
+  ],
+  "file_count": 708,
+  "pending": [
+    "module split of core",
+    "restore UI",
+    "browser tests",
+    "media optimization",
+    "full regression"
+  ],
+  "primary_save_key": "v13phase1_astralys_alpha5_v1",
+  "production_deployment": false,
+  "source": "RC12.5 R4 TEST",
+  "status": "phase1-intermediate-not-for-deployment",
+  "validated": [
+    "syntax",
+    "precache-file-existence",
+    "campaign-36",
+    "adaptive-mirror",
+    "backup-module",
+    "backup-integration"
+  ]
+}

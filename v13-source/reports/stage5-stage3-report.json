@@ -1,0 +1,118 @@
+{
+  "backup_limit": 3,
+  "extracted_helpers": [
+    "mirror-profile.js",
+    "cinema-timing.js",
+    "campaign-filter.js"
+  ],
+  "media": {
+    "bytes": 255911199,
+    "files": 700,
+    "largest": [
+      [
+        "prologue/media-m1/06.mp4",
+        {
+          "bytes": 35583349,
+          "sha256": "c94ea3fc4691f7cf7380bb12004cfed48fb1704b546bc769040831b09f686279"
+        }
+      ],
+      [
+        "prologue/media-m1/02.mp4",
+        {
+          "bytes": 34295854,
+          "sha256": "c4050b9972ae6dd3e0a8416629630bff0fdf58635fec228ac579d679dd0d41b4"
+        }
+      ],
+      [
+        "prologue/media-m1/08.mp4",
+        {
+          "bytes": 31491590,
+          "sha256": "be49f4b573551e24bc16cb59040c722b866bac307d3d0b2970f3b51c55a339a5"
+        }
+      ],
+      [
+        "prologue/media-m1/07.mp4",
+        {
+          "bytes": 30768350,
+          "sha256": "9492443dc12df26f8945b9117c3df1274952cb80e3326f8967800feccff6ba0c"
+        }
+      ],
+      [
+        "prologue/media-m1/05.mp4",
+        {
+          "bytes": 27463293,
+          "sha256": "6620f5138dddd502eff08a3689b645072c4821cf862de6ca97de8a9d77edce20"
+        }
+      ],
+      [
+        "prologue/media-m1/01.mp4",
+        {
+          "bytes": 25139977,
+          "sha256": "1439b2a5ba57002bf64d6daa639a514dcbe7f003fa7febc95ef5b88f112910d1"
+        }
+      ],
+      [
+        "prologue/media-m1/04.mp4",
+        {
+          "bytes": 18323373,
+          "sha256": "29d540df83aa0f7b07fb5792cfc88511ccac1e9fa3872adb1bdd79d09536c659"
+        }
+      ],
+      [
+        "prologue/media-m1/03.mp4",
+        {
+          "bytes": 14990730,
+          "sha256": "c37b80ab888ceeb5172ffea0fff5461e50440a648f9e1a36d830c4edefa2baf0"
+        }
+      ],
+      [
+        "assets/icone-512.png",
+        {
+          "bytes": 518953,
+          "sha256": "4c0ccc8c664decee157dc1611be0cf793b540f695f1d398ac675e4726bec3694"
+        }
+      ],
+      [
+        "icon-512.png",
+        {
+          "bytes": 518953,
+          "sha256": "4c0ccc8c664decee157dc1611be0cf793b540f695f1d398ac675e4726bec3694"
+        }
+      ],
+      [
+        "audio_rc11/20_accueil.mp3",
+        {
+          "bytes": 377094,
+          "sha256": "a9d3f7de3ebed213cce2b363d5eb828f91b9f1dcc49ab7fa19c61925830a435c"
+        }
+      ],
+      [
+        "astralys-icon-v2-512.png",
+        {
+          "bytes": 376748,
+          "sha256": "52f1099b99300db345cbe95b34d38da5077dac1419c9f67c3c0fa8023a77ac0b"
+        }
+      ]
+    ],
+    "precache_video_count": 0
+  },
+  "pending": [
+    "browser test separate workflow step",
+    "further battle/economy modularization",
+    "media optimization",
+    "full regression",
+    "final approval"
+  ],
+  "phase1_complete": false,
+  "production_deployment": false,
+  "source_engine_sha256": "78395f4bfb38b477e8b3dbc30687951231eeda524bafb2c52d7bc72f461db78a",
+  "stage": "3-recovery-and-helper-separation",
+  "tests_passed": [
+    "syntax",
+    "precache",
+    "campaign-36",
+    "adaptive-mirror",
+    "backup",
+    "recovery"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "match": true,
+  "cards": 536,
+  "orderedPairs": 287296,
+  "saveCases": 500,
+  "fusionCount": 75597,
+  "scope": "deterministic engine comparison; not an exhaustive browser or migration test"
+}

@@ -1,0 +1,123 @@
+{
+  "backup_limit": 3,
+  "extracted_functions": 16,
+  "media": {
+    "bytes": 255911199,
+    "duplicate_groups": 4,
+    "files": 700,
+    "potential_duplicate_bytes": 607976,
+    "precache_video_bytes": 0,
+    "precache_video_count": 0,
+    "video_bytes": 218056516,
+    "video_count": 8
+  },
+  "module_details": {
+    "cinema-render.js": [
+      {
+        "bytes": 1458,
+        "name": "choc125Body",
+        "sha256": "f5af4201734dd815292f2f7f79556adfae7d70a69c155e50b821cace3e834e72"
+      },
+      {
+        "bytes": 1197,
+        "name": "choc125Preview",
+        "sha256": "2faaf50a60774ed06037acf6085a44632c741e0167779786f429b79be367b8a5"
+      }
+    ],
+    "combat-rules.js": [
+      {
+        "bytes": 1015,
+        "name": "battleCore",
+        "sha256": "81a9d132a74ffcc597eddc111b6ecc7fc0a0b3793c65fc4c50bf46d49022715f"
+      },
+      {
+        "bytes": 174,
+        "name": "canAttack92",
+        "sha256": "f4bd7057bf702167116afe59a0cc8280c966a839a78129e68632e39825d49b8c"
+      },
+      {
+        "bytes": 74,
+        "name": "directReady92",
+        "sha256": "c4b2b6319f4adc9eb67024a7711dc54240f4a928a2a0b4d8328c9de5f440e856"
+      },
+      {
+        "bytes": 82,
+        "name": "canFight",
+        "sha256": "774ba68c1fd6b8589792015992bcca6908e8523a2eb43c1f0a7738d0cf3be408"
+      }
+    ],
+    "pack-economy.js": [
+      {
+        "bytes": 451,
+        "name": "pack124FusionOutputs",
+        "sha256": "21c8f95c37eaa2f3f2e9fe74e648eb1f42267bb9aeb5c6e906d8c8b804ab227b"
+      },
+      {
+        "bytes": 358,
+        "name": "pack124Pools",
+        "sha256": "83277c4a1769f5a160529f3a141400a546ad1d2a3c7099f1990c8a6606f6bb43"
+      },
+      {
+        "bytes": 104,
+        "name": "pack124Ready",
+        "sha256": "74118c65c22807ff48cdbb0ee81aa96dd566c85b568c95f403172ad98948ccd8"
+      },
+      {
+        "bytes": 155,
+        "name": "pack124Pick",
+        "sha256": "fb90d2f1f47a12b3cf66524b980fdd563c44c94372185c9763ed15d1952ded98"
+      },
+      {
+        "bytes": 407,
+        "name": "pack124Draw",
+        "sha256": "c629cd2f4fc82228e8e7f56265f181de90760f223a95c953a9da1995d05660a9"
+      },
+      {
+        "bytes": 171,
+        "name": "pack124Random",
+        "sha256": "96629ba5ad8558a0038341edc46b4ed3e19301409831a7900e7cc45758f902f4"
+      },
+      {
+        "bytes": 455,
+        "name": "pack124Transaction",
+        "sha256": "b208169d02d034d7288b257231b341dc6dc8abdef669d9e21e78f85f1160e55b"
+      }
+    ],
+    "quest-rewards.js": [
+      {
+        "bytes": 438,
+        "name": "availableQuestRewards125",
+        "sha256": "8f902871bc1bde67deda54a05970589e2fc37a28dceb084f8a7baada2c87f710"
+      },
+      {
+        "bytes": 492,
+        "name": "questRewardButton125",
+        "sha256": "179604b14d4501f8be43635a993ace3d83682a6e84ef3d547dfe21543c4be7a0"
+      },
+      {
+        "bytes": 931,
+        "name": "claimAll125",
+        "sha256": "b49ed7d73b4c1906ae9430e354e95fb046a9ad47501a7511dee37a2774a91f3e"
+      }
+    ]
+  },
+  "pending": [
+    "browser test",
+    "complete battle/economy modularization",
+    "measured media optimization",
+    "full regression",
+    "final approval"
+  ],
+  "phase1_complete": false,
+  "production_deployment": false,
+  "tests_passed": [
+    "syntax",
+    "precache",
+    "campaign-36",
+    "adaptive-mirror",
+    "packs-600000",
+    "direct-attacks-baseline-and-candidate",
+    "backup",
+    "recovery"
+  ]
+}

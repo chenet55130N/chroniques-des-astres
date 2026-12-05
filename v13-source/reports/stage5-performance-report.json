@@ -1,0 +1,186 @@
+{
+  "method": "Three fresh Chromium contexts per version and viewport, localhost, no network throttling. Includes app initialization; excludes background cache requests from resource timing.",
+  "versions": {
+    "r4": {
+      "desktop": {
+        "summary": {
+          "readyMedianMs": 221.69999999998254,
+          "loadMedianMs": 198.59999999997672,
+          "transferMedianBytes": 658750,
+          "resourceMedian": 1,
+          "initialMediaRequests": [
+            0,
+            0,
+            0
+          ],
+          "offlineShell": true,
+          "workerReady": true,
+          "controlled": true,
+          "cachedFiles": 694
+        },
+        "runs": [
+          {
+            "readyMs": 245.19999999998254,
+            "loadMs": 222.19999999998254,
+            "resourceCount": 1,
+            "transferredBytes": 658750,
+            "mediaRequests": 0,
+            "workerReady": true,
+            "controlled": true,
+            "cachedFiles": 694,
+            "offlineShell": true
+          },
+          {
+            "readyMs": 218.29999999998836,
+            "loadMs": 198.59999999997672,
+            "resourceCount": 1,
+            "transferredBytes": 658750,
+            "mediaRequests": 0
+          },
+          {
+            "readyMs": 221.69999999998254,
+            "loadMs": 198.29999999998836,
+            "resourceCount": 1,
+            "transferredBytes": 658750,
+            "mediaRequests": 0
+          }
+        ]
+      },
+      "mobile": {
+        "summary": {
+          "readyMedianMs": 211.60000000000582,
+          "loadMedianMs": 193.70000000001164,
+          "transferMedianBytes": 658750,
+          "resourceMedian": 1,
+          "initialMediaRequests": [
+            0,
+            0,
+            0
+          ],
+          "offlineShell": true,
+          "workerReady": true,
+          "controlled": true,
+          "cachedFiles": 694
+        },
+        "runs": [
+          {
+            "readyMs": 217,
+            "loadMs": 198.89999999999418,
+            "resourceCount": 1,
+            "transferredBytes": 658750,
+            "mediaRequests": 0,
+            "workerReady": true,
+            "controlled": true,
+            "cachedFiles": 694,
+            "offlineShell": true
+          },
+          {
+            "readyMs": 205.60000000000582,
+            "loadMs": 190,
+            "resourceCount": 1,
+            "transferredBytes": 658750,
+            "mediaRequests": 0
+          },
+          {
+            "readyMs": 211.60000000000582,
+            "loadMs": 193.70000000001164,
+            "resourceCount": 1,
+            "transferredBytes": 658750,
+            "mediaRequests": 0
+          }
+        ]
+      }
+    },
+    "v13": {
+      "desktop": {
+        "summary": {
+          "readyMedianMs": 207.10000000000582,
+          "loadMedianMs": 187.30000000001746,
+          "transferMedianBytes": 670706,
+          "resourceMedian": 13,
+          "initialMediaRequests": [
+            0,
+            0,
+            0
+          ],
+          "offlineShell": true,
+          "workerReady": true,
+          "controlled": true,
+          "cachedFiles": 706
+        },
+        "runs": [
+          {
+            "readyMs": 207.30000000001746,
+            "loadMs": 187.30000000001746,
+            "resourceCount": 13,
+            "transferredBytes": 670706,
+            "mediaRequests": 0,
+            "workerReady": true,
+            "controlled": true,
+            "cachedFiles": 706,
+            "offlineShell": true
+          },
+          {
+            "readyMs": 207.10000000000582,
+            "loadMs": 191.90000000002328,
+            "resourceCount": 13,
+            "transferredBytes": 670706,
+            "mediaRequests": 0
+          },
+          {
+            "readyMs": 201.60000000000582,
+            "loadMs": 183,
+            "resourceCount": 13,
+            "transferredBytes": 670706,
+            "mediaRequests": 0
+          }
+        ]
+      },
+      "mobile": {
+        "summary": {
+          "readyMedianMs": 204.60000000000582,
+          "loadMedianMs": 186.59999999997672,
+          "transferMedianBytes": 670706,
+          "resourceMedian": 13,
+          "initialMediaRequests": [
+            0,
+            0,
+            0
+          ],
+          "offlineShell": true,
+          "workerReady": true,
+          "controlled": true,
+          "cachedFiles": 706
+        },
+        "runs": [
+          {
+            "readyMs": 204.60000000000582,
+            "loadMs": 186.19999999998254,
+            "resourceCount": 13,
+            "transferredBytes": 670706,
+            "mediaRequests": 0,
+            "workerReady": true,
+            "controlled": true,
+            "cachedFiles": 706,
+            "offlineShell": true
+          },
+          {
+            "readyMs": 204.5,
+            "loadMs": 189.20000000001164,
+            "resourceCount": 13,
+            "transferredBytes": 670706,
+            "mediaRequests": 0
+          },
+          {
+            "readyMs": 213.19999999998254,
+            "loadMs": 186.59999999997672,
+            "resourceCount": 13,
+            "transferredBytes": 670706,
+            "mediaRequests": 0
+          }
+        ]
+      }
+    }
+  },
+  "offlineRegression": false
+}
