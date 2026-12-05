@@ -42,6 +42,7 @@ for(const m of api.missions){
        }
      }
      if(!enemy&&m.loan.terrain)assert.ok(d.includes(m.loan.terrain));
+     if(!enemy&&m.loan.pacts){assert.equal(pactCount10(d),5);assert.equal(new Set(d.filter(isPact10)).size,5);}
      if(!enemy&&m.loan.healing)assert.ok(d.filter(id=>["heal","heal2"].includes(cards[id].effect)).length>=3);
      decks++;
    }
