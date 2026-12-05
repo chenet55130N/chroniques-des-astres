@@ -1,0 +1,76 @@
+name: Astralys V13.2 - audit initial de l'equilibrage (sans publication)
+on:
+  push:
+    branches: [v13-phase3-isolee]
+    paths:
+      - 'v132-audit/**'
+      - '.github/workflows/astralys-v132-baseline.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: astralys-v132-baseline
+  cancel-in-progress: true
+jobs:
+  pilot:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verifier le socle et le moteur
+        run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/astralys-audit"
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/astralys-audit" "$RUNNER_TEMP/differential.json"
+          node --check v132-audit/simulate.cjs
+      - name: Pilote sur les 35 adversaires et les trois profils
+        run: |
+          set -euo pipefail
+          node v132-audit/simulate.cjs "$RUNNER_TEMP/astralys-audit" "$RUNNER_TEMP/pilot.json" 2 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-pilot
+          path: |
+            ${{ runner.temp }}/pilot.json
+            ${{ runner.temp }}/differential.json
+          retention-days: 30
+  simulate:
+    needs: pilot
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        batch: [0, 1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - name: Simuler un lot de 2940 duels
+        run: |
+          set -euo pipefail
+          offset=$((${{ matrix.batch }} * 28))
+          node v132-audit/simulate.cjs v13-source/game "$RUNNER_TEMP/batch-${{ matrix.batch }}.json" 28 "$offset"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-batch-${{ matrix.batch }}
+          path: ${{ runner.temp }}/batch-${{ matrix.batch }}.json
+          retention-days: 30
+  report:
+    needs: simulate
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: astralys-v132-batch-*
+          path: batches
+      - name: Produire le bilan initial
+        run: python3 v132-audit/aggregate.py batches report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-baseline-report
+          path: report
+          retention-days: 30
