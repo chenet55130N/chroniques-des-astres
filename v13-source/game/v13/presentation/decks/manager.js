@@ -5,7 +5,7 @@
  const field="decksV13",key="v13phase1_astralys_alpha5_v1";
  const guarded=()=>pendingMigrationB1||!!(game&&!game.over);
  const oldValid=validSaveB1;
- validSaveB1=function(value){return oldValid(value)&&(value[field]===undefined||manager.valid(value[field],value.owned,value.deck));};
+ validSaveB1=function(value){try{return !!oldValid(value)&&(value[field]===undefined||manager.valid(value[field],value.owned,value.deck));}catch(_){return false;}};
  function book(){return manager.sync(save[field],save.deck,save.owned);}
  const oldPersist=persist;
  persist=function(...args){
@@ -16,7 +16,27 @@
    return oldPersist.apply(this,args);
  };
  const oldImport=importSave;
- importSave=async function(file){if(guarded()){showModal("<h2>Import indisponible</h2><p>Termine le duel ou la migration avant d’importer.</p><button onclick='closeModal()'>Fermer</button>");return;}return oldImport(file);};
+ let importing=false;
+ importSave=async function(file){
+   if(!file)return;
+   if(guarded()||importing){showModal("<h2>Import indisponible</h2><p>Termine le duel ou la migration avant d’importer.</p><button onclick='closeModal()'>Fermer</button>");return;}
+   importing=true;
+   let previous,previousPending;
+   try{
+     const raw=await file.text();
+     if(guarded())throw Error("Un duel ou une migration a commencé.");
+     if(!validSaveB1(JSON.parse(raw)))throw Error("Sauvegarde invalide.");
+     previous=save;previousPending=pendingMigrationB1;
+     await oldImport({text:async()=>raw});
+     if(save===previous||pendingMigrationB1)return;
+     const stored=localStorage.getItem(key);
+     if(!validSaveB1(JSON.parse(stored||"null"))||stored!==JSON.stringify(save)){
+       save=previous;pendingMigrationB1=previousPending;render();
+       throw Error("Écriture non confirmée. La progression précédente est conservée.");
+     }
+   }catch(e){showModal("<h2>Import refusé</h2><p>"+clean(e.message)+"</p><button onclick='closeModal()'>Fermer</button>");}
+   finally{importing=false;}
+ };
  const clean=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
  function open(message=""){
    if(guarded()){showModal("<h2>Mes decks</h2><p>Gestion indisponible pendant un duel ou une migration.</p><button onclick='closeModal()'>Fermer</button>");return;}
@@ -40,10 +60,28 @@
    try{
      persist();
      const saved=JSON.parse(localStorage.getItem(key)||"null");
-     if(!saved||!manager.valid(saved[field],saved.owned,saved.deck)||JSON.stringify(saved[field])!==JSON.stringify(next.book))throw Error("Écriture non confirmée");
+     if(!validSaveB1(saved)||JSON.stringify(saved[field])!==JSON.stringify(next.book)||JSON.stringify(saved.deck)!==JSON.stringify(next.deck))throw Error("Écriture non confirmée");
    }catch(e){save[field]=previous;save.deck=oldDeck;throw Error("Enregistrement impossible sur cet appareil.");}
    render();
  }
+ // Collection editing uses the same checked transaction as slot changes.
+ function edit(next){
+   if(guarded()||!manager.validCards(next,save.owned))return false;
+   try{commit({type:"edit",cards:next});return true;}
+   catch(e){showModal("<h2>Modification non enregistrée</h2><p>"+clean(e.message)+"</p><button onclick='closeModal()'>Fermer</button>");return false;}
+ }
+ changeDeck=function(id,delta){
+   if(guarded()||!Object.hasOwn(cards,id)||!Number.isFinite(delta)||delta===0)return false;
+   const next=save.deck.slice();
+   if(delta>0)next.push(id);else {const i=next.indexOf(id);if(i<0)return false;next.splice(i,1);}
+   return edit(next);
+ };
+ replaceRC2=function(out,id){
+   if(guarded())return false;
+   const next=swapCandidateRC2(out,id);
+   if(!next||!edit(next))return false;
+   closeModal();render();return true;
+ };
  function action(type,slot){
    try{
      if(guarded())throw Error("Termine le duel avant de gérer tes decks.");
