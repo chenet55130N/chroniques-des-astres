@@ -23,7 +23,7 @@ function detail(id){
  if(blocked()||!rt.unlocked()||!Number.isInteger(id)||!api.missions[id-1])return false;
  const m=api.missions[id-1],r=saved().records[id]||{mask:0,wins:0,attempts:0};
  const loan=m.deck==="loan"?"Deck de prêt (50 cartes)":'Ton deck actif (50 cartes)';
- const constraints=[m.loan.maxAtk?"ATK de base ≤ "+m.loan.maxAtk:null,m.loan.minDef?"DEF de base ≥ "+m.loan.minDef:null,m.loan.healing?"Magies de soin incluses":null,m.terrain?"Terrain initial : "+cards[m.terrain].name:null].filter(Boolean).join(" · ");
+ const constraints=[m.loan.maxAtk?"ATK de base ≤ "+m.loan.maxAtk:null,m.loan.minDef?"DEF de base ≥ "+m.loan.minDef:null,m.loan.healing?"Magies de soin incluses":null,m.loan.pacts?"5 Pactes différents inclus":null,m.terrain?"Terrain initial : "+cards[m.terrain].name:null].filter(Boolean).join(" · ");
  showModal('<section class="v14-trials"><small>Épreuve '+m.id+' · '+esc(m.category)+'</small><h2>'+esc(m.name)+'</h2><p>'+loan+'</p><p>'+esc(constraints)+'</p><p>PV initiaux : '+m.playerHP+' / '+m.enemyHP+' · Niveau adverse '+m.aiLevel+'</p><p>'+r.wins+' victoire(s) / '+r.attempts+' tentative(s)</p><div class="v14-trial-goals">'+m.goals.map((g,i)=>'<div><span class="v14-mastery">'+'<span class="'+(status(r.mask,i)?"earned":"empty")+'">★</span></span><strong>'+esc(g.label)+'</strong><small>'+(status(r.mask,i)?"Récompense acquise":"+"+api.rewards[i]+" étoiles")+'</small></div>').join("")+'</div><button class="primary" onclick="v14StartTrial('+id+')">Commencer l’épreuve</button><button onclick="openV14Trials()">Retour aux épreuves</button></section>');
  return true;
 }
