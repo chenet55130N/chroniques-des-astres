@@ -14,7 +14,7 @@ function unique(t,items,k,v){if(!t[items].includes(v))t[items].push(v);t.metrics
 function countTurn(g){const t=g.trialV14,m=mission(t.id);if(!m.terrain||g.side!=="p"||g.terrain!==m.terrain||t.countedTurns.includes(g.turn))return;t.countedTurns.push(g.turn);add(t,"terrainTurns");}
 function stats(g=game){const t=g?.trialV14;if(!t)return null;return {...t.metrics,hp:g.p.hp,turns:g.turn,won:Number(!!g.won)};}
 function start(id){
- const m=mission(id);if(!m||!unlocked()||game&&!game.over)return false;
+ const m=mission(id);if(!m||!unlocked()||game&&!game.over||current()?.settlement&&!current().settlement.saved)return false;
  try{
   if(m.deck==="own"&&!legalDeck11(save.deck))throw Error("Sélectionne un deck valide de 50 cartes.");
   const config={mission:m,catalog:C11.cards,limit:limitRC2,validate:deckValid10,seed:rand(2147483647)};
@@ -60,11 +60,11 @@ battle=function(s,i,j=null){
 };
 const oldCast=cast;
 cast=function(s,id,target=null){
- const g=game,t=current(),before=g?.p.hp,terrain=g?.terrain,m=target===null?null:g?.p.mon[target],equipCount=m?.equips?.length||0;
+ const g=game,t=current(),before=g?.p.hp,terrainBlocked=g?.domain10?.owner===s,m=target===null?null:g?.p.mon[target],equipCount=m?.equips?.length||0;
  const r=oldCast(s,id,target);
  if(t&&g===game&&s==="p"){
   if(g.p.hp>before)add(t,"healing",g.p.hp-before);
-  if(cards[id]?.effect==="terrain"&&g.terrain===id&&g.terrainOwner==="p"&&(terrain!==id||g.terrain!==terrain))unique(t,"terrainKinds","terrains",id);
+  if(cards[id]?.effect==="terrain"&&g.terrain===id&&g.terrainOwner==="p"&&!terrainBlocked)unique(t,"terrainKinds","terrains",id);
   if(m&&g.p.mon[target]===m&&(m.equips?.length||0)>equipCount)add(t,"equips",(m.equips?.length||0)-equipCount);
  }
  return r;
@@ -77,6 +77,8 @@ applyRitual=function(s,k,...args){
 };
 const oldPact=applyPact10;
 applyPact10=function(s,...args){const g=game,t=current(),hp=g?.p.hp,r=oldPact(s,...args);if(t&&g===game&&s==="p"&&r){add(t,"pacts");if(g.p.hp>hp)add(t,"healing",g.p.hp-hp);}return r;};
+const oldDamage=damage;
+damage=function(s,n){const g=game,t=current(),before=g?.p.hp,r=oldDamage(s,n);if(t&&g===game&&g.p.hp>before)add(t,"healing",g.p.hp-before);return r;};
 const oldTurn=transition10;
 transition10=function(...args){const g=game,r=oldTurn.apply(this,args);if(g===game&&g.trialV14&&!g.over)countTurn(g);return r;};
 function settle(g){
@@ -102,5 +104,8 @@ function finish(winner,why){
  settle(g);log(g.won?"Victoire dans l’épreuve":"Défaite dans l’épreuve");sound(g.won?850:160);render();globalThis.v14TrialResult();
 }
 function retry(){if(!game?.over||!current()?.settlement)return false;const ok=settle(game);globalThis.v14TrialResult();return ok;}
+const oldGo=go,oldAbandon=abandon;
+go=function(...args){if(current()?.settlement&&!current().settlement.saved){globalThis.v14TrialResult();return false;}return oldGo.apply(this,args);};
+abandon=function(s){if(!current())return oldAbandon(s);if(!game.over)result11("e","Abandon");if(!current()?.settlement?.saved)return false;game=null;busy=false;skipCinematics();closeModal();screen=s;render();return true;};
 globalThis.AstralysTrialRuntime=Object.freeze({unlocked,start,stats,finish,retry});
 })();
