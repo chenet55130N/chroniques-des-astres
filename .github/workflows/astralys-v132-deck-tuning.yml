@@ -11,7 +11,22 @@ concurrency:
   group: astralys-v132-deck-tuning
   cancel-in-progress: true
 jobs:
+  pilot:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verifier les huit personnalites et les regles historiques
+        run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/astralys-v132"
+          node v132-audit/personalities-test.cjs "$RUNNER_TEMP/astralys-v132"
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/astralys-v132" "$RUNNER_TEMP/differential.json"
+          node v132-audit/tactical.cjs "$RUNNER_TEMP/astralys-v132" "$RUNNER_TEMP/pilot.json" 2 0
+          node v132-audit/deck-tuning.cjs "$RUNNER_TEMP/astralys-v132" "$RUNNER_TEMP/tuning-pilot.json" 2 0 deck-12
   tuning:
+    needs: pilot
     if: github.ref == 'refs/heads/v13-phase3-isolee'
     strategy:
       fail-fast: false
