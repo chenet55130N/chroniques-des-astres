@@ -44,7 +44,7 @@ def official(dest):
             require(s.count("V14.0 · TEST ÉPREUVES")==1,"Version marker mismatch")
             s=s.replace("V14.0 · TEST ÉPREUVES","V14.0 · OFFICIELLE").replace('aria-label="Version de test"','aria-label="Version officielle"').replace("TEST RC12 — Astralys","Astralys")
         if p.name=="core.js":
-            require(s.startswith("'use strict';"),"Unexpected core header")
+            require(s.lstrip("\ufeff\n\r\t ").startswith("'use strict';"),"Unexpected core header")
             s=s.replace("'use strict';","'use strict';\n"+BOOTSTRAP,1)
             s=s.replace("V11.0 RC12.4 TEST R2","V14.0").replace("Version de test public.","Version officielle V14.0.")
         p.write_text(s,encoding="utf-8")
