@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Build the authorized V14 official site from the already-tested consolidated source.
+
+R4 remains immutable. Production uses a new namespace seeded once from the previous
+official save (never from the preview). Legacy save and settings are never overwritten.
+"""
+import json,re,shutil,subprocess,sys
+from pathlib import Path
+from build import build,check_reference,inventory,require
+ROOT=Path(__file__).resolve().parent
+OLD="astralys_alpha5_v1"
+NEW="v14official_astralys_alpha5_v1"
+TEST_PREFIX="v13phase1_"
+PROD_PREFIX="v14official_"
+BOOTSTRAP=r"""
+/* Official V14 migration: preserve the entire previous save before loading the engine. */
+(function(){
+  const old='astralys_alpha5_v1',target='v14official_astralys_alpha5_v1';
+  try {
+    const source=localStorage.getItem(old);
+    if(localStorage.getItem(target)===null&&source!==null){
+      const value=JSON.parse(source);
+      if(!value||!Array.isArray(value.deck)||!value.owned||typeof value.owned!=='object')throw Error('Sauvegarde RC12 invalide');
+      localStorage.setItem(target,source);
+      if(localStorage.getItem(target)!==source)throw Error('Copie non confirmée');
+    }
+    for(const k of ['astralys_fx_speed','astralys_audio_rc11','astralys_arena_quality_v1','astralys_controls_v122','chroniques_astres_v1']){
+      const dest='v14official_'+k,raw=localStorage.getItem(k);
+      if(raw!==null&&localStorage.getItem(dest)===null)localStorage.setItem(dest,raw);
+    }
+  }catch(e){
+    document.body.innerHTML='<main style="padding:24px;color:#fff"><h1>Migration Astralys interrompue</h1><p>La sauvegarde d’origine n’a pas été modifiée. Vérifie que le stockage du navigateur est disponible, puis recharge le jeu. Ne réinitialise pas ta progression.</p><button onclick="location.reload()">Réessayer</button></main>';
+    throw e;
+  }
+})();
+"""
+def official(dest):
+    build(dest)
+    before=inventory(dest)
+    for p in [dest/"index.html",*sorted((dest/"v13").rglob("*.js"))]:
+        s=p.read_text(encoding="utf-8")
+        s=s.replace(TEST_PREFIX,PROD_PREFIX)
+        if p.name=="index.html":
+            require(s.count("V14.0 · TEST ÉPREUVES")==1,"Version marker mismatch")
+            s=s.replace("V14.0 · TEST ÉPREUVES","V14.0 · OFFICIELLE").replace('aria-label="Version de test"','aria-label="Version officielle"').replace("TEST RC12 — Astralys","Astralys")
+        if p.name=="core.js":
+            require(s.startswith("'use strict';"),"Unexpected core header")
+            s=s.replace("'use strict';","'use strict';\n"+BOOTSTRAP,1)
+            s=s.replace("V11.0 RC12.4 TEST R2","V14.0").replace("Version de test public.","Version officielle V14.0.")
+        p.write_text(s,encoding="utf-8")
+    sw=dest/"sw.js"
+    s=sw.read_text(encoding="utf-8")
+    require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-trials-2","v14-official-1")
+    sw.write_text(s,encoding="utf-8")
+    for p in dest.glob("*.webmanifest"):
+        data=json.loads(p.read_text(encoding="utf-8"))
+        data["name"]="Astralys — La Couronne brisée";data["short_name"]="Astralys"
+        p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    for p in dest.rglob("*.js"):subprocess.run(["node","--check",str(p)],check=True)
+    after=inventory(dest)
+    require(set(before)==set(after),"Production changed file inventory")
+    for name in before:
+        if name=="index.html" or name=="sw.js" or name.endswith(".webmanifest") or name.startswith("v13/"):continue
+        require(before[name]==after[name],"Unexpected asset modification "+name)
+    require(NEW in (dest/"v13/core.js").read_text(),"Production key missing")
+    require(not any(TEST_PREFIX in p.read_text(encoding="utf-8") for p in [dest/"index.html",*(dest/"v13").rglob("*.js")]),"Test namespace leaked")
+    print("PASS official V14 conversion: identical game assets, independent official storage, R4 seed and stable PWA identity.")
+if __name__=="__main__":
+    site=Path(sys.argv[1]).resolve()
+    check_reference()
+    require(site.is_dir(),"Missing root site")
+    official(site/"astralys-beta")
+    shutil.copytree(ROOT/"reference-r4/snapshot/astralys-rc12-test",site/"astralys-rc12-test")
+    print("PASS retained R4 preview and published-game path.")
