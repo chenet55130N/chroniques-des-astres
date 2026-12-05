@@ -1,4 +1,4 @@
-name: Publier Chroniques des Astres
+name: Publier Astralys V14 officielle
 on:
   push:
     branches: [main]
@@ -6,77 +6,12 @@ on:
       - 'Astres-partie-1.zip'
       - 'Astres-partie-2.zip'
       - 'patch26.py'
-      - 'Astralys-RC1-preview.zip'
-      - 'prepare_astralys_preview.py'
-      - 'patch_rc2.py'
-      - 'test_rc2.cjs'
-      - 'patch_rc3.py'
-      - 'test_rc3.cjs'
-      - 'Astralys-RC4-reliques.zip'
-      - 'patch_rc5.py'
-      - 'test_rc5.cjs'
-      - 'patch_rc6.py'
-      - 'test_rc6.cjs'
-      - 'rc7.js'
-      - 'patch_rc7.py'
-      - 'test_rc7.cjs'
-      - 'patch_rc8.py'
-      - 'test_rc8.cjs'
-      - 'patch_rc9.py'
-      - 'test_rc9.cjs'
-      - 'rc10.js'
-      - 'patch_rc10.py'
-      - 'test_rc10.cjs'
-      - 'patch_rc11_audio.py'
-      - 'rc11_audio.js'
-      - 'test_rc11_audio.cjs'
-      - 'patch_rc11_1.py'
-      - 'test_rc11_1.cjs'
-      - 'patch_rc11_2.py'
-      - 'test_rc11_2.cjs'
-      - 'patch_rc11_3.py'
-      - 'test_rc11_3.cjs'
-      - 'Astralys-RC11.4-immersif.zip'
-      - 'Astralys-RC11.5-campagne.zip'
-      - 'test_rc11_5_campaign.cjs'
-      - 'test_rc11_4_immersif.cjs'
-      - 'audio_rc11/**'
-      - 'patch_astralys_icon.py'
-      - 'astralys-icon-v1.webp'
-      - 'rc12-preview-build.py'
-      - 'rc12-preview.part*'
-      - 'rc12-preview.sha256'
-      - 'patch_rc12_fullscreen.py'
-      - 'patch_rc12_portrait.py'
-      - 'rc12-gardien.webp'
-      - 'patch_rc12_gardien_fit.py'
-      - 'rc12-gardien-v7.webp'
-      - 'rc12-m1.part*'
-      - 'rc12-m1-transcripts.json'
-      - 'patch_rc12_official.py'
-      - 'patch_rc12_nav.py'
-      - 'patch_rc122_duel_test.py'
-      - 'patch_rc123_rules_test.py'
-      - 'patch_rc123_fusion_ui.py'
-      - 'promote_rc123_official.py'
-      - 'patch_rc123_invocation_ui.py'
-      - 'patch_rc123_attack.py'
-      - 'patch_rc123_codex.py'
-      - 'patch_rc123_collection.py'
-      - 'patch_rc123_recipe_details.py'
-      - 'patch_rc123_quest_rewards.py'
-      - 'patch_rc123_market.py'
-      - 'patch_rc124_packs.py'
-      - 'patch_rc124_enemy_speed.py'
-      - 'patch_rc124_mirror.py'
-      - 'patch_rc125_choc_test.py'
-      - 'patch_rc125_preview_test.py'
-      - 'patch_rc125_sanctuaire.py'
-      - 'patch_rc125_campaign_progress.py'
+      - 'v13-source/**'
+      - 'v14-tests/official-browser.cjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   actions: read
   pages: write
   id-token: write
@@ -86,17 +21,17 @@ concurrency:
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v6
-      - name: Extraire le jeu
+      - name: Conserver le jeu historique a la racine
         run: |
-          test -f Astres-partie-1.zip
-          test -f Astres-partie-2.zip
-          mkdir -p site
+          set -euo pipefail
+          mkdir site
           unzip -q Astres-partie-1.zip -d site
           unzip -q Astres-partie-2.zip -d site
           test -f site/index.html
@@ -104,338 +39,40 @@ jobs:
           test -f site/sw.js
           test "$(find site -type f | wc -l)" -eq 552
           python3 patch26.py site
+          touch site/.nojekyll
           python3 -c "import re,pathlib; s=pathlib.Path('site/index.html').read_text(); pathlib.Path('/tmp/astres-check.js').write_text(max(re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',s,re.S),key=len))"
           node --check /tmp/astres-check.js
           node --check site/sw.js
-          touch site/.nojekyll
-      - name: Préparer Astralys RC1 en parallèle
-        run: |
-          if [ -f Astralys-RC1-preview.zip ]; then
-            python3 prepare_astralys_preview.py site Astralys-RC1-preview.zip
-            python3 patch_rc2.py site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            python3 patch_rc3.py site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            node test_rc2.cjs site/astralys-beta/index.html
-            node test_rc3.cjs site/astralys-beta/index.html
-            if [ -f Astralys-RC4-reliques.zip ]; then
-              echo '85b66def0a12b7be95a2eeec1be03a32bd5a7f3808560400a555cfa9d8fd6650  Astralys-RC4-reliques.zip' | sha256sum -c -
-              mkdir -p /tmp/astralis-rc4
-              unzip -q Astralys-RC4-reliques.zip -d /tmp/astralis-rc4
-              python3 /tmp/astralis-rc4/apply.py site/astralys-beta
-              node --check site/astralys-beta/sw.js
-              node test_rc2.cjs site/astralys-beta/index.html
-              node test_rc3.cjs site/astralys-beta/index.html
-              node /tmp/astralis-rc4/test_rc4.cjs site/astralys-beta/index.html
-              python3 patch_rc5.py site/astralys-beta
-              node --check site/astralys-beta/sw.js
-              node test_rc2.cjs site/astralys-beta/index.html
-              node test_rc3.cjs site/astralys-beta/index.html
-              node /tmp/astralis-rc4/test_rc4.cjs site/astralys-beta/index.html
-              node test_rc5.cjs site/astralys-beta/index.html
-              python3 patch_rc6.py site/astralys-beta
-              node --check site/astralys-beta/sw.js
-              node test_rc2.cjs site/astralys-beta/index.html
-              node test_rc3.cjs site/astralys-beta/index.html
-              node test_rc6.cjs site/astralys-beta/index.html
-              python3 patch_rc7.py site/astralys-beta
-              node --check site/astralys-beta/sw.js
-              node test_rc2.cjs site/astralys-beta/index.html
-              node test_rc3.cjs site/astralys-beta/index.html
-              node test_rc6.cjs site/astralys-beta/index.html
-              node test_rc7.cjs site/astralys-beta/index.html
-              python3 patch_rc8.py site/astralys-beta
-              node --check site/astralys-beta/sw.js
-              node test_rc2.cjs site/astralys-beta/index.html
-              node test_rc3.cjs site/astralys-beta/index.html
-              node test_rc6.cjs site/astralys-beta/index.html
-              node test_rc7.cjs site/astralys-beta/index.html
-              node test_rc8.cjs site/astralys-beta/index.html
-              python3 patch_rc9.py site/astralys-beta
-              node --check site/astralys-beta/sw.js
-              node test_rc2.cjs site/astralys-beta/index.html
-              node test_rc3.cjs site/astralys-beta/index.html
-              node test_rc6.cjs site/astralys-beta/index.html
-              node test_rc7.cjs site/astralys-beta/index.html
-              node test_rc8.cjs site/astralys-beta/index.html
-              node test_rc9.cjs site/astralys-beta/index.html
-              python3 patch_rc10.py site/astralys-beta
-              node --check site/astralys-beta/sw.js
-              node test_rc2.cjs site/astralys-beta/index.html
-              node test_rc3.cjs site/astralys-beta/index.html
-              node test_rc6.cjs site/astralys-beta/index.html
-              node test_rc7.cjs site/astralys-beta/index.html
-              node test_rc8.cjs site/astralys-beta/index.html
-              node test_rc10.cjs site/astralys-beta/index.html
-            fi
-          else
-            echo "Archive Astralys absente : la V10.26 reste seule publiée."
-          fi
-      - name: Appliquer l’icône officielle Astralys
-        run: |
-          if [ -d site/astralys-beta ]; then
-            # Ubuntu runners may ship ImageMagick 7 (magick) instead of convert.
-            if ! command -v magick >/dev/null 2>&1 && { ! command -v convert >/dev/null 2>&1 || ! command -v identify >/dev/null 2>&1; }; then
-              sudo apt-get update
-              sudo apt-get install -y imagemagick
-            fi
-            if command -v magick >/dev/null 2>&1; then
-              mkdir -p "$RUNNER_TEMP/astralys-imagemagick"
-              printf '%s\n' '#!/bin/sh' 'exec magick "$@"' > "$RUNNER_TEMP/astralys-imagemagick/convert"
-              printf '%s\n' '#!/bin/sh' 'exec magick identify "$@"' > "$RUNNER_TEMP/astralys-imagemagick/identify"
-              chmod +x "$RUNNER_TEMP/astralys-imagemagick/"*
-              export PATH="$RUNNER_TEMP/astralys-imagemagick:$PATH"
-            fi
-            convert -version
-            identify -version
-            python3 patch_astralys_icon.py site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            node test_rc10.cjs site/astralys-beta/index.html
-          fi
-      - name: Intégrer la bande sonore Astralys RC11 V3
-        run: |
-          if [ -d site/astralys-beta ]; then
-            python3 patch_rc11_audio.py site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            node --check rc11_audio.js
-            node test_rc2.cjs site/astralys-beta/index.html
-            node test_rc3.cjs site/astralys-beta/index.html
-            node test_rc6.cjs site/astralys-beta/index.html
-            node test_rc7.cjs site/astralys-beta/index.html
-            node test_rc8.cjs site/astralys-beta/index.html
-            node test_rc10.cjs site/astralys-beta/index.html
-            node test_rc11_audio.cjs site/astralys-beta/index.html
-          fi
-      - name: Appliquer et tester les attaques directes RC11.1
-        run: |
-          if [ -d site/astralys-beta ]; then
-            python3 patch_rc11_1.py site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            node test_rc2.cjs site/astralys-beta/index.html
-            node test_rc3.cjs site/astralys-beta/index.html
-            node test_rc6.cjs site/astralys-beta/index.html
-            node test_rc7.cjs site/astralys-beta/index.html
-            node test_rc10.cjs site/astralys-beta/index.html
-            node test_rc11_audio.cjs site/astralys-beta/index.html
-            node test_rc11_1.cjs site/astralys-beta/index.html
-          fi
-      - name: Appliquer et tester les récompenses RC11.2
-        run: |
-          if [ -d site/astralys-beta ]; then
-            python3 patch_rc11_2.py site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            node test_rc2.cjs site/astralys-beta/index.html
-            node test_rc3.cjs site/astralys-beta/index.html
-            node test_rc6.cjs site/astralys-beta/index.html
-            node test_rc7.cjs site/astralys-beta/index.html
-            node test_rc10.cjs site/astralys-beta/index.html
-            node test_rc11_audio.cjs site/astralys-beta/index.html
-            node test_rc11_1.cjs site/astralys-beta/index.html
-            node test_rc11_2.cjs site/astralys-beta/index.html
-          fi
-      - name: Appliquer et tester les terrains premium RC11.3
-        run: |
-          test -d site/astralys-beta
-          python3 patch_rc11_3.py site/astralys-beta
-          node --check site/astralys-beta/sw.js
-          node test_rc2.cjs site/astralys-beta/index.html
-          node test_rc3.cjs site/astralys-beta/index.html
-          node test_rc6.cjs site/astralys-beta/index.html
-          node test_rc7.cjs site/astralys-beta/index.html
-          node test_rc10.cjs site/astralys-beta/index.html
-          node test_rc11_audio.cjs site/astralys-beta/index.html
-          node test_rc11_1.cjs site/astralys-beta/index.html
-          node test_rc11_2.cjs site/astralys-beta/index.html
-          node test_rc11_3.cjs site/astralys-beta/index.html
-      - name: Appliquer et tester les arènes immersives RC11.4 validées
-        run: |
-          if [ -f Astralys-RC11.4-immersif.zip ]; then
-            echo 'f42d74af51232030bd700d88a71cef112c5101475ac3f55e0f21b9c590d7d949  Astralys-RC11.4-immersif.zip' | sha256sum -c -
-            test -d site/astralys-beta
-            unzip -oq Astralys-RC11.4-immersif.zip -d site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            node test_rc2.cjs site/astralys-beta/index.html
-            node test_rc3.cjs site/astralys-beta/index.html
-            node test_rc6.cjs site/astralys-beta/index.html
-            node test_rc7.cjs site/astralys-beta/index.html
-            node test_rc10.cjs site/astralys-beta/index.html
-            node test_rc11_audio.cjs site/astralys-beta/index.html
-            node test_rc11_1.cjs site/astralys-beta/index.html
-            node test_rc11_2.cjs site/astralys-beta/index.html
-            node test_rc11_4_immersif.cjs site/astralys-beta/index.html
-          else
-            echo 'Archive RC11.4 immersive absente : conserver RC11.3.'
-          fi
-      - name: Appliquer et tester la campagne RC11.5
-        run: |
-          if [ -f Astralys-RC11.5-campagne.zip ]; then
-            test -f Astralys-RC11.4-immersif.zip
-            echo '8981a99f85342427ef884427669f001c87740d47cc7db83806a6f63c8e69ffce  Astralys-RC11.5-campagne.zip' | sha256sum -c -
-            cp site/astralys-beta/index.html /tmp/astralys-rc114.html
-            unzip -oq Astralys-RC11.5-campagne.zip -d site/astralys-beta
-            node --check site/astralys-beta/sw.js
-            node test_rc11_5_campaign.cjs site/astralys-beta/index.html /tmp/astralys-rc114.html
-          else
-            echo 'Archive RC11.5 absente : conserver la campagne RC11.4.'
-          fi
-      - name: Construire la RC12 de test isolée si les fichiers sont disponibles
+      - name: Construire Astralys V14 officielle a partir du candidat valide
         run: |
           set -euo pipefail
-          files=(rc12-preview-build.py rc12-preview.sha256 rc12-preview.part01 rc12-preview.part02 rc12-preview.part03 rc12-preview.part04 rc12-preview.part05 rc12-preview.part06)
-          missing=()
-          for f in "${files[@]}"; do
-            if [ ! -f "$f" ]; then missing+=("$f"); fi
-          done
-          if [ "${#missing[@]}" -ne 0 ]; then
-            echo "::warning::RC12 TEST non disponible : fichiers manquants ${missing[*]}. Publication officielle inchangée."
-            exit 0
-          fi
-          echo '378577d0ad37e3eb79c4c7d3fd47c657ad03838cffdde73a4a507c9ca37a876c  rc12-preview-build.py' | sha256sum -c -
-          python3 rc12-preview-build.py site
-          python3 patch_rc12_fullscreen.py site/astralys-rc12-test
-          python3 patch_rc12_portrait.py site/astralys-rc12-test
-          if [ -f rc12-gardien.webp ]; then
-            echo '476faa844747a0dec3f01ad024497a5b6a3c34c70c03ed6ff037118919999fd4  rc12-gardien.webp' | sha256sum -c -
-            cp rc12-gardien.webp site/astralys-rc12-test/prologue/gardien.webp
-            python3 -c "from pathlib import Path; p=Path('site/astralys-rc12-test/sw.js'); s=p.read_text(); old='v11-rc12-prologue-preview-3'; assert s.count(old)==1; p.write_text(s.replace(old,'v11-rc12-prologue-preview-4'))"
-            python3 patch_rc12_gardien_fit.py site/astralys-rc12-test
-          else
-            echo 'Illustration définitive RC12 absente : conserver le visuel provisoire.'
-          fi
-          python3 -c "import re,pathlib; s=pathlib.Path('site/astralys-rc12-test/index.html').read_text(); pathlib.Path('/tmp/rc12-fullscreen-check.js').write_text(max(re.findall(r'<script(?:\\s[^>]*)?>(.*?)</script>',s,re.S),key=len))"
-          node --check /tmp/rc12-fullscreen-check.js
-          node --check site/astralys-rc12-test/sw.js
+          python3 v13-source/publish.py site
           test -f site/astralys-beta/index.html
           test -f site/astralys-rc12-test/index.html
-      - name: Récupérer l’archive M1 depuis Google Drive si nécessaire
+          grep -q 'V14.0 · OFFICIELLE' site/astralys-beta/index.html
+          grep -q 'RC12.5 · TEST R4' site/astralys-rc12-test/index.html
+          du -sh site
+      - name: Controler la migration automatique et le PWA avant publication
         run: |
           set -euo pipefail
-          parts=(rc12-m1.part{01..09})
-          missing=0
-          for p in "${parts[@]}"; do
-            if [ ! -f "$p" ]; then missing=1; fi
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          cp -a v13-source/reference-r4/snapshot/astralys-beta site/legacy
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory site > "$RUNNER_TEMP/http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8765/astralys-beta/ >/dev/null; then break; fi
+            sleep 1
           done
-          if [ "$missing" -eq 0 ]; then
-            echo "Les neuf parties M1 sont déjà présentes dans le dépôt."
-            exit 0
-          fi
-          python3 -m venv "$RUNNER_TEMP/astralys-drive-venv"
-          "$RUNNER_TEMP/astralys-drive-venv/bin/pip" install --disable-pip-version-check gdown==5.2.0
-          "$RUNNER_TEMP/astralys-drive-venv/bin/gdown" '1IGwE3_5Wdy1OHtibOHFg6QeiLCInAiFu' -O "$RUNNER_TEMP/astralys-m1.zip"
-          echo "dd231b03dac3fe82bdf695d0c0a60a4230aa6f0960e3c7d35bc15db70ea94872  $RUNNER_TEMP/astralys-m1.zip" | sha256sum -c -
-          python3 - <<'PY'
-          import os, zipfile, shutil
-          from pathlib import Path
-          archive=Path(os.environ['RUNNER_TEMP'])/'astralys-m1.zip'
-          names=[f'rc12-m1.part{i:02d}' for i in range(1,10)]
-          with zipfile.ZipFile(archive) as z:
-              assert sorted(z.namelist())==names
-              for i,name in enumerate(names):
-                  assert z.getinfo(name).file_size==(24500000 if i<8 else 22056516)
-                  with z.open(name) as src, open(name,'wb') as dst:
-                      shutil.copyfileobj(src,dst)
-          print('Archive M1 authentique : neuf parties extraites.')
-          PY
-      - name: Publier la RC12 officielle si les huit vidéos M1 validées sont complètes
-        run: python3 patch_rc12_official.py site
-      - name: Conserver définitivement les huit vidéos dans GitHub après validation
-        run: |
-          set -euo pipefail
-          git add -- rc12-m1.part{01..09}
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Conserver les huit cinématiques M1 validées de la RC12'
-            git push origin HEAD:refs/heads/main
-          fi
-      - name: Appliquer la navigation simplifiée RC12.1
-        run: |
-          python3 patch_rc12_nav.py site/astralys-beta
-          python3 patch_rc12_nav.py site/astralys-rc12-test
-      - name: Tester les commandes tactiles RC12.2 uniquement dans la version TEST
-        run: |
-          python3 patch_rc122_duel_test.py site/astralys-rc12-test
-          grep -q 'RC12.1 · OFFICIELLE' site/astralys-beta/index.html
-          if grep -q 'rc122-gesture-test' site/astralys-beta/index.html; then exit 1; fi
-      - name: Tester la pose cachée et Renaissance collective RC12.3
-        run: |
-          python3 patch_rc123_rules_test.py site/astralys-rc12-test
-          grep -q 'RC12.1 · OFFICIELLE' site/astralys-beta/index.html
-      - name: Disposer les deux commandes de fusion côte à côte dans la version TEST
-        run: |
-          python3 patch_rc123_fusion_ui.py site/astralys-rc12-test
-          grep -q 'RC12.1 · OFFICIELLE' site/astralys-beta/index.html
-      - name: Publier officiellement les commandes et règles RC12.3 validées
-        run: |
-          python3 promote_rc123_official.py site
-          grep -q 'RC12.3 · OFFICIELLE' site/astralys-beta/index.html
-          grep -q 'RC12.3 · TEST R2' site/astralys-rc12-test/index.html
-      - name: Aligner les boutons de toutes les invocations dans les deux versions
-        run: |
-          python3 patch_rc123_invocation_ui.py site/astralys-beta
-          python3 patch_rc123_invocation_ui.py site/astralys-rc12-test
-      - name: Supprimer et tester les restrictions du troisième tour dans les deux versions
-        run: |
-          python3 patch_rc123_attack.py site/astralys-beta
-          python3 patch_rc123_attack.py site/astralys-rc12-test
-      - name: Conserver uniquement les recettes actives dans le grimoire des deux versions
-        run: |
-          python3 patch_rc123_codex.py site/astralys-beta
-          python3 patch_rc123_codex.py site/astralys-rc12-test
-      - name: Synchroniser la collection et ses compteurs avec les recettes actives
-        run: |
-          python3 patch_rc123_collection.py site/astralys-beta
-          python3 patch_rc123_collection.py site/astralys-rc12-test
-      - name: Ajouter et vérifier les recettes connues sur les fiches de fusion
-        run: |
-          python3 patch_rc123_recipe_details.py site/astralys-beta
-          python3 patch_rc123_recipe_details.py site/astralys-rc12-test
-      - name: Ajouter et vérifier la récupération groupée des récompenses
-        run: |
-          python3 patch_rc123_quest_rewards.py site/astralys-beta
-          python3 patch_rc123_quest_rewards.py site/astralys-rc12-test
-      - name: Moderniser et tester le marché dans les deux versions
-        run: |
-          python3 patch_rc123_market.py site/astralys-beta
-          python3 patch_rc123_market.py site/astralys-rc12-test
-      - name: Vérifier les pochettes mystères RC12.4 et leurs achats avant publication
-        run: |
-          python3 patch_rc124_packs.py site/astralys-beta
-          python3 patch_rc124_packs.py site/astralys-rc12-test
-      - name: Tester le ralentissement des fusions et attaques adverses
-        run: |
-          python3 patch_rc124_enemy_speed.py site/astralys-beta
-          python3 patch_rc124_enemy_speed.py site/astralys-rc12-test
-      - name: Tester Miroir adaptatif avec le deck exact du joueur
-        run: |
-          python3 patch_rc124_mirror.py site/astralys-beta
-          python3 patch_rc124_mirror.py site/astralys-rc12-test
-      - name: Tester la nouvelle cinématique Choc astral uniquement dans la version TEST
-        run: |
-          python3 patch_rc125_choc_test.py site/astralys-rc12-test
-          grep -q 'RC12.4 · OFFICIELLE R3' site/astralys-beta/index.html
-          if grep -q 'choc125-test' site/astralys-beta/index.html; then exit 1; fi
-      - name: Tester le pré-affichage des cartes pendant deux secondes avant le Choc astral
-        run: |
-          python3 patch_rc125_preview_test.py site/astralys-rc12-test
-          grep -q 'RC12.4 · OFFICIELLE R3' site/astralys-beta/index.html
-          if grep -q 'choc125-preview-test' site/astralys-beta/index.html; then exit 1; fi
-      - name: Promouvoir les cinématiques validées et installer le sanctuaire dans les deux versions
-        run: |
-          python3 patch_rc125_choc_test.py site/astralys-beta
-          python3 patch_rc125_preview_test.py site/astralys-beta
-          python3 patch_rc125_sanctuaire.py site/astralys-beta
-          python3 patch_rc125_sanctuaire.py site/astralys-rc12-test
-          grep -q 'RC12.5 · OFFICIELLE R3' site/astralys-beta/index.html
-          grep -q 'RC12.5 · TEST R3' site/astralys-rc12-test/index.html
-          cmp site/astralys-beta/assets/sanctuaire-invocation-125.svg site/astralys-rc12-test/assets/sanctuaire-invocation-125.svg
-      - name: Tester les 36 états de progression de la campagne et les duels libres
-        run: |
-          python3 patch_rc125_campaign_progress.py site/astralys-beta
-          python3 patch_rc125_campaign_progress.py site/astralys-rc12-test
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node v14-tests/official-browser.cjs
+          kill "$server"; wait "$server" || true
+          rm -rf site/legacy
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site
-      - name: Vérifier la disponibilité de l’archive Pages avant publication
+      - name: Verifier la disponibilite de l archive Pages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -443,15 +80,27 @@ jobs:
           for i in $(seq 1 24); do
             if count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length'); then
               if [ "$count" = "1" ]; then
-                echo "Archive github-pages disponible."
                 sleep 5
                 exit 0
               fi
             fi
-            echo "Archive en cours d’indexation ($i/24)."
             sleep 5
           done
-          echo "::error::Archive github-pages indisponible après vérification."
           exit 1
       - uses: actions/deploy-pages@v4
         id: deployment
+      - name: Confirmer la version servie
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          url="${PAGE_URL%/}/astralys-beta/"
+          for i in $(seq 1 12); do
+            if curl -fsSL --retry 2 "$url?release=v14" | grep -q 'V14.0 · OFFICIELLE'; then
+              echo "PASS live V14 official at $url"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::V14 deployment marker not observed"
+          exit 1
