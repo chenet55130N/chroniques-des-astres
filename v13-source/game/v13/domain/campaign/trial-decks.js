@@ -27,7 +27,8 @@ function build({mission,catalog,limit,validate,seed=1,enemy=false}){
  add(monsters,12);
  if(tc)add([tc],1);
  if(!enemy&&loan.healing)add(pool.filter(c=>c.type==="magic"&&["heal","heal2"].includes(c.effect)),3);
- add(pool.filter(c=>c.type==="pact"),3);
+ if(!enemy&&loan.pacts)add(pool.filter(c=>c.type==="pact"&&["K06","K08","K09","K11","K17"].includes(c.id)),5);
+ else add(pool.filter(c=>c.type==="pact"),3);
  const supports=pool.filter(c=>["magic","trap"].includes(c.type));
  add(supports,50-deck.length);
  if(deck.length!==50||!validate(deck))throw Error("Deck d’épreuve invalide");
