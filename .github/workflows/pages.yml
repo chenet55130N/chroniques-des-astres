@@ -72,6 +72,7 @@ on:
       - 'patch_rc125_choc_test.py'
       - 'patch_rc125_preview_test.py'
       - 'patch_rc125_sanctuaire.py'
+      - 'patch_rc125_campaign_progress.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -426,6 +427,10 @@ jobs:
           grep -q 'RC12.5 · OFFICIELLE R3' site/astralys-beta/index.html
           grep -q 'RC12.5 · TEST R3' site/astralys-rc12-test/index.html
           cmp site/astralys-beta/assets/sanctuaire-invocation-125.svg site/astralys-rc12-test/assets/sanctuaire-invocation-125.svg
+      - name: Tester les 36 états de progression de la campagne et les duels libres
+        run: |
+          python3 patch_rc125_campaign_progress.py site/astralys-beta
+          python3 patch_rc125_campaign_progress.py site/astralys-rc12-test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
