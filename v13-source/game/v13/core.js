@@ -1320,7 +1320,8 @@ begin11=function(d,deck,enemy,free,post=null){
   const level=mirrorProfile124().level;
   return mirrorBeginOld124({...d,aiLevel:level},deck.slice(),deck.slice(),free,post);
  }
- return mirrorBeginOld124(d,deck,enemy,free,post);
+ const adjusted=!post&&Number.isInteger(d?.id)?AstralysEnemyBalance.adjust(d.id,enemy,C11.cards,id=>cards[id],[...relicIds11,...crownIds7,...celestialIds],limitRC2,deckValid10):enemy;
+ return mirrorBeginOld124(d,deck,adjusted,free,post);
 };
 const mirrorStatsOld124=opponentStatsB2;
 opponentStatsB2=function(d,...args){
