@@ -1,4 +1,4 @@
-name: Astralys V13.3 - previsualisation (sans publication)
+name: Astralys V13.3 - previsualisation et historique (sans publication)
 on:
   push:
     branches: [v13-phase4-isolee]
@@ -24,6 +24,7 @@ jobs:
           set -euo pipefail
           python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/game"
           node v133-tests/preview.cjs "$RUNNER_TEMP/game"
+          node v133-tests/history.cjs "$RUNNER_TEMP/game"
           node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/game" "$RUNNER_TEMP/differential.json"
           node v131-tests/decks.cjs "$RUNNER_TEMP/game"
           node v132-audit/rituals-pacts.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/effects.json"
@@ -49,11 +50,12 @@ jobs:
           done
           export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
           node v133-tests/browser.cjs "$RUNNER_TEMP/captures"
+          node v133-tests/history-browser.cjs "$RUNNER_TEMP/captures"
           node v131-tests/browser.cjs "$RUNNER_TEMP/captures"
           node v13-stage3/browser-test.cjs "$RUNNER_TEMP/captures"
       - uses: actions/upload-artifact@v4
         with:
-          name: astralys-v133-preview-validation
+          name: astralys-v133-preview-history-validation
           path: |
             ${{ runner.temp }}/differential.json
             ${{ runner.temp }}/effects.json
