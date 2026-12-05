@@ -79,6 +79,14 @@
     {
       "path": "presentation/combat/preview.js",
       "responsibility": "Interface / prévisualisation confirmable et sans révélation"
+    },
+    {
+      "path": "domain/combat/history.js",
+      "responsibility": "Combat / registre temporaire des événements publics"
+    },
+    {
+      "path": "presentation/combat/history-ui.js",
+      "responsibility": "Interface / journal filtrable et bilan du duel"
     }
   ],
   "source_artifact": 15936259182,
