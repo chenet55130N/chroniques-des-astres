@@ -3,7 +3,8 @@
  */
 (function(){
  "use strict";
- const books=new WeakMap();
+ const books=new WeakMap(),finished=new WeakSet();
+ let battleDepth=0, deferredResult=null;
  const labels={all:"Tout",turn:"Tours",attack:"Attaques",fusion:"Fusions",effect:"Effets",pose:"Poses",result:"Résultat"};
  const get=g=>{if(!books.has(g))books.set(g,AstralysHistory.create());return books.get(g);};
  const actor=s=>s==="p"?"Toi":"Adversaire";
@@ -23,13 +24,16 @@
    const g=game;if(!g)return prevBattle(s,i,j);
    const before=hp(g),a=g[s].mon[i],d=j===null?null:g[other(s)].mon[j];
    const attacker=a?.id,wasHidden=!!d?.hidden,defender=d?.id;
-   const r=prevBattle(s,i,j);
+   let r;
+   battleDepth++;
+   try{r=prevBattle(s,i,j);}finally{battleDepth--;}
    if(r&&g===game){
      const visible=d&&!d.hidden;
      const target=j===null?"les points de vie":visible||!wasHidden?cardName(defender):"une carte face cachée";
      // The attacker becomes visible during an actual attack.
      safe(g,"attack",s,actor(s)+" : "+cardName(attacker)+" attaque "+target,diff(g,before));
    }
+   if(!battleDepth&&deferredResult){const ended=deferredResult;deferredResult=null;recordResult(ended);}
    return r;
  };
  const prevEnqueue=enqueue;
@@ -64,11 +68,9 @@
    return r;
  };
  const prevFinish=finish,prevResult=result11;
- function finishWrap(fn,w,why){
-   const g=game,over=g?.over;
-   const r=fn(w,why);
-   if(g&&g===game&&!over&&g.over){
-     safe(g,"result","system",g.won?"Victoire":"Défaite");
+ function recordResult(g){
+   if(g===game&&!finished.has(g)){
+     finished.add(g);safe(g,"result","system",g.won?"Victoire":"Défaite");
      // Existing result modal remains intact, including the original Continue action.
      const modal=document.querySelector("#overlay .modal");
      if(modal&&!modal.querySelector("[data-v133-history]")){
@@ -76,8 +78,8 @@
        b.onclick=()=>open("all",true,modal.innerHTML);modal.append(b);
      }
    }
-   return r;
  }
+ function finishWrap(fn,w,why){const g=game,over=g?.over;const r=fn(w,why);if(g&&g===game&&!over&&g.over){if(battleDepth)deferredResult=g;else recordResult(g);}return r;}
  finish=function(w,why){return finishWrap(prevFinish,w,why);};
  result11=function(w,why){return finishWrap(prevResult,w,why);};
  const prevDuel=duelHTML;
@@ -85,11 +87,12 @@
    const h=prevDuel.apply(this,args);
    return game?h.replace('<div class="tools3">','<div class="tools3"><button type="button" onclick="openV133History()" '+(busy||cinemaRunning||cinemaScheduled?"disabled":"")+'>Historique</button>'):h;
  };
- let resultMarkup=null;
+ let resultMarkup=null,resultGame=null;
  function open(category="all",fromResult=false,markup=null){
    if(!game||(!game.over&&(busy||cinemaRunning||cinemaScheduled)))return false;
-   if(fromResult)resultMarkup=markup;
-   else if(!modalOpen)resultMarkup=null;
+   if(resultGame!==game){resultMarkup=null;resultGame=null;}
+   if(fromResult){resultMarkup=markup;resultGame=game;}
+   else if(!modalOpen){resultMarkup=null;resultGame=null;}
    const g=game,b=get(g),rows=b.list(category).reverse(),stats=b.summary();
    const filters=["all",...AstralysHistory.categories].map(k=>'<button class="'+(k===category?"active":"")+'" onclick="filterV133History(\''+k+'\')">'+labels[k]+'</button>').join("");
    const delta=(n,who)=>n?'<small>'+esc(who)+' : '+(n>0?"+":"")+n+' PV</small>':"";
@@ -99,6 +102,6 @@
      '<div class="v133-history-filters">'+filters+'</div><div class="v133-history-list">'+(body||'<p>Aucune action dans cette catégorie.</p>')+'</div><button onclick="closeV133History()">'+(resultMarkup?"Retour au résultat":"Fermer")+'</button></section>');
    return true;
  }
- function close(){const m=resultMarkup;resultMarkup=null;if(m){showModal(m);const b=document.querySelector("#overlay [data-v133-history]");if(b)b.onclick=()=>open("all",true,document.querySelector("#overlay .modal").innerHTML);}else closeModal();}
+ function close(){const m=resultGame===game?resultMarkup:null;resultMarkup=null;resultGame=null;if(m){showModal(m);const b=document.querySelector("#overlay [data-v133-history]");if(b)b.onclick=()=>open("all",true,document.querySelector("#overlay .modal").innerHTML);}else closeModal();}
  Object.assign(globalThis,{openV133History:()=>open(),filterV133History:k=>open(k),closeV133History:close,v133HistoryRows:(k="all")=>game?get(game).list(k):[]});
 })();
