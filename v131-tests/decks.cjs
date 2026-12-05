@@ -32,3 +32,33 @@ assert.equal(report.recipes.length,1);assert.equal(report.recipes[0].result,"U")
 assert.ok(!JSON.stringify(report).includes("never exposed"));assert.equal(report.legal,false);
 assert.equal(analyze([],cat,[],false).openingMonsterProbability,0);
 console.log("PASS deck domain: five slots, active isolation, edit synchronization, import/export, ownership/unique/Pact limits, known recipes only.");
+
+const advanced=require(path.resolve(root,"v13/domain/decks/analyzer.js"));
+assert.deepEqual(advanced.opening(6,2),{draw:5,zero:0,one:33.3,twoPlus:66.7,atLeastOne:100});
+assert.deepEqual(advanced.opening(50,0),{draw:5,zero:100,one:0,twoPlus:0,atLeastOne:0});
+assert.deepEqual(advanced.opening(50,50),{draw:5,zero:0,one:0,twoPlus:100,atLeastOne:100});
+for(let n=1;n<=50;n++)for(let k=0;k<=n;k++){
+ const d=advanced.opening(n,k);
+ assert.ok(Math.abs(d.zero+d.one+d.twoPlus-100)<=.100001);
+ assert.ok(d.atLeastOne>=0&&d.atLeastOne<=100);
+}
+assert.deepEqual(advanced.terrainProfile({good:[1],bad:[2],a:500,d:500,pa:500,pd:500},
+ [{familyId:1},{familyId:1},{familyId:2},{familyId:3}]),{positive:2,negative:1,neutral:1,avgAtk:125,avgDef:125});
+const testCatalog={
+ A:{name:"Petit",type:"monster",atk:1000,def:700,familyId:1},
+ B:{name:"Fort",type:"monster",atk:2200,def:1800,familyId:2},
+ C:{name:"Garde",type:"monster",atk:800,def:2400,familyId:3},
+ T:{name:"Terrain",effect:"terrain",type:"magic",good:[1],bad:[2],a:500,d:500,pa:500,pd:500},
+ P:{name:"Pacte",type:"pact"},SECRET:{name:"secret-unowned",type:"monster",atk:999999,def:999999}
+};
+const original=["A","A","T","P"],originalCopy=original.slice(),stock={A:2,B:1,C:1,T:1,P:1};
+const legal=d=>d.length===original.length&&d.every(id=>d.filter(x=>x===id).length<=(stock[id]||0))&&d.includes("P");
+const result=advanced.analyze(original,testCatalog,[],true,{owned:stock,validate:legal,rituals:[{label:"Offrande",cost:1},{label:"Éclipse",cost:2}]});
+assert.deepEqual(original,originalCopy);assert.equal(result.terrains[0].positive,2);
+assert.equal(result.terrains[0].avgAtk,500);
+assert.equal(result.sacrificeCosts.length,2);
+assert.ok(result.suggestions.length>=2);
+for(const item of result.suggestions){const next=original.slice();next[next.indexOf(item.outgoing)]=item.incoming;assert.ok(legal(next));assert.ok(stock[item.incoming]>0);}
+assert.ok(!JSON.stringify(result).includes("secret-unowned"));
+assert.equal(result.recipes.length,0);
+console.log("PASS advanced analyzer: 1325 opening distributions, terrain arithmetic, legal owned-only suggestions and no hidden data.");
