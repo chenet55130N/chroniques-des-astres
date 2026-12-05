@@ -18,7 +18,9 @@
         ...list.filter(e=>e.raw!==current&&e.raw!==selected.raw)].slice(0,manager.limit);
       // Protect the current valid state before replacing the primary save.
       // If the second write fails, restore the old history on a best-effort basis.
-      try{storage.setItem(manager.backupKey,JSON.stringify(next));}
+      const guarded=[...(valid(current)?[{timestamp:now(),raw:current}]:[]),selected,
+        ...list.filter(e=>e.raw!==current&&e.raw!==selected.raw)].slice(0,manager.limit);
+      try{storage.setItem(manager.backupKey,JSON.stringify(guarded));}
       catch(_){return {ok:false,reason:"history"};}
       try{storage.setItem(key,selected.raw);}
       catch(_){
@@ -28,6 +30,7 @@
         }catch(_){}
         return {ok:false,reason:"primary"};
       }
+      try{storage.setItem(manager.backupKey,JSON.stringify(next));}catch(_){} // guarded history still protects both states
       return {ok:true,raw:selected.raw};
     }
     return Object.freeze({restore});
