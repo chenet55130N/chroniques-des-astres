@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "V13.4 TEST CAMPAGNE",
+  "version": "V14.0 TEST EPREUVES",
   "deployment_authorized": false,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
@@ -47,6 +47,14 @@
     {
       "path": "domain/combat/fusion-lab.js",
       "responsibility": "Fusions / expérimentation pure et crédit d’essais plafonné"
+    },
+    {
+      "path": "domain/campaign/trials.js",
+      "responsibility": "Épreuves / missions, objectifs et progression de maîtrise"
+    },
+    {
+      "path": "domain/campaign/trial-decks.js",
+      "responsibility": "Épreuves / génération des decks de prêt et adverses"
     },
     {
       "path": "core.js",
