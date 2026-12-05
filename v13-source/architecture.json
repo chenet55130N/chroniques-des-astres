@@ -119,6 +119,14 @@
     {
       "path": "presentation/campaign/route-ui.js",
       "responsibility": "Interface / carte interactive, liste classique et accès contrôlé"
+    },
+    {
+      "path": "domain/campaign/trial-runtime.js",
+      "responsibility": "Épreuves / suivi des actions, démarrage et règlement transactionnel"
+    },
+    {
+      "path": "presentation/campaign/trial-ui.js",
+      "responsibility": "Interface / liste, objectifs en duel et bilan de maîtrise"
     }
   ],
   "source_artifact": 15936259182,
