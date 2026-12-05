@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "V13.3 TEST COMBAT",
+  "version": "V13.4 TEST RECYCLAGE",
   "deployment_authorized": false,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
@@ -87,6 +87,14 @@
     {
       "path": "presentation/combat/history-ui.js",
       "responsibility": "Interface / journal filtrable et bilan du duel"
+    },
+    {
+      "path": "domain/economy/recycling.js",
+      "responsibility": "Économie / protection des exemplaires et calcul de recyclage"
+    },
+    {
+      "path": "presentation/economy/recycling-ui.js",
+      "responsibility": "Interface / recyclage confirmé, verrouillage et persistance"
     }
   ],
   "source_artifact": 15936259182,
