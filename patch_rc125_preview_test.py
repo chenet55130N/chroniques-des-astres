@@ -2,11 +2,12 @@ from pathlib import Path
 import sys,re,tempfile,subprocess
 root=Path(sys.argv[1]);p=root/'index.html';sw=root/'sw.js'
 s=p.read_text();w=sw.read_text()
-assert root.name=='astralys-rc12-test','TEST only'
-assert 'rc12preview_astralys_alpha5_v1' in s
-label='RC12.5 · TEST CHOC ASTRAL'
+official=root.name=='astralys-beta'
+assert official or root.name=='astralys-rc12-test'
+assert ('rc12preview_astralys_alpha5_v1' in s)==(not official)
+label='RC12.5 · OFFICIELLE CHOC ASTRAL' if official else 'RC12.5 · TEST CHOC ASTRAL'
 new_label=label+' R2'
-cache='v11-rc125-choc-preview-1'
+cache='v11-rc125-choc-official-1' if official else 'v11-rc125-choc-preview-1'
 assert s.count(label)==1 and w.count(cache)==1
 helper=r'''/* RC12.5 preview: full cards for two seconds, then the existing cinematic. */
 function choc125Preview(e){
@@ -58,7 +59,7 @@ actual=actual.replace(end,end[:-1]+'''};
 s=s[:a]+helper+'\n'+actual+s[b:]
 assert s.count('</head>')==1
 s=s.replace('</head>',css+'</head>',1).replace(label,new_label,1)
-w=w.replace(cache,'v11-rc125-choc-preview-2',1)
+w=w.replace(cache,'v11-rc125-choc-official-2' if official else 'v11-rc125-choc-preview-2',1)
 with tempfile.TemporaryDirectory() as d:
  d=Path(d)
  for i,script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S)+[w]):
@@ -111,4 +112,4 @@ console.log('Choc astral TEST R2: exactly 2000 ms preview for both sides includi
 """)
  subprocess.run(['node',str(t)],check=True)
 p.write_text(s);sw.write_text(w)
-print(new_label+': full card preview 2 seconds before battle, TEST only.')
+print(new_label+': full card preview 2 seconds before battle.')
