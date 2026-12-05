@@ -1,0 +1,63 @@
+name: Astralys V14 - equilibrage des 30 epreuves (sans publication)
+on:
+  push:
+    branches: [v14-phase6-isolee]
+    paths:
+      - 'v14-tests/simulate.cjs'
+      - 'v14-tests/aggregate.py'
+      - '.github/workflows/astralys-v14-balance.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v14-balance
+  cancel-in-progress: true
+jobs:
+  pilot:
+    if: github.ref == 'refs/heads/v14-phase6-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/game"
+          node --check v14-tests/simulate.cjs
+          node v14-tests/simulate.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/pilot.json" 1 100
+  simulate:
+    needs: pilot
+    if: github.ref == 'refs/heads/v14-phase6-isolee'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        batch: [0,1,2,3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Simuler 1500 duels avec deux politiques
+        run: |
+          set -euo pipefail
+          offset=$((25 * ${{ matrix.batch }}))
+          node v14-tests/simulate.cjs v13-source/game "$RUNNER_TEMP/batch-${{ matrix.batch }}.json" 25 "$offset"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v14-balance-batch-${{ matrix.batch }}
+          path: ${{ runner.temp }}/batch-${{ matrix.batch }}.json
+          retention-days: 30
+  report:
+    needs: simulate
+    if: github.ref == 'refs/heads/v14-phase6-isolee'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: astralys-v14-balance-batch-*
+          path: batches
+      - run: python3 v14-tests/aggregate.py batches report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v14-balance-report
+          path: report
+          retention-days: 30
