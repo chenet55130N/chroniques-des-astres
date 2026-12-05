@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "V13.4 TEST LABORATOIRE",
+  "version": "V13.4 TEST CAMPAGNE",
   "deployment_authorized": false,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
@@ -103,6 +103,14 @@
     {
       "path": "presentation/combat/fusion-lab-ui.js",
       "responsibility": "Interface / laboratoire de deux cartes, débit confirmé"
+    },
+    {
+      "path": "domain/campaign/route.js",
+      "responsibility": "Campagne / projection des régions et étapes restantes"
+    },
+    {
+      "path": "presentation/campaign/route-ui.js",
+      "responsibility": "Interface / carte interactive, liste classique et accès contrôlé"
     }
   ],
   "source_artifact": 15936259182,
