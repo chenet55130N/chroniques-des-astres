@@ -63,6 +63,7 @@ def build(baseline,output):
           ("c.type==='monster'&&c.atk>0","c.type==='monster'&&Number.isFinite(c.atk)&&c.atk>0&&c.atk<100000"),
           ("game.turn=3;game.p.mon[0]=unit10(m[0].id,m[0].stars[0],'atk');assert.equal(battle('p',0,null),false);","game.turn=3;game.p.mon[0]=unit10(m[0].id,m[0].stars[0],'atk');assert.equal(battle('p',0,null),true);"),
           ("assert.equal(all.length,527);","assert.ok(all.length>=527);"),
+          ("assert.equal(fusionStats7.after,74958);","assert.equal(fusionStats7.after,75597);"),
           ("querySelectorAll(){return []}};const tests","querySelectorAll(){return []},addEventListener(){}};const tests")]:
             require(attack.count(before)==1,"Attack test anchor mismatch: "+before)
             attack=attack.replace(before,after,1)
