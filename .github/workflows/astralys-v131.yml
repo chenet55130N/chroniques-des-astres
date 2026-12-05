@@ -10,7 +10,7 @@ permissions:
   contents: read
 concurrency:
   group: astralys-v131-isole
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   verify:
     if: github.ref == 'refs/heads/v13-phase2-isolee'
@@ -41,10 +41,11 @@ jobs:
           done
           NODE_PATH="$RUNNER_TEMP/v131-browser/node_modules" node v131-tests/browser.cjs "$RUNNER_TEMP/v131-captures"
           NODE_PATH="$RUNNER_TEMP/v131-browser/node_modules" node v13-stage3/browser-test.cjs "$RUNNER_TEMP/v131-captures"
+          NODE_PATH="$RUNNER_TEMP/v131-browser/node_modules" node v131-tests/edge-cases.cjs "$RUNNER_TEMP/v131-captures"
       - name: Conserver le candidat et les captures dans Actions uniquement
         uses: actions/upload-artifact@v4
         with:
-          name: astralys-v131-decks-intermediate
+          name: astralys-v131-decks-validation
           path: |
             ${{ runner.temp }}/astralys-v131-test
             ${{ runner.temp }}/v131-captures
