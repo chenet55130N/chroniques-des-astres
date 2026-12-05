@@ -27,7 +27,7 @@ old=s[a:b]
 assert "celOrder.filter(id=>celChapter(id)===i&&(!free||A11.canPlay(s,id,true)))" in old
 helper="""function campaignIds125(s,free,chapter){return celOrder.filter(id=>celChapter(id)===chapter&&(free?A11.canPlay(s,id,true):!celWon(id,s)));}
 """
-new=old.replace("titles.map((t,i)=>\x60<section", "titles.map((t,i)=>campaignIds125(s,free,i).length?\x60<section").replace("celOrder.filter(id=>celChapter(id)===i&&(!free||A11.canPlay(s,id,true)))","campaignIds125(s,free,i)").replace("</div></section>\x60).join('')","</div></section>\x60:'').join('')")
+new=old.replace('${celStatus()}',"${free?'':celStatus()}").replace("titles.map((t,i)=>\x60<section", "titles.map((t,i)=>campaignIds125(s,free,i).length?\x60<section").replace("celOrder.filter(id=>celChapter(id)===i&&(!free||A11.canPlay(s,id,true)))","campaignIds125(s,free,i)").replace("</div></section>\x60).join('')","</div></section>\x60:'').join('')")
 assert new!=old and "titles.map((t,i)=>campaignIds125(s,free,i).length?" in new and "</div></section>\x60:'').join('')" in new
 s=s[:a]+helper+new+s[b:]
 # Non-free starts/dialogues already use canPlay. Keep that central gate, and
@@ -69,7 +69,7 @@ const tests=String.raw`
   for(const id of done){assert.equal(A11.canPlay(state11(),id,false),false);game=null;modals=0;dialogue11(id,false);start(id,false);assert.equal(modals,0);assert.equal(game,null);}
   for(const id of remaining.slice(1))assert.equal(A11.canPlay(state11(),id,false),false);
   screen='free';const fb=buttons(campaign());
-  assert.deepEqual(fb.filter(b=>b.free).map(b=>b.id),['mirror',...done],'free list n='+n);
+  assert.ok(fb.every(b=>b.free));assert.deepEqual(fb.map(b=>b.id),['mirror',...done],'free list n='+n);
   assert.ok(fb.filter(b=>b.free).every(b=>!b.disabled));
   for(const id of done)assert.equal(A11.canPlay(state11(),id,true),true);
   for(const id of remaining)assert.equal(A11.canPlay(state11(),id,true),false);
