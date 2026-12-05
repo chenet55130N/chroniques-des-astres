@@ -34,7 +34,7 @@ function adaptDeck(deck,m){
  function add(id,replace){
   const n=deck.filter(x=>x===id).length;
   if(n>=limitRC2(id))return false;
-  const i=deck.findIndex(x=>replace(cards[x]));
+  const i=deck.findIndex(x=>x!==id&&replace(cards[x]));
   if(i<0)return false;const d=deck.slice();d[i]=id;
   if(!deckValid10(d))return false;deck[i]=id;return true;
  }
@@ -44,8 +44,14 @@ function adaptDeck(deck,m){
  const needEquip=wanted.has("equips")||wanted.has("maxAttack");
  const needDefense=wanted.has("defenseWins");
  const support=c=>["magic","trap"].includes(c.type)&&!["heal","heal2","terrain","equip"].includes(c.effect);
+ if(needPact){
+   const desired=["K06","K08","K09","K11","K17"];
+   for(const id of desired){
+     if(deck.includes(id))continue;
+     if(!add(id,c=>c.type==="pact"&&!desired.includes(c.id))&&!add(id,support))add(id,c=>c.type==="monster"&&c.tier<=2);
+   }
+ }
  if(needHeal){const pool=C11.cards.filter(c=>["heal","heal2"].includes(c.effect)).sort((a,b)=>(b.value||0)-(a.value||0));for(const c of pool.slice(0,3))for(let i=0;i<2;i++)add(c.id,support);}
- if(needPact){for(const c of C11.cards.filter(c=>c.type==="pact"&&["K01","K02","K06","K08","K09"].includes(c.id)))add(c.id,support);}
  if(needTerrain){for(const c of C11.cards.filter(c=>c.effect==="terrain"))add(c.id,support);}
  if(needEquip){const families=deck.filter(id=>cards[id].type==="monster").map(id=>cards[id].f);const pool=C11.cards.filter(c=>c.effect==="equip").sort((a,b)=>families.filter(f=>b.f.includes(f)).length-families.filter(f=>a.f.includes(f)).length);for(const c of pool.slice(0,4))add(c.id,support);}
  if(needDefense){const pool=C11.cards.filter(c=>c.type==="monster"&&!c.exclusive).sort((a,b)=>b.def-a.def);for(const c of pool.slice(0,10))add(c.id,x=>x.type==="monster"&&x.def<c.def-700);}
@@ -109,7 +115,16 @@ function playerAction(profile){
    }
    if(game.altar11===255)relicActivate11();
  }
- if(profile.pacts)aiPact10("p");
+ let usedPact=false;
+ if(mastery(profile)&&incomplete("pacts")){
+   for(const id of ["K08","K09","K11","K06","K17","K02","K03","K01","K20","K04","K10"]){
+     if(!p.hand.includes(id)||!pactPossible10("p",id))continue;
+     if(id==="K06"&&p.hp>5500||id==="K01"||id==="K10"||id==="K04")continue;
+     const targets=pactTargets10("p",id).sort((a,b)=>effective((id==="K20"?o:p).mon[b]).atk-effective((id==="K20"?o:p).mon[a]).atk);
+     if(applyPact10("p",id,targets[0]??null,targets[1]??null)){usedPact=true;break;}
+   }
+ }
+ if(profile.pacts&&!usedPact)aiPact10("p");
  // Keep the baseline deck policy unchanged so paired seeds compare tactics.
  // Sacrifices use the exact game validation and cost, never add extra actions.
  if(tactical(profile)&&!game.over&&ritualAllowed("p")){
@@ -148,14 +163,14 @@ function playerAction(profile){
    function scoreMonster(calc,indices,i,old){
      const c=cards[calc.result.id];if(!c||c.type!=="monster"||!(ordinary.has(c.id)||variant==="reward-aware"&&celestialIds.has(c.id)&&save.owned[c.id]===1))return;
      const power=effective(calc.result),star=chooseStar(c);
-     const mode=profile.defense&&(power.atk<threat&&power.def>=power.atk||mastery(profile)&&incomplete("defenseWins")&&power.def>=power.atk)?"def":"atk";
+     const mode=profile.defense&&(power.atk<threat&&power.def>=power.atk||mastery(profile)&&incomplete("defenseWins")&&power.def>=Math.max(1400,threat))?"def":"atk";
      const powerScore=(mode==="atk"?power.atk:power.def*.9)+Math.min(power.atk,power.def)*.12;
      const oldValue=old?Math.max(effective(old).atk,effective(old).def*.9)+Math.min(effective(old).atk,effective(old).def)*.12:0;
      const gain=powerScore-oldValue;
      if(old&&gain<300)return;
      // Compare material gains, account for the occupied slot's value.
      let score=(old?gain:powerScore)+100-indices.length*100+(old?200:0);
-     if(mastery(profile)){const f=calc.steps.filter(s=>s.kind==="fusion");if(incomplete("fusions")||incomplete("distinctFusions")||incomplete("maxChain"))score+=f.length*600;if(incomplete("equips"))score+=calc.steps.filter(s=>s.kind==="equip").length*700;}
+     if(mastery(profile)){const f=calc.steps.filter(s=>s.kind==="fusion");if(incomplete("fusions")||incomplete("distinctFusions")||incomplete("maxChain"))score+=f.length*600;if(incomplete("equips"))score+=calc.steps.filter(s=>s.kind==="equip").length*700;if(incomplete("defenseWins")&&mode==="def")score+=power.def*.35;}
      if(!best||score>best.score)best={indices,zone:"mon",i,mode,star,score};
    }
    for(const indices of candidates){
@@ -204,7 +219,7 @@ function playerAction(profile){
    }
    if(canPlay()){
      // Existing discard action is the only fallback; no free draw or free pose.
-     const i=p.hand.findIndex(id=>!relicIds11.includes(id));
+     const keepPact=mastery(profile)&&incomplete("pacts");const i=p.hand.findIndex(id=>!relicIds11.includes(id)&&(!keepPact||!isPact10(id)));
      if(i>=0)discardPose25("p",i);else game.played=true;
    }
  }
@@ -216,7 +231,11 @@ function playerAction(profile){
    const known=enemies.filter(x=>!x.v.hidden).map(x=>({...x,power:(x.v.mode==="atk"?effective(x.v).atk:effective(x.v).def)+combatStars94("p",m,x.v).bonusD-combatStars94("p",m,x.v).bonusA})).filter(x=>atk>x.power).sort((a,b)=>b.power-a.power);
    const blind=enemies.find(x=>x.v.hidden);
    const target=!enemies.length?null:known.length?known[0].j:blind&&atk>=profile.blind?blind.j:undefined;
-   if(mastery(profile)&&incomplete("defenseWins")&&m.mode==="def"&&enemies.length&&effective(m).def>=atk)continue;
+   if(mastery(profile)&&incomplete("defenseWins")&&m.mode==="def"&&game.turn<24&&p.hp>=500)continue;
+   // A mastery player may choose not to finish immediately; no free actions/draws.
+   const needsTime=["pacts","terrains","defenseWins","healing","distinctFusions","maxChain","rituals","distinctRituals"].some(incomplete);
+   const timed=AstralysTrials.missions[game.trialV14.id-1].goals.some(x=>x.metric==="turns");
+   if(mastery(profile)&&!timed&&needsTime&&target===null&&atk>=o.hp&&p.hp>=1000&&game.turn<23&&p.deck.length>=6&&p.mon.filter(Boolean).length>=2)continue;
    if(target===undefined){if(tactical(profile)&&m.mode==="atk"&&enemies.some(x=>!x.v.hidden&&x.v.mode==="atk"&&effective(x.v).atk>atk)){attackFrom=i;fieldTarget=null;changeModeCore();attackFrom=null;}continue;}
    attackFrom=i;fieldTarget=null;
    if(m.mode!=="atk")changeModeCore();
