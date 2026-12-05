@@ -128,8 +128,10 @@ function playerAction(profile){
    const blind=enemies.find(x=>x.v.hidden);
    const target=!enemies.length?null:known.length?known[0].j:blind&&atk>=profile.blind?blind.j:undefined;
    if(target===undefined)continue;
-   if(m.mode!=="atk"){attackFrom=i;fieldTarget=null;changeModeCore();attackFrom=null;}
+   attackFrom=i;fieldTarget=null;
+   if(m.mode!=="atk")changeModeCore();
    if(m.mode==="atk"&&canAttack92())battle("p",i,target);
+   attackFrom=null;
  }
 }
 function oneAudit(n,profile,trial){
