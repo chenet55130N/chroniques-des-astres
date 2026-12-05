@@ -43,9 +43,15 @@ def official(dest):
         if p.name=="index.html":
             require(s.count("V14.0 · TEST ÉPREUVES")==1,"Version marker mismatch")
             s=s.replace("V14.0 · TEST ÉPREUVES","V14.0 · OFFICIELLE").replace('aria-label="Version de test"','aria-label="Version officielle"').replace("TEST RC12 — Astralys","Astralys")
+            marker='<script src="./v13/presentation/campaign/trial-ui.js"></script>'
+            require(s.count(marker)==1,"Boot completion marker missing")
+            s=s.replace(marker,marker+'<script>v14Booting=false;</script>')
         if p.name=="core.js":
             require(s.lstrip("\ufeff\n\r\t ").startswith("'use strict';"),"Unexpected core header")
-            s=s.replace("'use strict';","'use strict';\n"+BOOTSTRAP,1)
+            s=s.replace("'use strict';","'use strict';\nlet v14Booting=true;\n"+BOOTSTRAP,1)
+            acquisition="if(stockRC2(c.id)>(previousStockRC2[c.id]||0))save.acquiredRC2[c.id]=Date.now();"
+            require(s.count(acquisition)==1,"Acquisition tracking anchor missing")
+            s=s.replace(acquisition,"if(stockRC2(c.id)>(previousStockRC2[c.id]||0)&&(!v14Booting||!Object.hasOwn(save.acquiredRC2,c.id)))save.acquiredRC2[c.id]=Date.now();")
             s=s.replace("V11.0 RC12.4 TEST R2","V14.0").replace("Version de test public.","Version officielle V14.0.")
         p.write_text(s,encoding="utf-8")
     sw=dest/"sw.js"
