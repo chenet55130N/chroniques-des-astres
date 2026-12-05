@@ -1,0 +1,50 @@
+name: Astralys V13.0 - candidat fondations isole
+on:
+  push:
+    branches: [v13-phase1-isolee]
+    paths:
+      - 'v13-foundations/**'
+      - '.github/workflows/astralys-v13-foundations.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: astralys-v13-foundations-isole
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/v13-phase1-isolee'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Recuperer le socle R4 valide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15931958554" > "$RUNNER_TEMP/baseline-artifact.json"
+          python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); assert a["id"]==15931958554 and not a["expired"]; assert a["workflow_run"]["head_sha"]=="0a48e973013f009adc3ad2522c38fb5beb9b40e4"; assert a["name"]=="astralys-v13-phase1-reference-R4"' "$RUNNER_TEMP/baseline-artifact.json"
+          mkdir -p "$RUNNER_TEMP/baseline-download" "$RUNNER_TEMP/baseline-extract"
+          gh run download 47519117052 --repo "$GITHUB_REPOSITORY" --name astralys-v13-phase1-reference-R4 --dir "$RUNNER_TEMP/baseline-download"
+          tar --no-same-owner --no-same-permissions -xf "$RUNNER_TEMP/baseline-download/v13-baseline.tar" -C "$RUNNER_TEMP/baseline-extract"
+      - name: Construire et tester le candidat V13
+        run: |
+          set -euo pipefail
+          python3 -m py_compile v13-foundations/build.py
+          node --check v13-foundations/backup.js
+          node --check v13-foundations/test-backup.cjs
+          python3 v13-foundations/build.py "$RUNNER_TEMP/baseline-extract/v13-baseline" "$RUNNER_TEMP/astralys-v13-test"
+      - name: Conserver le candidat dans Actions uniquement
+        uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v13-foundations-intermediate
+          path: |
+            ${{ runner.temp }}/astralys-v13-test
+            ${{ runner.temp }}/candidate-report.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Resume
+        run: |
+          echo '## V13.0 - candidat intermediaire non publie' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/candidate-report.json" >> "$GITHUB_STEP_SUMMARY"
