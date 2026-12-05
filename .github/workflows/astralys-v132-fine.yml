@@ -1,0 +1,42 @@
+name: Astralys V13.2 - calibration fine (sans publication)
+on:
+  push:
+    branches: [v13-phase3-isolee]
+    paths:
+      - 'v132-audit/fine-tuning.cjs'
+      - '.github/workflows/astralys-v132-fine.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v132-fine
+  cancel-in-progress: true
+jobs:
+  pilot:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          node --check v132-audit/fine-tuning.cjs
+          node v132-audit/fine-tuning.cjs v13-source/game "$RUNNER_TEMP/pilot.json" 2 392 fine-4
+  tuning:
+    needs: pilot
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        variant: [base, fine-3, fine-4, fine-5, fine-6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Tester sur 392 graines inedites par profil et adversaire
+        run: |
+          set -euo pipefail
+          node v132-audit/fine-tuning.cjs v13-source/game "$RUNNER_TEMP/fine-${{ matrix.variant }}.json" 392 392 "${{ matrix.variant }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-fine-${{ matrix.variant }}
+          path: ${{ runner.temp }}/fine-${{ matrix.variant }}.json
+          retention-days: 30
