@@ -1,0 +1,37 @@
+name: Astralys V14 - socle des epreuves (sans publication)
+on:
+  push:
+    branches: [v14-phase6-isolee]
+    paths:
+      - 'v13-source/**'
+      - 'v14-tests/**'
+      - '.github/workflows/astralys-v14-trials.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v14-trials
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/v14-phase6-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construire et verifier les modules
+        run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/game"
+          node v14-tests/trials.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/trials.json"
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/game" "$RUNNER_TEMP/differential.json"
+          node v131-tests/decks.cjs "$RUNNER_TEMP/game"
+          node v134-tests/recycling.cjs "$RUNNER_TEMP/game"
+          node v134-tests/fusion-lab.cjs "$RUNNER_TEMP/game"
+          node v134-tests/route.cjs "$RUNNER_TEMP/game"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v14-trial-foundations
+          path: |
+            ${{ runner.temp }}/trials.json
+            ${{ runner.temp }}/differential.json
+          retention-days: 30
