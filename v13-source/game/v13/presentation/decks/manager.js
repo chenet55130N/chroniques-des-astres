@@ -73,16 +73,22 @@
    if(guarded())return;
    try{
      const d=book().slots[slot];if(!d)throw Error("Deck introuvable");
-     const publicCatalog={};
-     function add(id){const c=cards[id];if(c)publicCatalog[id]={name:c.name,type:c.type,effect:c.effect,atk:c.atk,def:c.def,stars:c.stars,family:FAMILIES[c.f]?.[0]};}
+     const publicCatalog=Object.create(null);
+     function add(id){const c=cards[id];if(c)publicCatalog[id]={name:c.name,type:c.type,effect:c.effect,atk:c.atk,def:c.def,stars:c.stars,family:FAMILIES[c.f]?.[0],familyId:c.f,good:c.good,bad:c.bad,a:c.a,d:c.d,pa:c.pa,pd:c.pd};}
      for(const id of d.cards)add(id);
+     for(const [id,count] of Object.entries(save.owned))if(count>0)add(id);
      const recipes=activeRecipes123().filter(([k])=>k.split("|").every(id=>d.cards.includes(id)));
      for(const [,id] of recipes)add(id);
-     const report=AstralysDeckAnalyzer.analyze(d.cards,publicCatalog,recipes,manager.validCards(d.cards,save.owned));
+     const report=AstralysDeckAnalyzer.analyze(d.cards,publicCatalog,recipes,manager.validCards(d.cards,save.owned),{owned:save.owned,validate:next=>manager.validCards(next,save.owned),rituals:Object.values({...RITUALS,...NEW_RITUALS10})});
      const list=obj=>Object.entries(obj).map(([k,v])=>'<li>'+clean(k)+' : '+v+'</li>').join("");
      showModal('<div class="v131-decks"><h2>Analyse · '+clean(d.name)+'</h2><p>'+report.count+'/50 cartes · '+(report.legal?"Prêt à jouer":"Incomplet ou invalide")+'</p>'+
       '<div class="v131-deck-row"><strong>Monstres : '+report.monsters+'</strong><p>ATK moyenne : '+report.avgAtk+' · DEF moyenne : '+report.avgDef+'</p><p>Probabilité d’au moins un monstre dans les cinq premières cartes : '+report.openingMonsterProbability+' %</p></div>'+
-      '<h3>Composition</h3><ul>'+list(report.types)+'</ul><h3>Familles</h3><ul>'+list(report.families)+'</ul>'+
+      '<h3>Régularité des tirages</h3><p>Sur '+report.draw.draw+' cartes : aucun monstre '+report.draw.zero+' % · un monstre '+report.draw.one+' % · au moins deux '+report.draw.twoPlus+' %.</p><small>Probabilités exactes sans remise, arrondies. Ne prédit pas les cartes en jeu.</small>'+
+      '<h3>Composition et polyvalence</h3><p>'+report.distinct+' références distinctes · '+report.diversity+' familles · '+report.pactCount+'/5 Pactes · '+report.equipment+' équipements.</p><ul>'+list(report.types)+'</ul><h3>Familles</h3><ul>'+list(report.families)+'</ul>'+
+      '<h3>Affinités des terrains du deck</h3>'+(report.terrains.map(t=>'<div class="v131-deck-row"><strong>'+clean(t.name)+' · '+t.copies+' exemplaire(s)</strong><small>Favorisés : '+t.positive+' · pénalisés : '+t.negative+' · neutres : '+t.neutral+'</small><small>Bonus moyen théorique sur tes monstres : ATK '+t.avgAtk+' / DEF '+t.avgDef+'</small></div>').join("")||'<p>Aucune carte Terrain.</p>')+
+      '<small>Effets de base sur les deux camps ; sans tenir compte des autres effets ni de la composition adverse.</small>'+
+      '<h3>Sacrifices</h3><p>Probabilité d’au moins deux monstres en main initiale : '+report.draw.twoPlus+' %. Les sacrifices dépendent ensuite des monstres admissibles sur le terrain.</p><ul>'+report.sacrificeCosts.map(r=>'<li>'+clean(r.name)+' : '+r.cost+' monstre(s) · '+(r.minimumCards?'effectif du deck suffisant':'effectif du deck insuffisant')+'</li>').join("")+'</ul>'+
+      '<h3>Remplacements possibles</h3>'+(report.suggestions.map(r=>'<div class="v131-deck-row"><strong>'+clean(r.goal)+'</strong><p>Retirer '+clean(r.remove)+' → ajouter '+clean(r.add)+'</p><small>Gain brut : +'+r.gain+(r.goal==="Régularité du tirage"?' monstre':' sur la caractéristique de base')+'</small></div>').join("")||'<p>Aucun remplacement simple trouvé pour ces critères.</p>')+'<small>Cartes possédées seulement. Suggestions indépendantes, non cumulatives, sans modification automatique ni garantie de victoire ; vérifier les effets et recettes connues avant tout remplacement.</small>'+
       '<h3>Recettes connues réalisables : '+report.recipes.length+'</h3><ul>'+report.recipes.map(r=>'<li>'+r.ingredients.map(clean).join(" + ")+' → '+clean(r.result)+'</li>').join("")+'</ul>'+
       '<h3>Conseils</h3><ul>'+report.advice.map(t=>'<li>'+clean(t)+'</li>').join("")+'</ul><p><small>Indicateurs descriptifs, pas une prédiction de victoire.</small></p><button onclick="openV131Decks()">Retour aux decks</button></div>');
    }catch(e){open("Analyse indisponible.");}
