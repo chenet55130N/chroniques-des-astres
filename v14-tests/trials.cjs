@@ -1,0 +1,66 @@
+/* V13.2: isolated economy transactions using actual game functions. */
+const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
+const [root,output]=process.argv.slice(2);
+const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+const modules=[...html.matchAll(/<script\b[^>]*\bsrc="\.\/v13\/([^"]+)"[^>]*><\/script>/g)].map(m=>m[1]);
+const engine=modules.slice(0,modules.indexOf("core.js")+1).map(n=>fs.readFileSync(path.join(root,"v13",n),"utf8")).join("\n");
+const nodes={},stub=()=>({innerHTML:"",value:"",classList:{add(){},remove(){},toggle(){}},style:{},querySelector(){return null}});
+const doc={body:stub(),getElementById(id){return nodes[id]??=stub()},querySelector(){return null},querySelectorAll(){return []},addEventListener(){}};
+const mem=new Map(),storage={getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,String(v)),removeItem:k=>mem.delete(k)};
+const test=String.raw`render=()=>{};sound=()=>{};enqueue=()=>{};showModal=()=>{};closeModal=()=>{};persist=()=>{};
+const api=AstralysTrials,deckApi=AstralysTrialDecks;
+assert.equal(api.missions.length,30);
+assert.equal(api.categories.length,6);
+assert.equal(new Set(api.missions.map(m=>m.id)).size,30);
+assert.equal(new Set(api.missions.map(m=>m.name)).size,30);
+assert.ok(api.categories.every(c=>api.missions.filter(m=>m.category===c).length===5));
+assert.deepEqual(api.summary(undefined),{completed:0,mastery:0,total:90});
+let s=api.state(),count=0,decks=0;
+for(const m of api.missions){
+ const metrics={};
+ for(const goal of m.goals.slice(1)){if(metrics[goal.metric]===undefined)metrics[goal.metric]=goal.value;else metrics[goal.metric]=goal.op==="<="?Math.min(metrics[goal.metric],goal.value):Math.max(metrics[goal.metric],goal.value);}
+ assert.equal(api.evaluate(m.id,true,metrics),7,m.name);
+ const previous=JSON.stringify(s);
+ let r=api.record(s,m.id,false,metrics);
+ assert.equal(r.stars,0);assert.equal(r.mask,0);assert.equal(JSON.stringify(s),previous);
+ r=api.record(r.state,m.id,true,{});assert.equal(r.mask,1);assert.equal(r.stars,5);
+ r=api.record(r.state,m.id,true,metrics);assert.equal(r.mask,7);assert.equal(r.newMask,6);assert.equal(r.stars,25);
+ const replay=api.record(r.state,m.id,true,metrics);assert.equal(replay.stars,0);assert.equal(replay.newMask,0);assert.equal(replay.state.records[m.id].attempts,4);
+ s=replay.state;count+=4;
+ for(const enemy of [true,false]){
+   if(!enemy&&m.deck!=="loan")continue;
+   for(let seed=1;seed<=10;seed++){
+     const config={mission:m,catalog:C11.cards,limit:limitRC2,validate:deckValid10,seed,enemy};
+     const d=deckApi.build(config);assert.equal(d.length,50);assert.ok(deckValid10(d));
+     assert.deepEqual(d,deckApi.build(config));
+     for(const id of d){
+       assert.ok(cards[id]&&!cards[id].exclusive&&cards[id].type!=="relic");
+       assert.ok(d.filter(x=>x===id).length<=limitRC2(id));
+       if(!enemy&&cards[id].type==="monster"){
+         if(m.loan.maxAtk)assert.ok(cards[id].atk<=m.loan.maxAtk);
+         if(m.loan.minDef)assert.ok(cards[id].def>=m.loan.minDef);
+       }
+     }
+     if(!enemy&&m.loan.terrain)assert.ok(d.includes(m.loan.terrain));
+     if(!enemy&&m.loan.healing)assert.ok(d.filter(id=>["heal","heal2"].includes(cards[id].effect)).length>=3);
+     decks++;
+   }
+ }
+}
+assert.deepEqual(api.summary(s),{completed:30,mastery:90,total:90});
+assert.equal(api.valid(s),true);
+assert.equal(api.valid({version:1,records:{31:{attempts:1,wins:1,mask:1}}}),false);
+assert.equal(api.valid({version:1,records:{1:{attempts:1,wins:0,mask:7}}}),false);
+assert.equal(api.valid({version:1,records:{1:{attempts:0,wins:1,mask:1}}}),false);
+assert.equal(api.valid({version:1,records:{1:{attempts:1,wins:1,mask:2}}}),false);
+assert.throws(()=>api.record(s,31,true,{}));
+save=fresh();sync11();
+const old=JSON.parse(JSON.stringify(save));assert.ok(validSaveB1(old));
+const upgraded={...old,astralTrialsV14:s};assert.ok(validSaveB1(upgraded));
+assert.ok(!validSaveB1({...old,astralTrialsV14:{version:1,records:{1:{attempts:0,wins:1,mask:7}}}}));
+assert.deepEqual(save,old);
+return {missions:30,objectives:90,recordTransactions:count,decks,scope:"mission declarations, legal deck generation and mastery accounting; actual combat integration and balance not tested"};
+`;
+const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert);
+fs.writeFileSync(output,JSON.stringify(report,null,2)+"\n");
+console.log("PASS V14 trial foundations: "+JSON.stringify(report));
