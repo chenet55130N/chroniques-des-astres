@@ -71,6 +71,7 @@ on:
       - 'patch_rc124_mirror.py'
       - 'patch_rc125_choc_test.py'
       - 'patch_rc125_preview_test.py'
+      - 'patch_rc125_sanctuaire.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -416,6 +417,15 @@ jobs:
           python3 patch_rc125_preview_test.py site/astralys-rc12-test
           grep -q 'RC12.4 · OFFICIELLE R3' site/astralys-beta/index.html
           if grep -q 'choc125-preview-test' site/astralys-beta/index.html; then exit 1; fi
+      - name: Promouvoir les cinématiques validées et installer le sanctuaire dans les deux versions
+        run: |
+          python3 patch_rc125_choc_test.py site/astralys-beta
+          python3 patch_rc125_preview_test.py site/astralys-beta
+          python3 patch_rc125_sanctuaire.py site/astralys-beta
+          python3 patch_rc125_sanctuaire.py site/astralys-rc12-test
+          grep -q 'RC12.5 · OFFICIELLE R3' site/astralys-beta/index.html
+          grep -q 'RC12.5 · TEST R3' site/astralys-rc12-test/index.html
+          cmp site/astralys-beta/assets/sanctuaire-invocation-125.svg site/astralys-rc12-test/assets/sanctuaire-invocation-125.svg
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
