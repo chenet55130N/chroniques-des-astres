@@ -31,9 +31,25 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
   assert.equal(await page.evaluate(()=>save.decksV13.active),1);
   await page.getByRole("button",{name:"Analyser",exact:true}).nth(1).click();
   await page.getByText("Analyse · Deck de test",{exact:true}).waitFor();
+  for(const heading of ["Régularité des tirages","Composition et polyvalence","Affinités des terrains du deck","Sacrifices","Remplacements possibles"]){
+    await page.getByRole("heading",{name:heading,exact:true}).waitFor();
+  }
   await page.screenshot({path:path.join(out,name+"-analyzer.png"),fullPage:true});
   await page.getByRole("button",{name:"Retour aux decks",exact:true}).click();
   await page.screenshot({path:path.join(out,name+"-decks.png"),fullPage:true});
+  // Real browser download and import: use an empty slot and preserve the original.
+  const download=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Exporter",exact:true}).first().click();
+  const downloaded=await download;
+  const exported=path.join(out,name+"-deck.json");await downloaded.saveAs(exported);
+  const payload=JSON.parse(fs.readFileSync(exported,"utf8"));
+  assert.equal(payload.format,"astralys-deck-v1");assert.deepEqual(payload.cards,legacy.deck);
+  payload.name="Deck importé";
+  await page.locator("#v131-deck-import").setInputFiles({name:"deck.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(payload))});
+  await page.getByText("Mes decks · 3/5",{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>save.decksV13.slots[2].cards),legacy.deck);
+  await page.evaluate(()=>{window.confirm=()=>true;v131DeckAction("delete",2);});
+  await page.getByText("Mes decks · 2/5",{exact:true}).waitFor();
   await page.evaluate(()=>{window.prompt=()=>"Vide";v131DeckAction("create");});
   assert.equal(await page.evaluate(()=>save.decksV13.slots[2].cards.length),0);
   await page.evaluate(()=>v131DeckAction("activate",2));
