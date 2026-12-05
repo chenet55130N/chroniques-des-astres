@@ -2,7 +2,8 @@
  * A synthetic policy is not a human player. No live saves, no engine edits.
  */
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
-const [root,output,repeatArg="2",offsetArg="784",variant="reward-aware"]=process.argv.slice(2);
+const [root,output,repeatArg="2",offsetArg="784",variant="reward-aware",calibration="none"]=process.argv.slice(2);
+assert.ok(["none","base","boss-0","boss-2","boss-strong","master-relief"].includes(calibration));
 assert.ok(["control","reward-aware"].includes(variant));
 const repeat=Number(repeatArg),offset=Number(offsetArg);
 assert.ok(Number.isInteger(repeat)&&repeat>0&&Number.isInteger(offset)&&offset>=0);
@@ -23,7 +24,37 @@ const profiles=[
  {name:"Expérimenté",fusion:true,defense:true,prior:35,blind:1700,pacts:true}
 ];
 const ordinary=new Set(C11.cards.map(c=>c.id));
-const targets=new Set([27,28,29,30,31,32,33,34,26]);
+const targets=new Set(calibration==="none"?[27,28,29,30,31,32,33,34,26]:[26,28,30,32,34]);
+if(calibration!=="none"&&calibration!=="base"){
+ const original=AstralysEnemyBalance;
+ globalThis.AstralysEnemyBalance=Object.freeze({...original,adjust(id,deck,catalog,lookup,protectedIds,limit,validate,options={}){
+   if(id===26&&calibration.startsWith("boss-")){
+     if(calibration==="boss-0"||calibration==="boss-2")return original.adjust(id,deck,catalog,lookup,protectedIds,limit,validate,{count:calibration==="boss-0"?0:2});
+     // Harder than the historical enemy deck, while retaining every support
+     // and pact, signature, family and all original monster characteristics.
+     const next=deck.slice(),protectedSet=new Set(protectedIds);
+     const low=next.map((id,i)=>({id,i,c:lookup(id)}))
+       .filter(x=>x.c.type==="monster"&&!protectedSet.has(x.id)&&x.c.tier<4)
+       .sort((a,b)=>(a.c.atk+a.c.def)-(b.c.atk+b.c.def)||a.i-b.i);
+     let changed=0;
+     for(const x of low){
+       if(changed>=4)break;
+       const pool=catalog.filter(c=>c.type==="monster"&&c.tier===4&&c.f===x.c.f&&!protectedSet.has(c.id)&&
+         next.filter(id=>id===c.id).length<limit(c.id)&&c.atk+c.def>x.c.atk+x.c.def)
+         .sort((a,b)=>(b.atk+b.def)-(a.atk+a.def)||a.id.localeCompare(b.id));
+       if(pool.length){next[x.i]=pool[0].id;changed++;}
+     }
+     assert.equal(next.length,50);assert.ok(validate(next));
+     assert.ok(next.every(id=>next.filter(x=>x===id).length<=limit(id)));
+     return next;
+   }
+   if(calibration==="master-relief"&&[28,30,32,34].includes(id)){
+     // Stronger relief while retaining signatures and the original non-monsters.
+     return original.adjust(id,deck,catalog,lookup,protectedIds,limit,validate,{count:20,tier:2});
+   }
+   return original.adjust(id,deck,catalog,lookup,protectedIds,limit,validate,options);
+ }});
+}
 const tactical=p=>p.name!=="Découverte";
 const expert=p=>p.name==="Expérimenté";
 function playerDeckAudit(n,profile,trial){
@@ -215,7 +246,7 @@ function oneAudit(n,profile,trial){
 const rows=[];
 for(let n=0;n<celOrder.length;n++){
  const id=celOrder[n],d=celById.get(id)||A11.duels[id];
- if(!targets.has(id))continue;
+ if(!targets.has(id)||(calibration.startsWith("boss-")&&id!==26)||(calibration==="master-relief"&&id===26))continue;
  for(const p of profiles.filter(p=>p.name!=="Découverte")){
    const row={id,name:d.name,position:n+1,profile:p.name,wins:0,losses:0,timeouts:0,turns:0,playerHp:0,enemyHp:0,fusions:0,attacks:0,crownActivations:0,signatures:0};
    for(let t=0;t<repeat;t++){
@@ -228,11 +259,11 @@ for(let n=0;n<celOrder.length;n++){
    rows.push(row);
  }
 }
-return {rows,repeat,offset,variant,profiles:profiles.map(p=>({name:p.name,priorDeckReplacements:p.prior,pairFusionKnowledge:p.fusion,usesPacts:p.pacts,fieldFusion:tactical(p),rituals:tactical(p),tripleFusion:expert(p)})),scope:"actual campaign rules and AI; controlled comparison of ordinary synthetic deck proxies with inclusion of already earned signatures; no full sequential campaign simulation; not measured human win rates"};
+return {rows,repeat,offset,variant,calibration,profiles:profiles.map(p=>({name:p.name,priorDeckReplacements:p.prior,pairFusionKnowledge:p.fusion,usesPacts:p.pacts,fieldFusion:tactical(p),rituals:tactical(p),tripleFusion:expert(p)})),scope:"actual campaign rules and AI; controlled comparison of ordinary synthetic deck proxies with inclusion of already earned signatures; no full sequential campaign simulation; not measured human win rates"};
 `;
-const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert","Math","reseed","repeat","offset","variant",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert,math,reseed,repeat,offset,variant);
+const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert","Math","reseed","repeat","offset","variant","calibration",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert,math,reseed,repeat,offset,variant,calibration);
 const total=report.rows.reduce((a,r)=>a+r.wins+r.losses+r.timeouts,0);
-assert.equal(total,9*2*repeat);
+assert.equal(total,(calibration==="none"?9:calibration.startsWith("boss-")?1:calibration==="master-relief"?4:5)*2*repeat);
 fs.writeFileSync(output,JSON.stringify({...report,total},null,2)+"\n");
-for(const r of report.rows)console.log("PROGRESSION "+JSON.stringify({variant,id:r.id,name:r.name,profile:r.profile,attempts:repeat,wins:r.wins,losses:r.losses,timeouts:r.timeouts,winRate:Math.round(r.wins/repeat*10000)/100,meanSignatures:Math.round(r.signatures/repeat*100)/100,crownRate:Math.round(r.crownActivations/repeat*10000)/100}));
+for(const r of report.rows)console.log("PROGRESSION "+JSON.stringify({variant,calibration,id:r.id,name:r.name,profile:r.profile,attempts:repeat,wins:r.wins,losses:r.losses,timeouts:r.timeouts,winRate:Math.round(r.wins/repeat*10000)/100,meanSignatures:Math.round(r.signatures/repeat*100)/100,crownRate:Math.round(r.crownActivations/repeat*10000)/100}));
 console.log("PASS progression-aware batch: "+total+" duels; test runtime only.");
