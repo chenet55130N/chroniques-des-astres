@@ -1,0 +1,53 @@
+name: Astralys V13.1 - decks et analyse (sans publication)
+on:
+  push:
+    branches: [v13-phase2-isolee]
+    paths:
+      - 'v13-source/**'
+      - 'v131-tests/**'
+      - '.github/workflows/astralys-v131.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v131-isole
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/v13-phase2-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construire directement depuis Git
+        run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/astralys-v131-test"
+          node v131-tests/decks.cjs "$RUNNER_TEMP/astralys-v131-test"
+      - name: Verifier le moteur historique inchange
+        run: |
+          set -euo pipefail
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/astralys-v131-test" "$RUNNER_TEMP/v131-differential.json"
+      - name: Tester migration decks et analyseur dans Chromium
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/v131-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/v131-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/astralys-v131-test" > "$RUNNER_TEMP/v131-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          NODE_PATH="$RUNNER_TEMP/v131-browser/node_modules" node v131-tests/browser.cjs "$RUNNER_TEMP/v131-captures"
+          NODE_PATH="$RUNNER_TEMP/v131-browser/node_modules" node v13-stage3/browser-test.cjs "$RUNNER_TEMP/v131-captures"
+      - name: Conserver le candidat et les captures dans Actions uniquement
+        uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v131-decks-intermediate
+          path: |
+            ${{ runner.temp }}/astralys-v131-test
+            ${{ runner.temp }}/v131-captures
+            ${{ runner.temp }}/v131-differential.json
+          retention-days: 30
+          if-no-files-found: error
