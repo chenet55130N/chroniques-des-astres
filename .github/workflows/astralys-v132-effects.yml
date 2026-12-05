@@ -1,0 +1,25 @@
+name: Astralys V13.2 - audit sacrifices et pactes (sans publication)
+on:
+  push:
+    branches: [v13-phase3-isolee]
+    paths:
+      - 'v132-audit/rituals-pacts.cjs'
+      - '.github/workflows/astralys-v132-effects.yml'
+permissions:
+  contents: read
+jobs:
+  effects:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -euo pipefail
+          node --check v132-audit/rituals-pacts.cjs
+          node v132-audit/rituals-pacts.cjs v13-source/game "$RUNNER_TEMP/effects.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-effects-report
+          path: ${{ runner.temp }}/effects.json
+          retention-days: 30
