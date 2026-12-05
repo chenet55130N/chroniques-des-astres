@@ -34,7 +34,7 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
       b=>{b.decksV13.slots[2].cards.push("UNKNOWN_CARD");},
       b=>{b.decksV13.slots[1].cards=Array(50).fill(id);},
       b=>{b.decksV13.active=1;},
-      b=>{b.decksV13.slots[3]=undefined;},
+      b=>{b.decksV13.slots[3]={name:"Deck invalide",cards:null};},
       b=>{b.decksV13=null;},
       b=>{b.decksV13.slots[1].name="";},
       b=>{b.decksV13.active=5;}
