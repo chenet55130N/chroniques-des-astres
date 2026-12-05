@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "V13.0 TEST FONDATIONS",
+  "version": "V13.1 TEST DECKS",
   "deployment_authorized": false,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
@@ -51,6 +51,18 @@
     {
       "path": "presentation/storage/recovery-ui.js",
       "responsibility": "Interface / restauration"
+    },
+    {
+      "path": "domain/decks/book.js",
+      "responsibility": "Decks / registre et règles"
+    },
+    {
+      "path": "domain/decks/analyzer.js",
+      "responsibility": "Decks / analyse descriptive"
+    },
+    {
+      "path": "presentation/decks/manager.js",
+      "responsibility": "Decks / interface et intégration"
     }
   ],
   "source_artifact": 15936259182,
