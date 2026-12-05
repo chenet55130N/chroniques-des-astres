@@ -2,11 +2,12 @@ from pathlib import Path
 import sys,re,tempfile,subprocess
 root=Path(sys.argv[1]);p=root/'index.html';sw=root/'sw.js'
 s=p.read_text();w=sw.read_text()
-assert root.name=='astralys-rc12-test','TEST only'
-assert 'rc12preview_astralys_alpha5_v1' in s
-label='RC12.4 · TEST R3'
-new_label='RC12.5 · TEST CHOC ASTRAL'
-cache='v11-rc12-rules-preview-15'
+official=root.name=='astralys-beta'
+assert official or root.name=='astralys-rc12-test'
+assert ('rc12preview_astralys_alpha5_v1' in s)==(not official)
+label='RC12.4 · OFFICIELLE R3' if official else 'RC12.4 · TEST R3'
+new_label='RC12.5 · OFFICIELLE CHOC ASTRAL' if official else 'RC12.5 · TEST CHOC ASTRAL'
+cache='v11-rc12-rules-official-15' if official else 'v11-rc12-rules-preview-15'
 assert s.count(label)==1 and w.count(cache)==1
 helper=r'''/* RC12.5 visual trial: use the existing battle event, never alter rules or queue. */
 function choc125Body(e){
@@ -74,7 +75,7 @@ assert s.count(anchor)==1
 s=s.replace(anchor,"if(e.kind==='battle'&&!e.trapped){title=e.b?'CHOC ASTRAL':'ATTAQUE DIRECTE';sub=e.result;body=choc125Body(e);cl+=' choc125';dur=2300;}\n else "+anchor,1)
 assert s.count('</head>')==1
 s=s.replace('</head>',css+'</head>',1).replace(label,new_label,1)
-w=w.replace(cache,'v11-rc125-choc-preview-1',1)
+w=w.replace(cache,'v11-rc125-choc-official-1' if official else 'v11-rc125-choc-preview-1',1)
 with tempfile.TemporaryDirectory() as d:
  d=Path(d)
  for i,script in enumerate(re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S)+[w]):
@@ -115,4 +116,4 @@ console.log('Choc astral TEST: real card art and values, direct and targeted att
 """)
  subprocess.run(['node',str(t)],check=True)
 p.write_text(s);sw.write_text(w)
-print(new_label+': experimental battle cinematic, official version unchanged.')
+print(new_label+': battle cinematic validated for this build.')
