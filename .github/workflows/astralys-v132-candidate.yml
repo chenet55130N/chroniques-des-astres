@@ -1,0 +1,96 @@
+name: Astralys V13.2 - candidat et audit economique (sans publication)
+on:
+  push:
+    branches: [v13-phase3-isolee]
+    paths:
+      - 'v13-source/**'
+      - 'v132-audit/economy.cjs'
+      - 'v132-audit/aggregate.py'
+      - '.github/workflows/astralys-v132-candidate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v132-candidate
+  cancel-in-progress: true
+jobs:
+  pilot:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verifier le candidat integre
+        run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/astralys-v132"
+          node v132-audit/personalities-test.cjs "$RUNNER_TEMP/astralys-v132"
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/astralys-v132" "$RUNNER_TEMP/differential.json"
+          node v131-tests/decks.cjs "$RUNNER_TEMP/astralys-v132"
+          node v132-audit/tactical.cjs "$RUNNER_TEMP/astralys-v132" "$RUNNER_TEMP/pilot.json" 2 196
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-candidate-pilot
+          path: |
+            ${{ runner.temp }}/pilot.json
+            ${{ runner.temp }}/differential.json
+          retention-days: 30
+  economy:
+    needs: pilot
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Auditer 10000 transactions economiques
+        run: |
+          set -euo pipefail
+          node --check v132-audit/economy.cjs
+          node v132-audit/economy.cjs v13-source/game "$RUNNER_TEMP/economy.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-economy
+          path: ${{ runner.temp }}/economy.json
+          retention-days: 30
+  simulate:
+    needs: pilot
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        batch: [0, 1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+      - name: Simuler 2940 nouveaux duels avec le candidat reel
+        run: |
+          set -euo pipefail
+          offset=$((196 + ${{ matrix.batch }} * 28))
+          node v132-audit/tactical.cjs v13-source/game "$RUNNER_TEMP/batch-${{ matrix.batch }}.json" 28 "$offset"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-candidate-batch-${{ matrix.batch }}
+          path: ${{ runner.temp }}/batch-${{ matrix.batch }}.json
+          retention-days: 30
+  report:
+    needs: [simulate, economy]
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: astralys-v132-candidate-batch-*
+          path: batches
+      - uses: actions/download-artifact@v4
+        with:
+          name: astralys-v132-economy
+          path: report
+      - name: Bilan des nouvelles graines
+        run: python3 v132-audit/aggregate.py batches report 196
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-candidate-report
+          path: report
+          retention-days: 30
