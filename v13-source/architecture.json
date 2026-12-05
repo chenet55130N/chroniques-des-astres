@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "V13.2 TEST EQUILIBRAGE",
+  "version": "V13.3 TEST COMBAT",
   "deployment_authorized": false,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
@@ -15,6 +15,10 @@
     {
       "path": "domain/campaign/filter.js",
       "responsibility": "Campagne / progression"
+    },
+    {
+      "path": "domain/combat/outcome.js",
+      "responsibility": "Combat / calcul commun des conséquences théoriques"
     },
     {
       "path": "domain/combat/rules.js",
@@ -71,6 +75,10 @@
     {
       "path": "presentation/decks/manager.js",
       "responsibility": "Decks / interface et intégration"
+    },
+    {
+      "path": "presentation/combat/preview.js",
+      "responsibility": "Interface / prévisualisation confirmable et sans révélation"
     }
   ],
   "source_artifact": 15936259182,
