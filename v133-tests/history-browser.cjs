@@ -9,7 +9,7 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
    await page.goto("http://127.0.0.1:8765/",{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>typeof v133HistoryRows==="function");
    const result=await page.evaluate(()=>{
-     closeModal();save=fresh();sync11();save.sound=false;fxSpeed=0;
+     closeModal();save=fresh();sync11();save.c11.completed=[0];sync11();save.sound=false;fxSpeed=0;
      const c=C11.cards.filter(c=>c.type==="monster"&&c.tier===1&&c.stars?.length)[0];
      begin11(A11.duels[0],starter(),starter(),true);
      game.turn=3;game.side="p";game.played=true;busy=false;
