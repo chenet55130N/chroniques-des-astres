@@ -1,0 +1,42 @@
+name: Astralys V13.2 - validation du reglage integre (sans publication)
+on:
+  push:
+    branches: [v13-phase3-isolee]
+    paths:
+      - 'v13-source/game/v13/domain/ai/deck-balance.js'
+      - 'v132-audit/final-gate.py'
+      - '.github/workflows/astralys-v132-gate.yml'
+permissions:
+  contents: read
+concurrency:
+  group: astralys-v132-gate
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/v13-phase3-isolee'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construire et verifier le candidat
+        run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/game"
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/game" "$RUNNER_TEMP/differential.json"
+          node v131-tests/decks.cjs "$RUNNER_TEMP/game"
+          node v132-audit/personalities-test.cjs "$RUNNER_TEMP/game"
+      - name: Valider sur 7840 duels independants
+        run: |
+          set -euo pipefail
+          node v132-audit/progression-aware.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/final-duels.json" 784 1372 reward-aware base
+          python3 v132-audit/final-gate.py "$RUNNER_TEMP/final-duels.json" "$RUNNER_TEMP/final-gate.json"
+      - name: Conserver les rapports meme si le seuil est manque
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v132-final-gate
+          path: |
+            ${{ runner.temp }}/differential.json
+            ${{ runner.temp }}/final-duels.json
+            ${{ runner.temp }}/final-gate.json
+          retention-days: 30
