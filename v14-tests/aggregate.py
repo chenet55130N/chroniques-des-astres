@@ -5,7 +5,7 @@ src,out=map(Path,sys.argv[1:])
 files=sorted(src.rglob("batch-*.json"))
 assert len(files)==4, f"Expected 4 batches, got {len(files)}"
 reports=[json.loads(p.read_text()) for p in files]
-assert {r["offset"] for r in reports}=={0,25,50,75}
+assert {r["offset"] for r in reports}=={100,125,150,175}
 assert all(r["repeat"]==25 and r["total"]==1500 and len(r["rows"])==60 for r in reports)
 rows={}
 for report in reports:
