@@ -1,4 +1,4 @@
-name: Astralys V14 - equilibrage des 30 epreuves (sans publication)
+name: Astralys V14 - validation independante des 30 epreuves (sans publication)
 on:
   push:
     branches: [v14-phase6-isolee]
@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/game"
           node --check v14-tests/simulate.cjs
-          node v14-tests/simulate.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/pilot.json" 1 100
+          node v14-tests/simulate.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/pilot.json" 1 200
   simulate:
     needs: pilot
     if: github.ref == 'refs/heads/v14-phase6-isolee'
@@ -38,7 +38,7 @@ jobs:
       - name: Simuler 1500 duels avec deux politiques
         run: |
           set -euo pipefail
-          offset=$((25 * ${{ matrix.batch }}))
+          offset=$((100 + 25 * ${{ matrix.batch }}))
           node v14-tests/simulate.cjs v13-source/game "$RUNNER_TEMP/batch-${{ matrix.batch }}.json" 25 "$offset"
       - uses: actions/upload-artifact@v4
         with:
