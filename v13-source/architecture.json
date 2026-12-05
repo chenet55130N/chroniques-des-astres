@@ -37,6 +37,10 @@
       "responsibility": "IA / préférences stratégiques sans accès aux cartes cachées"
     },
     {
+      "path": "domain/ai/deck-balance.js",
+      "responsibility": "IA / composition des decks adverses, sans modifier le catalogue"
+    },
+    {
       "path": "core.js",
       "responsibility": "Noyau historique / orchestration et état partagé"
     },
