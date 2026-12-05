@@ -24,6 +24,8 @@ const profiles=[
 ];
 const ordinary=new Set(C11.cards.map(c=>c.id));
 const targets=new Set([21,28,30,32,34,25,26]);
+const tactical=p=>p.name!=="Découverte";
+const expert=p=>p.name==="Expérimenté";
 const testedLevels=new Map();
 const baseBegin=begin11;
 function balancedEnemyDeck(d,deck,count){
