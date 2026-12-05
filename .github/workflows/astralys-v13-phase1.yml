@@ -1,0 +1,55 @@
+name: Astralys V13.0 - fondations isolees (sans deploiement)
+on:
+  push:
+    branches: [v13-phase1-isolee]
+    paths:
+      - 'v13-phase1/**'
+      - '.github/workflows/astralys-v13-phase1.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: astralys-v13-phase1-isolee
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/v13-phase1-isolee'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Controle de la reference et recuperation de la publication R4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15925053561" > "$RUNNER_TEMP/r4-artifact.json"
+          python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); assert a["id"]==15925053561 and not a["expired"]; assert a["workflow_run"]["head_sha"]=="c65f9d269eaf4afa86bb63a16c25bffe9b2e922a"; assert a["name"]=="github-pages"' "$RUNNER_TEMP/r4-artifact.json"
+          mkdir -p "$RUNNER_TEMP/r4-download" "$RUNNER_TEMP/r4-reference"
+          gh run download 47502696449 --repo "$GITHUB_REPOSITORY" --name github-pages --dir "$RUNNER_TEMP/r4-download"
+          test -f "$RUNNER_TEMP/r4-download/artifact.tar"
+          tar --no-same-owner --no-same-permissions -xf "$RUNNER_TEMP/r4-download/artifact.tar" -C "$RUNNER_TEMP/r4-reference"
+      - name: Figer la base R4 et rejouer les regressions sur la version finale
+        run: |
+          set -euo pipefail
+          python3 -m py_compile v13-phase1/baseline.py
+          python3 v13-phase1/baseline.py snapshot --reference "$RUNNER_TEMP/r4-reference" --output "$RUNNER_TEMP/v13-baseline" --repo .
+      - name: Reconstruire sans aucun correctif historique
+        run: |
+          set -euo pipefail
+          python3 v13-phase1/baseline.py rebuild --baseline "$RUNNER_TEMP/v13-baseline" --output "$RUNNER_TEMP/v13-rebuilt"
+          cp v13-phase1/baseline.py "$RUNNER_TEMP/v13-baseline/baseline.py"
+          tar -cf "$RUNNER_TEMP/v13-baseline.tar" -C "$RUNNER_TEMP" v13-baseline
+      - name: Conserver le snapshot de travail uniquement dans Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v13-phase1-reference-R4
+          path: ${{ runner.temp }}/v13-baseline.tar
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+      - name: Resume de validation
+        run: |
+          echo '## V13.0 - phase 1 : snapshot de travail' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Reconstruction sans patchs, comparaison SHA-256 et tests finaux campagne/Miroir.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Aucun deploiement Pages. Aucun changement de regle. Modularisation et rotation des sauvegardes non realisees.' >> "$GITHUB_STEP_SUMMARY"
