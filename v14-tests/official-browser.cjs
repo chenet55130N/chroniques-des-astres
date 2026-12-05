@@ -41,6 +41,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
        const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
        const fields=["deck","owned","stars","wins","losses","unlocked","discovered","sound","celestial","prologue12","c11"];
        for(const k of fields)if(!eq(save[k],source[k]))throw Error("Migration changed "+k);
+       for(const [id,date] of Object.entries(source.acquiredRC2||{}))if(save.acquiredRC2?.[id]!==date)throw Error("Acquisition date changed");
        const b=save.decksV13;
        if(!b||b.active!==0||b.slots.filter(Boolean).length!==1||!eq(b.slots[0].cards,source.deck))throw Error("Deck migration");
        if(localStorage.getItem(old)!==raw||localStorage.getItem("rc12preview_astralys_alpha5_v1")!=="PREVIEW_SENTINEL"||localStorage.getItem("v13phase1_astralys_alpha5_v1")!=="TEST_SENTINEL")throw Error("Storage isolation");
