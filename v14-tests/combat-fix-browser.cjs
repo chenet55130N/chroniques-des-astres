@@ -23,7 +23,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
      const result=playerPlacement141(ids),base=fusePair(a,b);
      if(result.result.id!==base.id)throw Error("Equipment changed monster fusion");
      const compatible=e.f.includes(cards[base.id].f);
-     if(result.result.equips.includes(e.id)!==compatible||result.retained.includes(e.id)===compatible||result.used.length!==(compatible?3:2))throw Error("Wrong equipment plan");
+     if(result.result.equips.includes(e.id)!==compatible||result.discarded.includes(e.id)===compatible||result.used.length!==3)throw Error("Wrong equipment plan");
      cases++;
    }
    // Support-only fusion recipes must be identical.
@@ -53,10 +53,23 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  }
  await p.evaluate(()=>{const x=fixPair;fixPrepare([x.a,x.b,x.no]);[0,1,2].forEach(selectHand);});
  await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();
- await p.getByText("Conservé dans ta main.",{exact:false}).waitFor();
+ await p.getByText("Envoyé au cimetière après validation.",{exact:false}).waitFor();
+ const before=await p.evaluate(()=>({hand:game.p.hand.slice(),grave:game.p.grave.slice()}));
+ await p.getByRole("button",{name:"Annuler la fusion",exact:true}).click();
+ assert.deepEqual(await p.evaluate(()=>({hand:game.p.hand,grave:game.p.grave})),before);
+ await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();
+ await p.getByRole("button",{name:"Valider la fusion",exact:true}).click();
+ assert.deepEqual(await p.evaluate(()=>game.p.hand),[]);
+ assert.equal(await p.evaluate(()=>game.p.mon[0].id),info.pair.out);
+ assert.deepEqual(await p.evaluate(()=>game.p.mon[0].equips),[]);
+ assert.equal(await p.evaluate(()=>game.p.grave.filter(id=>id===fixPair.no).length),before.grave.filter(id=>id===info.pair.no).length+1);
+ // Mixed equipment: a compatible accessory attaches, an incompatible one is discarded, unselected cards remain.
+ await p.evaluate(()=>{const x=fixPair;fixPrepare([x.a,x.b,x.yes,x.no,x.no]);[3,0,2,1].forEach(selectHand);});
+ await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();
  await p.getByRole("button",{name:"Valider la fusion",exact:true}).click();
  assert.deepEqual(await p.evaluate(()=>game.p.hand),[info.pair.no]);
- assert.equal(await p.evaluate(()=>game.p.mon[0].id),info.pair.out);
+ assert.deepEqual(await p.evaluate(()=>game.p.mon[0].equips),[info.pair.yes]);
+ assert.equal(await p.evaluate(()=>game.p.grave.filter(id=>id===fixPair.no).length),1);
  if(mobile){
    await p.locator(".ui122bar").getByRole("button",{name:"Menu",exact:true}).click();
    await p.getByRole("button",{name:"Historique",exact:true}).click();
@@ -75,7 +88,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  fs.mkdirSync(process.argv[2],{recursive:true});
  await p.screenshot({path:path.join(process.argv[2],name+"-combat-fix.png"),fullPage:true});
  assert.deepEqual(errors,[]);
- console.log("PASS V14.1 "+name+": "+info.cases+" equipment/recipe cases, three selection orders, incompatible equipment retained, actual invocation and compact controls. Screenshot recipe: "+JSON.stringify(info.screenshot));
+ console.log("PASS V14.1 "+name+": "+info.cases+" equipment/recipe cases, three selection orders, incompatible equipment discarded exactly once after confirmation, actual invocation and compact controls. Screenshot recipe: "+JSON.stringify(info.screenshot));
  await ctx.close();
  }
  }finally{await browser.close();}
