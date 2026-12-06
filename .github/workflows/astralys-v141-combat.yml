@@ -1,0 +1,50 @@
+name: Astralys V14.1 - correctifs combat (sans publication)
+on:
+  push:
+    branches: [v14-1-correctifs-combat]
+    paths:
+      - 'v13-source/**'
+      - 'v14-tests/**'
+      - '.github/workflows/astralys-v141-combat.yml'
+permissions:
+  contents: read
+concurrency:
+  group: v141-combat
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/game"
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/game" "$RUNNER_TEMP/differential.json"
+          node v133-tests/preview.cjs "$RUNNER_TEMP/game"
+          node v14-tests/trials.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/trials.json"
+      - name: Tester les fusions et les commandes compactes
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/game" > "$RUNNER_TEMP/http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1:8765/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node v14-tests/combat-fix-browser.cjs "$RUNNER_TEMP/captures"
+          node v14-tests/trials-browser.cjs "$RUNNER_TEMP/captures"
+          node v133-tests/browser.cjs "$RUNNER_TEMP/captures"
+          node v133-tests/history-browser.cjs "$RUNNER_TEMP/captures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: astralys-v141-combat-validation
+          path: |
+            ${{ runner.temp }}/captures
+            ${{ runner.temp }}/differential.json
+            ${{ runner.temp }}/trials.json
