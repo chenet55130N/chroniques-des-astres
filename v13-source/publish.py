@@ -41,8 +41,8 @@ def official(dest):
         s=p.read_text(encoding="utf-8")
         s=s.replace(TEST_PREFIX,PROD_PREFIX)
         if p.name=="index.html":
-            require(s.count("V14.0 · TEST ÉPREUVES")==1,"Version marker mismatch")
-            s=s.replace("V14.0 · TEST ÉPREUVES","V14.0 · OFFICIELLE").replace('aria-label="Version de test"','aria-label="Version officielle"').replace("TEST RC12 — Astralys","Astralys")
+            require(s.count("V14.1 · TEST COMBAT")==1,"Version marker mismatch")
+            s=s.replace("V14.1 · TEST COMBAT","V14.1 · OFFICIELLE").replace('aria-label="Version de test"','aria-label="Version officielle"').replace("TEST RC12 — Astralys","Astralys")
             marker='<script src="./v13/presentation/campaign/trial-ui.js"></script>'
             require(s.count(marker)==1,"Boot completion marker missing")
             s=s.replace(marker,marker+'<script>v14Booting=false;</script>')
@@ -52,12 +52,12 @@ def official(dest):
             acquisition="if(stockRC2(c.id)>(previousStockRC2[c.id]||0))save.acquiredRC2[c.id]=Date.now();"
             require(s.count(acquisition)==1,"Acquisition tracking anchor missing")
             s=s.replace(acquisition,"if(stockRC2(c.id)>(previousStockRC2[c.id]||0)&&(!v14Booting||!Object.hasOwn(save.acquiredRC2,c.id)))save.acquiredRC2[c.id]=Date.now();")
-            s=s.replace("V11.0 RC12.4 TEST R2","V14.0").replace("Version de test public.","Version officielle V14.0.")
+            s=s.replace("V11.0 RC12.4 TEST R2","V14.1").replace("Version de test public.","Version officielle V14.1.")
         p.write_text(s,encoding="utf-8")
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-trials-2","v14-official-1")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-combat-fix-1","v14-official-2")
     sw.write_text(s,encoding="utf-8")
     for p in dest.glob("*.webmanifest"):
         data=json.loads(p.read_text(encoding="utf-8"))
