@@ -35,7 +35,7 @@ function scenario(s,t){
 }
 for(let t=0;t<1500;t++){
  const s=t%2?"p":"e",k=rituals[t%rituals.length],p=scenario(s,t);
- if(k==="rebirth")p.mon=[p.mon[0],null,null,null,null];
+ if(k==="rebirth"){p.mon=[p.mon[0],null,null,null,null];p.grave.push(pacts[1]);}
  let src=ritualSources(s).slice(0,RITUALS[k].cost),target=null,amount=0,stat=t%3?"atk":"def";
  if(k==="vital"){target=0;amount=Math.min(100+(t%1900),p.hp-1);}
  if(k==="revive")target=0;
@@ -85,6 +85,26 @@ for(let t=0;t<1500;t++){
  assert.ok(deckValid10(pacts.slice(0,5)));assert.ok(!deckValid10(pacts.slice(0,6)));assert.ok(!deckValid10([id,id]));
  counts.pact[id]=(counts.pact[id]||0)+1;
 }
+// Renaissance collective: boundary cases, both sides, no mutation on refusal.
+let rebirthCases=0;
+for(const side of ["p","e"])for(let total=0;total<=8;total++)for(let eligible=0;eligible<=total;eligible++)for(let free=0;free<=5;free++)for(const cooldown of [false,true]){
+ const p=scenario(side,0);
+ p.grave=Array.from({length:total},(_,i)=>i<eligible?monsters[i%monsters.length].id:pacts[0]);
+ p.mon=Array.from({length:5},(_,i)=>i<5-free?{...unit10(monsters[i].id),born:1}:null);
+ p.flags10.rebirthNext=cooldown?3:2;
+ const before=sideState(side),expected=total>=5&&eligible>=3&&free>=3&&!cooldown;
+ assert.equal(ritualPossible(side,"rebirth"),expected);
+ assert.equal(applyRitual(side,"rebirth",[]),expected);
+ if(!expected)assert.equal(sideState(side),before);
+ else{
+   assert.equal(p.grave.length,total-3);
+   assert.equal(p.grave.filter(id=>cards[id].type==="monster").length,eligible-3);
+   assert.equal(p.mon.filter(m=>m?.half10===1&&m.used&&m.mode==="def"&&!m.hidden).length,3);
+   assert.equal(p.flags10.rebirthNext,5);
+ }
+ rebirthCases++;
+}
+console.log("PASS Renaissance collective: "+rebirthCases+" combinations across player and opponent, minimum 5 cards, 3 eligible monsters, 3 free slots and cooldown.");
 // Different categories may both be played once on one turn.
 const p=scenario("p",0);p.hand=[pacts.find(id=>id==="K06")];p.hp=3000;
 assert.equal(applyRitual("p","heal",[0]),true);assert.equal(applyPact10("p","K06"),true);
