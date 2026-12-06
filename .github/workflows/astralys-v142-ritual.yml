@@ -1,0 +1,27 @@
+name: Astralys V14.2 - renaissance collective (sans publication)
+on:
+  push:
+    branches: [v14-2-renaissance-collective]
+    paths:
+      - 'v13-source/**'
+      - 'v132-audit/rituals-pacts.cjs'
+      - '.github/workflows/astralys-v142-ritual.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          set -euo pipefail
+          python3 v13-source/build.py --verify-reference --output "$RUNNER_TEMP/game"
+          node v132-audit/rituals-pacts.cjs "$RUNNER_TEMP/game" "$RUNNER_TEMP/effects.json"
+          node v13-stage5/compare.cjs v13-source/reference-r4/snapshot/astralys-rc12-test "$RUNNER_TEMP/game" "$RUNNER_TEMP/differential.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-v142-ritual-validation
+          path: |
+            ${{ runner.temp }}/effects.json
+            ${{ runner.temp }}/differential.json
