@@ -28,6 +28,7 @@ const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
    assert.ok(result.valid);assert.equal(result.rows.filter(x=>x.category==="attack").length,1);
    assert.equal(result.rows.find(x=>x.category==="attack").enemyDelta,result.hp-8000);
    assert.ok(result.rows.some(x=>x.category==="fusion"));assert.ok(result.rows.some(x=>x.category==="pose"&&x.text.includes("face cachée")));
+   if(mobile)await page.locator(".ui122bar").getByRole("button",{name:"Menu",exact:true}).click();
    await page.getByRole("button",{name:"Historique",exact:true}).click();
    await page.getByRole("heading",{name:"Historique du duel"}).waitFor();
    await page.locator(".v133-history").getByRole("button",{name:"Attaques",exact:true}).click();
