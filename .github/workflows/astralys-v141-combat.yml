@@ -5,6 +5,7 @@ on:
     paths:
       - 'v13-source/**'
       - 'v14-tests/**'
+      - 'v133-tests/**'
       - '.github/workflows/astralys-v141-combat.yml'
 permissions:
   contents: read
