@@ -1,4 +1,4 @@
-name: Publier Astralys V14 officielle
+name: Publier Astralys V14.3 officielle
 on:
   push:
     branches: [main]
@@ -9,6 +9,7 @@ on:
       - 'v13-source/**'
       - 'v14-tests/official-browser.cjs'
       - 'v14-tests/touch-browser.cjs'
+      - 'v14-tests/scratch-browser.cjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -51,7 +52,7 @@ jobs:
           node v132-audit/rituals-pacts.cjs v13-source/game "$RUNNER_TEMP/rituals.json"
           test -f site/astralys-beta/index.html
           test -f site/astralys-rc12-test/index.html
-          grep -q 'V14.2 · OFFICIELLE' site/astralys-beta/index.html
+          grep -q 'V14.3 · OFFICIELLE' site/astralys-beta/index.html
           grep -q 'RC12.5 · TEST R4' site/astralys-rc12-test/index.html
           du -sh site
       - name: Controler la migration automatique et le PWA avant publication
@@ -68,6 +69,7 @@ jobs:
             sleep 1
           done
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" node v14-tests/official-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node v14-tests/scratch-browser.cjs
           NODE_PATH="$RUNNER_TEMP/browser/node_modules" ASTRALYS_TEST_URL=http://127.0.0.1:8765/astralys-beta/ node v14-tests/touch-browser.cjs
           kill "$server"; wait "$server" || true
           rm -rf site/legacy
@@ -99,7 +101,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           for i in $(seq 1 12); do
-            if curl -fsSL --retry 2 "$url?release=v142" | grep -q 'V14.2 · OFFICIELLE'; then
+            if curl -fsSL --retry 2 "$url?release=v143" | grep -q 'V14.3 · OFFICIELLE'; then
               echo "PASS live V14 official at $url"
               exit 0
             fi
