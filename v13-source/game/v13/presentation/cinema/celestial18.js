@@ -88,15 +88,16 @@ const AstralysCelestial18=(()=>{
  function scene(e){
   const step=e.kind==='fusion'?e.steps?.[0]:null;
   const failed=step?.kind==='fail',fused=step?.kind==='fusion',summon=e.kind==='summon'&&cards[e.id]?.type==='monster';
-  if(!failed&&!fused&&!summon)return null;
-  const out=step?step.out:e.id;
-  if(!cards[out]||step&&(!cards[step.a]||!cards[step.b]))return null;
+  const hidden=e.kind==='hidden';
+  if(!failed&&!fused&&!summon&&!hidden)return null;
+  const out=hidden?null:step?step.out:e.id;
+  if(!hidden&&!cards[out]||step&&(!cards[step.a]||!cards[step.b]))return null;
   const rejected=[...(failed?[step.a]:[]),...(e.c18Rejected||[])].filter(id=>cards[id]);
-  const kind=failed?'failure':fused?'fusion':e.mode==='def'?'defense':'attack';
-  const baseDur=failed?2000:fused?4300:3400;
+  const kind=hidden?'concealed18':failed?'failure':fused?'fusion':e.mode==='def'?'defense':'attack';
+  const baseDur=hidden?2200:failed?2000:fused?4300:3400;
   const dur=failed?baseDur+rejected.length*3000+550:baseDur+(rejected.length?rejected.length*3000+350:0);
-  const title=failed?'FUSION INCOMPATIBLE':fused?'FUSION CÉLESTE':kind==='defense'?'GARDE CÉLESTE':'INVOCATION ASTRALE';
-  const sub=names([out])+(failed?' · Carte 2 conservée':fused?' · '+(e.number||1)+' / '+(e.total||1):kind==='defense'?' · Défense':' · Attaque')+(rejected.length&&!failed?' · '+rejected.length+' carte(s) rejetée(s)':'');
+  const title=hidden?'POSE SECRÈTE':failed?'FUSION INCOMPATIBLE':fused?'FUSION CÉLESTE':kind==='defense'?'GARDE CÉLESTE':'INVOCATION ASTRALE';
+  const sub=(hidden?'Carte face cachée':names([out]))+(failed?' · Carte 2 conservée':fused?' · '+(e.number||1)+' / '+(e.total||1):kind==='defense'?' · Défense':' · Attaque')+(rejected.length&&!failed?' · '+rejected.length+' carte(s) rejetée(s)':'');
   const body='<section class="c18stage '+kind+'" aria-label="Sanctuaire céleste animé">'+base+(fused?frame(step.a,'c18source left')+frame(step.b,'c18source right'):'')+frame(out,'c18hero',failed?'CARTE 2':'')+front+(rejected.length?portal(rejected[0],failed):'')+(failed?impact:'')+'<div class="c18phase" aria-live="off"></div></section>';
   return {title,sub,body,dur,baseDur,rejectCount:rejected.length,rejected,failed,cl:'celestial18 '+kind+(rejected.length?' vortex18':'')+(failed?' failure18':'')};
  }
@@ -104,24 +105,30 @@ const AstralysCelestial18=(()=>{
  function start(screen,scene,speed,event){
   stop();const root=screen.querySelector('.c18stage');if(!root)return;
   // The studio clock drives both CSS and canvas at identical simulated times.
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced)root.classList.add('c18reduced');
   screen.getBoundingClientRect();const animations=screen.getAnimations({subtree:true}),startTime=performance.now();
   for(const a of animations){a.pause();a.currentTime=0;}
-  let shown=-1;
+  let shown=-1,lastLight=-1;
   function paint(ms){
    const t=Math.max(0,Math.min(scene.dur,ms)),base=Math.min(t,scene.baseDur);
    for(const a of animations){try{a.currentTime=base/speed}catch{}}
    if(!root.clientWidth||!root.clientHeight)return;
-   Celestial18.draw(root,t/scene.baseDur);
+   if(!reduced||lastLight!==root.clientWidth){Celestial18.draw(root,reduced?.85:Math.min(1,t/scene.baseDur));lastLight=root.clientWidth;}
+   if(reduced){const hero=root.querySelector('.c18hero');hero.style.opacity='1';for(const el of root.querySelectorAll('.c18source'))el.style.opacity=t<scene.baseDur*.42?'1':'0';if(scene.cl.includes('fusion')&&!scene.failed)hero.style.opacity=t<scene.baseDur*.42?'0':'1';}
    if(scene.rejectCount){
     const i=Math.min(scene.rejectCount-1,Math.max(0,Math.floor((t-scene.baseDur)/3000)));
     if(i!==shown){shown=i;const card=root.querySelector('.v18reject');const old=card.querySelector('.cine-card');if(old)old.outerHTML=fxCard(scene.rejected[i]);}
-    Vortex18.paint(root,t,scene);
+    const sample=reduced?Math.min(scene.dur,t<scene.baseDur?0:scene.baseDur+i*3000+((t-scene.baseDur-i*3000)<2300?700:2700)):t;
+    Vortex18.paint(root,sample,scene);
     if(scene.failed){
      // The first rejection uses the exact approved choreography. Additional accessories use the same portal.
-     FailedFusion18.paint(root,t,scene);
-     if(i>0){Vortex18.paint(root,t,scene);const hero=root.querySelector('.c18hero');hero.style.left='34%';hero.style.top='40%';hero.style.opacity='1';root.querySelector('.v18reject .f18tag').textContent='CARTE REJETÉE';}
+     FailedFusion18.paint(root,sample,scene);
+     if(i>0){Vortex18.paint(root,sample,scene);const hero=root.querySelector('.c18hero');hero.style.left='34%';hero.style.top='40%';hero.style.opacity='1';root.querySelector('.v18reject .f18tag').textContent='CARTE REJETÉE';}
     }
    }
+   if(reduced){const impact=root.querySelector('.f18impact');if(impact)impact.style.opacity='0';}
+   if(root.classList.contains('concealed18'))root.querySelector('.c18phase').textContent='Pose secrète';
    screen.dataset.c18Time=String(Math.round(t));
   }
   active={screen,scene,event};
