@@ -59,6 +59,29 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  await p.screenshot({path:path.join(out,name+"-equipment-reject.png")});
  await p.evaluate(()=>skipCinematics());
  assert.equal(await p.locator("#cinema .cine-screen").count(),0);
+ // Actual user confirmation and automatic queue playback in rapid mode.
+ // Do not call nextCinema, set animation times or inject a grave event.
+ await p.evaluate(()=>{const x=p15pair;p15prepare([x.a,x.b,x.no,x.no]);[0,1,2,3].forEach(selectHand);fxSpeed=3;});
+ await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();
+ await p.getByRole("button",{name:"Valider la fusion",exact:true}).click();
+ await p.waitForSelector(".premium15 .p15fusion",{state:"attached"});
+ await p.waitForSelector(".premium15 .p15grave",{state:"visible",timeout:10000});
+ const first=await p.evaluate(()=>{const card=document.querySelector(".p15reject"),hole=document.querySelector(".p15hole"),r=hole.getBoundingClientRect();return {size:r.width,opacity:Number(getComputedStyle(card).opacity),duration:getComputedStyle(card).animationDuration,same:cinemaCurrent.ids[0]===p15pair.no,grave:game.p.grave.filter(x=>x===p15pair.no).length,event:cinemaCurrent===null?null:cinemaCurrent.ids.length};});
+ assert.ok(first.size>=100&&first.opacity>.8&&first.duration==="3s"&&first.same&&first.grave===2&&first.event===1,JSON.stringify(first));
+ await p.screenshot({path:path.join(out,name+"-real-vortex-start.png")});
+ await p.waitForFunction(()=>{const c=document.querySelector(".p15reject"),v=document.querySelector(".p15hole");if(!c||!v)return false;const a=c.getBoundingClientRect(),b=v.getBoundingClientRect();return a.width>5&&a.width<b.width*.35&&Math.hypot(a.x+a.width/2-b.x-b.width/2,a.y+a.height/2-b.y-b.height/2)<b.width*.15;});
+ await p.screenshot({path:path.join(out,name+"-real-vortex-absorption.png")});
+ const previous=await p.evaluate(()=>{globalThis.firstVortex=cinemaCurrent;return cinemaCurrent.ids[0];});
+ await p.waitForFunction(()=>cinemaCurrent?.kind==="grave15"&&cinemaCurrent!==firstVortex,{},{timeout:10000});
+ assert.equal(await p.evaluate(()=>cinemaCurrent.ids[0]),previous);
+ await p.waitForFunction(()=>!cinemaRunning,{},{timeout:10000});
+ assert.equal(await p.evaluate(()=>game.p.grave.filter(x=>x===p15pair.no).length),2);
+ // A rejected equipment attached directly through the actual casting path.
+ await p.evaluate(()=>{const x=p15pair;p15prepare([]);game.p.mon[0]=unit10(x.out,undefined,"atk");fxSpeed=3;cast("p",x.no,0);});
+ await p.waitForSelector(".premium15 .p15grave",{state:"visible"});
+ assert.equal(await p.evaluate(()=>game.p.grave.filter(id=>id===p15pair.no).length),1);
+ await p.evaluate(()=>skipCinematics());
+
  await p.evaluate(()=>{
    const x=p15pair;p15prepare([]);game.p.mon[0]=unit10(x.out,undefined,"atk");fxSpeed=1;cast("p",x.yes,0);
  });
@@ -75,7 +98,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   return {grave:game.p.grave.slice(),expected:pair[0],result:game.p.mon[0].id,survivor:pair[1]};
  });
  assert.ok(fail.grave.includes(fail.expected));assert.equal(fail.result,fail.survivor);
- await p.waitForSelector(".premium15 .p15fail");
+ await p.waitForSelector(".premium15 .p15grave.p15fail");
  assert.equal(await p.locator(".p15portal").count(),1);
  await p.evaluate(()=>skipCinematics());
  // Face-down summon never exposes the card name or art.
