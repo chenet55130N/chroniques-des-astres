@@ -214,7 +214,7 @@ function nextCinema(){AstralysCelestial18.stop();ScratchAudio143.stop();clearTim
  else if(e.kind==='hidden'){title='CARTE FACE CACHÉE';sub=side+(e.mode==='def'?' · Posture défensive':' · Pose secrète');body=`<div class="summon-stage"><div class="seal"></div><div class="summoned concealed">${fxCard(null)}</div></div>`;dur=1350;}
  else if(e.kind==='terrain'){title='MÉTAMORPHOSE DU TERRAIN';sub=cards[e.id].desc;body=`<div class="summon-stage terrainfx"><div class="seal"></div><div class="summoned">${fxCard(e.id)}</div></div>`;dur=reducedArena114()?650:qualityOptions114[arenaQuality114].cinema;}
  else {title=e.kind==='stance'?'CHANGEMENT DE POSTURE':e.kind==='magic'?'SORT ACTIVÉ':e.mode==='def'?'GARDE DÉFENSIVE':'INVOCATION ASTRALE';sub=side+(e.mode==='def'?' · Défense':e.mode==='atk'?' · Attaque':'');body=`<div class="summon-stage"><div class="seal"></div><div class="summoned ${e.mode==='def'?'guard':''}">${fxCard(e.id)}</div></div>`;dur=e.kind==='stance'?1050:1850;}
- const celestial=reducedArena114()?null:AstralysCelestial18.scene(e);
+ const celestial=AstralysCelestial18.scene(e);
  const premium=celestial||premiumCinema15(e);
  if(premium){({title,sub,body,dur}=premium);cl+=' '+(celestial?celestial.cl:'premium15');}
  if(celestial){eventSpeed124=Math.min(eventSpeed124,celestial.rejectCount?1:1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
@@ -243,7 +243,7 @@ function commit(zone,i,star,mode,hidden){
   enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps,c18Rejected:rejected});
   if(!hasFusion&&rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});
  }else if(!calc.steps.length&&(zone==='mon'||mode==='set')){
-  const kind=hidden?'hidden':'summon',combine=kind==='summon'&&c.type==='monster'&&!reducedArena114();
+  const kind=hidden?'hidden':'summon',combine=kind==='summon'&&c.type==='monster';
   enqueue({kind,id:hidden?null:c.id,side:'p',zone,slot:i,mode,steps:[],c18Rejected:combine?rejected:[]});
   if(!combine&&rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});
  }else if(rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});
@@ -477,7 +477,7 @@ const enqueue26=enqueue;enqueue=function(e){
   const final=e.steps.reduce((n,x,i)=>x.kind==='fusion'||x.kind==='fail'?i:n,-1);
   e.steps.forEach((step,i)=>{
    const detached=step.detached||[],extra=i===final?(e.c18Rejected||[]):[];
-   const combined=step.kind==='fusion'&&!reducedArena114()?[...detached,...extra]:[];
+   const combined=step.kind==='fusion'?[...detached,...extra]:[];
    enqueue26({...e,steps:[{...step,detached:[]}],id:step.out,number:i+1,total:e.steps.length,c18Rejected:combined});
    if(!combined.length)for(const id of [...detached,...extra])enqueue26({kind:'grave15',ids:[id],reason:'detached',side:e.side});
   });return;
@@ -1106,7 +1106,7 @@ function setQuality114(v){
 }
 visualSettings=function(){
  const qualityButtons=Object.entries(qualityOptions114).map(([id,q])=>'<button class="quality-choice114 '+(arenaQuality114===id?'active':'')+'" aria-pressed="'+(arenaQuality114===id)+'" onclick="setQuality114(\''+id+'\')"><strong>'+q.label+'</strong><small>'+q.desc+'</small></button>').join('');
- showModal(`<h2>Effets et qualité graphique</h2><p>Les réglages graphiques ne modifient ni les cartes ni les règles.</p><h3>Qualité des arènes</h3><div class="quality-grid114">${qualityButtons}</div><p class="muted">Actuel : ${qualityOptions114[arenaQuality114].label} · Réglage mémorisé sur cet appareil.</p><h3>Rythme des cinématiques</h3><div class="choices"><button class="${fxSpeed===1?'active':''}" onclick="setFX(1)">Immersif</button><button class="${fxSpeed===2?'active':''}" onclick="setFX(2)">Dynamique</button><button class="${fxSpeed===3?'active':''}" onclick="setFX(3)">Rapide</button><button class="${fxSpeed===0?'active':''}" onclick="setFX(0)">Sans animation</button></div><p>Immersif : séquences complètes. Dynamique : première apparition complète, répétitions accélérées. Rapide : chocs condensés sans présentation préalable. Les vidéos narratives ne sont pas accélérées. Le mode sans animation désactive aussi les transitions de terrain. Les préférences de mouvement réduit de l’appareil priment sur les effets d’ambiance.</p><button onclick="closeModal()">Fermer</button>`);
+ showModal(`<h2>Effets et qualité graphique</h2><p>Les réglages graphiques ne modifient ni les cartes ni les règles.</p><h3>Qualité des arènes</h3><div class="quality-grid114">${qualityButtons}</div><p class="muted">Actuel : ${qualityOptions114[arenaQuality114].label} · Réglage mémorisé sur cet appareil.</p><h3>Rythme des cinématiques</h3><div class="choices"><button class="${fxSpeed===1?'active':''}" onclick="setFX(1)">Immersif</button><button class="${fxSpeed===2?'active':''}" onclick="setFX(2)">Dynamique</button><button class="${fxSpeed===3?'active':''}" onclick="setFX(3)">Rapide</button><button class="${fxSpeed===0?'active':''}" onclick="setFX(0)">Sans animation</button></div><p>Immersif : séquences complètes. Dynamique : première apparition complète, répétitions accélérées. Rapide : chocs condensés sans présentation préalable. Les vidéos narratives ne sont pas accélérées. Le mode sans animation désactive aussi les transitions de terrain. Les préférences de mouvement réduit de l’appareil atténuent les effets, sans retirer le sanctuaire céleste. Les poses cachées conservent le secret de la carte.</p><button onclick="closeModal()">Fermer</button>`);
 };
 const arenaIds114=['neutral','T0','T1','T2','T3','T4'];
 const arenaPath114=id=>'./arenas114-real/'+(arenaIds114.includes(id)?id:'neutral')+'.webp';
