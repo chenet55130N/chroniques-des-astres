@@ -104,14 +104,14 @@ const AstralysCelestial18=(()=>{
  function start(screen,scene,speed,event){
   stop();const root=screen.querySelector('.c18stage');if(!root)return;
   // The studio clock drives both CSS and canvas at identical simulated times.
-  const animations=screen.getAnimations({subtree:true}),startTime=performance.now();
+  screen.getBoundingClientRect();const animations=screen.getAnimations({subtree:true}),startTime=performance.now();
   for(const a of animations){a.pause();a.currentTime=0;}
   let shown=-1;
   function paint(ms){
    const t=Math.max(0,Math.min(scene.dur,ms)),base=Math.min(t,scene.baseDur);
    for(const a of animations){try{a.currentTime=base/speed}catch{}}
    if(!root.clientWidth||!root.clientHeight)return;
-   Celestial18.draw(root,Math.min(1,t/scene.baseDur));
+   Celestial18.draw(root,t/scene.baseDur);
    if(scene.rejectCount){
     const i=Math.min(scene.rejectCount-1,Math.max(0,Math.floor((t-scene.baseDur)/3000)));
     if(i!==shown){shown=i;const card=root.querySelector('.v18reject');const old=card.querySelector('.cine-card');if(old)old.outerHTML=fxCard(scene.rejected[i]);}
