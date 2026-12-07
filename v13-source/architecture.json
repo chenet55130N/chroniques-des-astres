@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": "V14.0 TEST EPREUVES",
-  "deployment_authorized": false,
+  "version": "V18.2 OFFICIELLE",
+  "deployment_authorized": true,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
     {
@@ -35,6 +35,10 @@
     {
       "path": "presentation/cinema/render.js",
       "responsibility": "Cinématiques / rendu"
+    },
+    {
+      "path": "presentation/cinema/celestial18.js",
+      "responsibility": "Cinématiques célestes V18.2 / rendu HD, horloge et vortex"
     },
     {
       "path": "domain/ai/personalities.js",
