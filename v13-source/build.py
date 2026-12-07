@@ -53,7 +53,7 @@ def check_game(game,architecture,syntax=True):
     html=(game/"index.html").read_text(encoding="utf-8")
     sw=(game/"sw.js").read_text(encoding="utf-8")
     require(SCRIPT.findall(html)==paths,"HTML module order differs from manifest")
-    require("RC12.5 · TEST R4" not in html and "V14.2 · TEST RENAISSANCE" in html,"Incorrect TEST label")
+    require("RC12.5 · TEST R4" not in html and "V14.3 · TEST CHOC ASTRAL" in html,"Incorrect TEST label")
     require(PREFIX in sw and "astralys-rc12-preview-only-" not in sw,"Cache isolation failed")
     require(PRIMARY in (game/"v13/core.js").read_text(encoding="utf-8"),"Save isolation failed")
     m=PRECACHE.search(sw);require(m is not None,"Missing precache")
