@@ -22,6 +22,12 @@ for(const [name,viewport,mobile] of [["desktop",{width:1440,height:900},false],[
    assert.equal(await p.locator(".scratch-overlay").count(),expected?1:0);
    if(expected){
     assert.equal(await p.locator(".choc125portrait."+expected+".scratched .scratch-mark").count(),3);
+    // Inspect the painted effect mid-scene, not just the presence of its DOM node.
+    await p.waitForFunction(()=>[...document.querySelectorAll(".scratch-mark")].every(m=>Number(getComputedStyle(m).opacity)>.8));
+    const visible=await p.evaluate(()=>{const o=document.querySelector(".scratch-overlay"),v=o.querySelector("svg"),r=v.getBoundingClientRect(),portrait=o.parentElement;return {width:r.width,height:r.height,z:Number(getComputedStyle(portrait).zIndex),marks:[...v.querySelectorAll(".scratch-mark")].map(m=>Number(getComputedStyle(m).opacity))};});
+    assert.ok(visible.width>60&&visible.height>60&&visible.z>=4&&visible.marks.every(x=>x>.8),JSON.stringify(visible));
+    if(process.env.ASTRALYS_CAPTURES){require("node:fs").mkdirSync(process.env.ASTRALYS_CAPTURES,{recursive:true});await p.screenshot({path:process.env.ASTRALYS_CAPTURES+"/"+name+"-scratch-"+expected+"-"+side+".png"});}
+
     await p.waitForFunction(()=>scratchSounds.length===3);
     assert.equal(await p.evaluate(()=>scratchSounds.length),3);
    }else{await p.waitForFunction(()=>!cinemaRunning);assert.equal(await p.evaluate(()=>scratchSounds.length),0);}
