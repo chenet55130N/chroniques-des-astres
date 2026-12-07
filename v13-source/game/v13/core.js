@@ -206,7 +206,7 @@ function fxCard(id){return id&&cards[id]?`<div class="cine-card">${fxImage(id)}<
 
 
 
-function nextCinema(){ScratchAudio143.stop();clearTimeout(cinemaTimer);cinemaCurrent=null;cinemaPlan133=null;while(cinemaQueue.length&&cinemaQueue[0].g!==game)cinemaQueue.shift();const root=$('cinema');if(!fxSpeed||!cinemaQueue.length){cinemaRunning=false;audio11FlushResult();root.innerHTML='';if(screen==='duel'&&game&&!modalOpen)render();return}cinemaRunning=true;let e=cinemaQueue.shift();cinemaCurrent=e;const plan=cinemaTiming133.plan(game,fxSpeed,e,reducedArena114());cinemaPlan133=plan;let eventSpeed124=plan.speed;let title='',sub='',body='',dur=1800;const side=e.side==='e'?name('e'):'Ton jeu';let cl=e.kind;
+function nextCinema(){AstralysCelestial18.stop();ScratchAudio143.stop();clearTimeout(cinemaTimer);cinemaCurrent=null;cinemaPlan133=null;while(cinemaQueue.length&&cinemaQueue[0].g!==game)cinemaQueue.shift();const root=$('cinema');if(!fxSpeed||!cinemaQueue.length){cinemaRunning=false;audio11FlushResult();root.innerHTML='';if(screen==='duel'&&game&&!modalOpen)render();return}cinemaRunning=true;let e=cinemaQueue.shift();cinemaCurrent=e;const plan=cinemaTiming133.plan(game,fxSpeed,e,reducedArena114());cinemaPlan133=plan;let eventSpeed124=plan.speed;let title='',sub='',body='',dur=1800;const side=e.side==='e'?name('e'):'Ton jeu';let cl=e.kind;
  if(e.kind==='battle'&&!e.trapped){title=e.b?'CHOC ASTRAL':'ATTAQUE DIRECTE';sub=e.result;body=choc125Body(e);cl+=' choc125';dur=2300;if(scratchLoser143(e)){cl+=' scratch-demo';dur=2900;}}
  else if(e.kind==='battle'){title=e.trapped?'PIÈGE ACTIVÉ':e.b?'CHOC DES CRÉATURES':'ATTAQUE DIRECTE';sub=e.result;body=`<div class="dueling-art"><div class="fighter left">${fxImage(e.a)}<div class="fighter-caption">${esc(cards[e.a].name)}<b>${e.ap} ATK</b></div></div><div class="impact"><i></i><i></i><i></i><span>✦</span></div><div class="fighter right">${e.b?fxImage(e.b):'<div class="direct-target">◈</div>'}<div class="fighter-caption">${e.b?esc(cards[e.b].name):esc(e.target)}<b>${e.b?e.dp+' '+e.stance:'POINTS DE VIE'}</b></div></div></div>`;dur=2300;}
  else if(e.kind==='fusion'){title='FUSION ASTRALE';let first=e.steps[0];title=first.kind==='fail'?'FUSION INCOMPATIBLE':['equip','equipReverse'].includes(first.kind)?'ÉQUIPEMENT COMPATIBLE':'FUSION RÉUSSIE';cl+=' '+first.kind;sub=(e.number||1)+' / '+(e.total||1)+' · '+(first.kind==='fail'?cards[first.a].name+' → cimetière':['equip','equipReverse'].includes(first.kind)?cards[first.reverse||first.kind==='equipReverse'?first.a:first.b].name+' équipe le monstre':(first.kept?.length?'Équipement conservé · ':'')+cards[first.out].name)+(first.detached?.length?' · Au cimetière : '+first.detached.map(id=>cards[id].name).join(', '):'');body=`<div class="fusion-stage"><div class="fusion-source left">${fxCard(first.a)}</div><div class="fusion-source right">${fxCard(first.b)}</div><div class="fusion-orb">${first.kind==='fail'?'×':['equip','equipReverse'].includes(first.kind)?'＋':'✧'}</div><div class="fusion-result">${fxCard(first.out)}</div></div>`;dur=2300;}
@@ -214,10 +214,12 @@ function nextCinema(){ScratchAudio143.stop();clearTimeout(cinemaTimer);cinemaCur
  else if(e.kind==='hidden'){title='CARTE FACE CACHÉE';sub=side+(e.mode==='def'?' · Posture défensive':' · Pose secrète');body=`<div class="summon-stage"><div class="seal"></div><div class="summoned concealed">${fxCard(null)}</div></div>`;dur=1350;}
  else if(e.kind==='terrain'){title='MÉTAMORPHOSE DU TERRAIN';sub=cards[e.id].desc;body=`<div class="summon-stage terrainfx"><div class="seal"></div><div class="summoned">${fxCard(e.id)}</div></div>`;dur=reducedArena114()?650:qualityOptions114[arenaQuality114].cinema;}
  else {title=e.kind==='stance'?'CHANGEMENT DE POSTURE':e.kind==='magic'?'SORT ACTIVÉ':e.mode==='def'?'GARDE DÉFENSIVE':'INVOCATION ASTRALE';sub=side+(e.mode==='def'?' · Défense':e.mode==='atk'?' · Attaque':'');body=`<div class="summon-stage"><div class="seal"></div><div class="summoned ${e.mode==='def'?'guard':''}">${fxCard(e.id)}</div></div>`;dur=e.kind==='stance'?1050:1850;}
- const premium=premiumCinema15(e);
- if(premium){({title,sub,body,dur}=premium);cl+=' premium15';}
+ const celestial=reducedArena114()?null:AstralysCelestial18.scene(e);
+ const premium=celestial||premiumCinema15(e);
+ if(premium){({title,sub,body,dur}=premium);cl+=' '+(celestial?celestial.cl:'premium15');}
+ if(celestial){eventSpeed124=Math.min(eventSpeed124,celestial.rejectCount?1:1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
  if(cl.includes('scratch-demo')||cl.includes('premium15')){eventSpeed124=Math.min(eventSpeed124,e.kind==='grave15'||(e.kind==='fusion'&&e.steps?.[0]?.kind==='fail')?1:1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
- const showImpact125=()=>{root.innerHTML=`<div class="cine-screen ${cl}" style="--rate:${1/eventSpeed124};--duration:${dur/eventSpeed124}ms"><div class="cine-vignette"></div><div class="cine-top"><span>ASTRALYS</span><button onclick="skipCinematics()">Passer ▸▸</button></div><div class="cine-title">${esc(title)}</div>${body}<div class="cine-sub">${esc(sub||'')}</div><div class="cine-progress"></div></div>`;audio11Event(e);if(cl.includes('scratch-demo'))ScratchAudio143.schedule(e,dur,eventSpeed124);cinemaTimer=setTimeout(()=>{if(e.slot!==undefined){const tile=document.querySelector(`[data-side="${e.side}"][data-zone="${e.zone||'mon'}"][data-slot="${e.slot}"]`);if(tile){tile.classList.add('landed');setTimeout(()=>tile.classList.remove('landed'),850)}}nextCinema()},dur/eventSpeed124);};
+ const showImpact125=()=>{root.innerHTML=`<div class="cine-screen ${cl}" style="--rate:${1/eventSpeed124};--duration:${(celestial?.baseDur||dur)/eventSpeed124}ms"><div class="cine-vignette"></div><div class="cine-top"><span>ASTRALYS</span><button onclick="skipCinematics()">Passer ▸▸</button></div><div class="cine-title">${esc(title)}</div>${body}<div class="cine-sub">${esc(sub||'')}</div><div class="cine-progress"></div></div>`;if(celestial)AstralysCelestial18.start(root.firstElementChild,celestial,eventSpeed124,e);audio11Event(e);if(cl.includes('scratch-demo'))ScratchAudio143.schedule(e,dur,eventSpeed124);cinemaTimer=setTimeout(()=>{if(e.slot!==undefined){const tile=document.querySelector(`[data-side="${e.side}"][data-zone="${e.zone||'mon'}"][data-slot="${e.slot}"]`);if(tile){tile.classList.add('landed');setTimeout(()=>tile.classList.remove('landed'),850)}}nextCinema()},dur/eventSpeed124);};
  if(e.kind==='battle'&&!e.trapped&&plan.prelude>0){
   root.innerHTML=choc125Preview(e);
   cinemaTimer=setTimeout(()=>{
@@ -227,8 +229,25 @@ function nextCinema(){ScratchAudio143.stop();clearTimeout(cinemaTimer);cinemaCur
   },plan.prelude);
  }else showImpact125();
 }
-function skipCinematics(){ScratchAudio143.stop();clearTimeout(cinemaTimer);clearTimeout(cinemaStartTimer);cinemaStartTimer=null;cinemaScheduled=false;cinemaQueue.length=0;cinemaRunning=false;cinemaCurrent=null;cinemaPlan133=null;$('cinema').innerHTML='';audio11FlushResult();if(screen==='duel'&&game&&!modalOpen)render();}
-function commit(zone,i,star,mode,hidden){if(!canPlay()||!selected.length)return;let p=game.p,calc=placementCalc93(p,zone,i),c=cards[calc.result.id];if(!slotKind8(zone,i))return;let good=fused8(calc);if(good){hidden=false;if(zone==='sup')mode=c.type==='trap'?'set':'cast';}if(calc.steps.length)enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps});let g=game,graveBefore=p.grave.length;commitCore(zone,i,star,mode,hidden);if(g!==game||selected.length)return;if(!calc.steps.length&&(zone==='mon'||mode==='set'))enqueue({kind:hidden?'hidden':'summon',id:!hidden?c.id:null,side:'p',zone,slot:i,mode,steps:calc.steps});if(calc.discarded?.length){const sent=p.grave.slice(graveBefore);const rejected=calc.discarded.filter(id=>{const at=sent.indexOf(id);if(at<0)return false;sent.splice(at,1);return true;});if(rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});}}
+function skipCinematics(){AstralysCelestial18.stop();ScratchAudio143.stop();clearTimeout(cinemaTimer);clearTimeout(cinemaStartTimer);cinemaStartTimer=null;cinemaScheduled=false;cinemaQueue.length=0;cinemaRunning=false;cinemaCurrent=null;cinemaPlan133=null;$('cinema').innerHTML='';audio11FlushResult();if(screen==='duel'&&game&&!modalOpen)render();}
+function commit(zone,i,star,mode,hidden){
+ if(!canPlay()||!selected.length)return;const p=game.p,calc=placementCalc93(p,zone,i),c=cards[calc.result.id];
+ if(!slotKind8(zone,i))return;if(fused8(calc)){hidden=false;if(zone==='sup')mode=c.type==='trap'?'set':'cast';}
+ const g=game,graveBefore=p.grave.length;
+ // Keep support-casting order. Monster presentation follows the actual committed state.
+ if(zone!=='mon'&&calc.steps.length)enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps});
+ commitCore(zone,i,star,mode,hidden);if(g!==game||selected.length)return;
+ const sent=p.grave.slice(graveBefore),rejected=(calc.discarded||[]).filter(id=>{const at=sent.indexOf(id);if(at<0)return false;sent.splice(at,1);return true;});
+ const hasFusion=calc.steps.some(x=>x.kind==='fusion'||x.kind==='fail');
+ if(zone==='mon'&&calc.steps.length){
+  enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps,c18Rejected:rejected});
+  if(!hasFusion&&rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});
+ }else if(!calc.steps.length&&(zone==='mon'||mode==='set')){
+  const kind=hidden?'hidden':'summon',combine=kind==='summon'&&c.type==='monster'&&!reducedArena114();
+  enqueue({kind,id:hidden?null:c.id,side:'p',zone,slot:i,mode,steps:[],c18Rejected:combine?rejected:[]});
+  if(!combine&&rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});
+ }else if(rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});
+}
 function cast(s,id,target=null){const g=game,p=g[s],m=target===null?null:p.mon[target],equip=cards[id].effect==='equip',before=m?.equips?.length||0,grave=p.grave.length;
  castCore(s,id,target);if(g!==game)return;
  if(equip&&m&&p.mon[target]===m&&(m.equips?.length||0)>before)enqueue({kind:'equip15',id,target:m.id,atk:cards[id].a||0,def:cards[id].d||0,side:s});
@@ -454,11 +473,13 @@ function astralTarget26(d){let a=game?.p.mon[attackFrom];if(!a||!d||d.hidden)ret
 const enqueue26=enqueue;enqueue=function(e){
  if(e.kind==='grave15'&&e.ids?.length){for(const id of e.ids)enqueue26({...e,ids:[id]});return;}
  if(e.kind==='fusion'&&e.steps?.length){
+  // Join genuine rejects to the last revealed fusion; other rejects keep the proven standalone vortex.
+  const final=e.steps.reduce((n,x,i)=>x.kind==='fusion'||x.kind==='fail'?i:n,-1);
   e.steps.forEach((step,i)=>{
-   // Always show the actual incompatible ingredient, and detached accessories separately.
-   const detached=step.detached||[];
-   enqueue26({...e,steps:[{...step,detached:[]}],id:step.out,number:i+1,total:e.steps.length});
-   for(const id of detached)enqueue26({kind:'grave15',ids:[id],reason:'detached',side:e.side});
+   const detached=step.detached||[],extra=i===final?(e.c18Rejected||[]):[];
+   const combined=step.kind==='fusion'&&!reducedArena114()?[...detached,...extra]:[];
+   enqueue26({...e,steps:[{...step,detached:[]}],id:step.out,number:i+1,total:e.steps.length,c18Rejected:combined});
+   if(!combined.length)for(const id of [...detached,...extra])enqueue26({kind:'grave15',ids:[id],reason:'detached',side:e.side});
   });return;
  }return enqueue26(e);
 };
