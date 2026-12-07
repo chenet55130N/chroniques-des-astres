@@ -49,7 +49,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
        if(!validSaveB1(JSON.parse(localStorage.getItem(next))))throw Error("Invalid stored result");
        return {title:document.title,label:document.querySelector('[aria-label="Version officielle"]').textContent};
      },{raw:fixtures[i],old,next,settings});
-     assert.equal(result.label,"V14.3 · OFFICIELLE");assert.ok(!result.title.includes("TEST"));
+     assert.equal(result.label,"V15.2 · OFFICIELLE");assert.ok(!result.title.includes("TEST"));
    }
    const raw=fixtures.at(-1);
    await p.evaluate(()=>{save.stars+=7;save.c11.stars+=7;persist();});
@@ -66,10 +66,10 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  assert.ok(names.includes("astralys-beta-local-v14-official-4"));
+  assert.ok(names.includes("astralys-beta-local-v15-official-1"));
   await offline.setOffline(true);
   await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof v14StartTrial==="function");
-  assert.equal(await p.locator('[aria-label="Version officielle"]').textContent(),"V14.3 · OFFICIELLE");
+  assert.equal(await p.locator('[aria-label="Version officielle"]').textContent(),"V15.2 · OFFICIELLE");
   assert.deepEqual(errors,[]);
   console.log("PASS official PWA: correct cache, full offline shell with all modules.");
   await offline.close();
