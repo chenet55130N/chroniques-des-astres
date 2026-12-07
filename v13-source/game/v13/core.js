@@ -216,7 +216,7 @@ function nextCinema(){ScratchAudio143.stop();clearTimeout(cinemaTimer);cinemaCur
  else {title=e.kind==='stance'?'CHANGEMENT DE POSTURE':e.kind==='magic'?'SORT ACTIVÉ':e.mode==='def'?'GARDE DÉFENSIVE':'INVOCATION ASTRALE';sub=side+(e.mode==='def'?' · Défense':e.mode==='atk'?' · Attaque':'');body=`<div class="summon-stage"><div class="seal"></div><div class="summoned ${e.mode==='def'?'guard':''}">${fxCard(e.id)}</div></div>`;dur=e.kind==='stance'?1050:1850;}
  const premium=premiumCinema15(e);
  if(premium){({title,sub,body,dur}=premium);cl+=' premium15';}
- if(cl.includes('scratch-demo')||cl.includes('premium15')){eventSpeed124=Math.min(eventSpeed124,1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
+ if(cl.includes('scratch-demo')||cl.includes('premium15')){eventSpeed124=Math.min(eventSpeed124,e.kind==='grave15'||(e.kind==='fusion'&&e.steps?.[0]?.kind==='fail')?1:1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
  const showImpact125=()=>{root.innerHTML=`<div class="cine-screen ${cl}" style="--rate:${1/eventSpeed124};--duration:${dur/eventSpeed124}ms"><div class="cine-vignette"></div><div class="cine-top"><span>ASTRALYS</span><button onclick="skipCinematics()">Passer ▸▸</button></div><div class="cine-title">${esc(title)}</div>${body}<div class="cine-sub">${esc(sub||'')}</div><div class="cine-progress"></div></div>`;audio11Event(e);if(cl.includes('scratch-demo'))ScratchAudio143.schedule(e,dur,eventSpeed124);cinemaTimer=setTimeout(()=>{if(e.slot!==undefined){const tile=document.querySelector(`[data-side="${e.side}"][data-zone="${e.zone||'mon'}"][data-slot="${e.slot}"]`);if(tile){tile.classList.add('landed');setTimeout(()=>tile.classList.remove('landed'),850)}}nextCinema()},dur/eventSpeed124);};
  if(e.kind==='battle'&&!e.trapped&&plan.prelude>0){
   root.innerHTML=choc125Preview(e);
@@ -228,7 +228,7 @@ function nextCinema(){ScratchAudio143.stop();clearTimeout(cinemaTimer);cinemaCur
  }else showImpact125();
 }
 function skipCinematics(){ScratchAudio143.stop();clearTimeout(cinemaTimer);clearTimeout(cinemaStartTimer);cinemaStartTimer=null;cinemaScheduled=false;cinemaQueue.length=0;cinemaRunning=false;cinemaCurrent=null;cinemaPlan133=null;$('cinema').innerHTML='';audio11FlushResult();if(screen==='duel'&&game&&!modalOpen)render();}
-function commit(zone,i,star,mode,hidden){if(!canPlay()||!selected.length)return;let p=game.p,calc=placementCalc93(p,zone,i),c=cards[calc.result.id];if(!slotKind8(zone,i))return;let good=fused8(calc);if(good){hidden=false;if(zone==='sup')mode=c.type==='trap'?'set':'cast';}if(calc.steps.length)enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps});let g=game;commitCore(zone,i,star,mode,hidden);if(g!==game||!g.played)return;if(!calc.steps.length&&(zone==='mon'||mode==='set'))enqueue({kind:hidden?'hidden':'summon',id:!hidden?c.id:null,side:'p',zone,slot:i,mode,steps:calc.steps});if(calc.discarded?.length)enqueue({kind:'grave15',ids:calc.discarded.slice(),reason:'equipment',side:'p'});}
+function commit(zone,i,star,mode,hidden){if(!canPlay()||!selected.length)return;let p=game.p,calc=placementCalc93(p,zone,i),c=cards[calc.result.id];if(!slotKind8(zone,i))return;let good=fused8(calc);if(good){hidden=false;if(zone==='sup')mode=c.type==='trap'?'set':'cast';}if(calc.steps.length)enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps});let g=game,graveBefore=p.grave.length;commitCore(zone,i,star,mode,hidden);if(g!==game||selected.length)return;if(!calc.steps.length&&(zone==='mon'||mode==='set'))enqueue({kind:hidden?'hidden':'summon',id:!hidden?c.id:null,side:'p',zone,slot:i,mode,steps:calc.steps});if(calc.discarded?.length){const sent=p.grave.slice(graveBefore);const rejected=calc.discarded.filter(id=>{const at=sent.indexOf(id);if(at<0)return false;sent.splice(at,1);return true;});if(rejected.length)enqueue({kind:'grave15',ids:rejected,reason:'equipment',side:'p'});}}
 function cast(s,id,target=null){const g=game,p=g[s],m=target===null?null:p.mon[target],equip=cards[id].effect==='equip',before=m?.equips?.length||0,grave=p.grave.length;
  castCore(s,id,target);if(g!==game)return;
  if(equip&&m&&p.mon[target]===m&&(m.equips?.length||0)>before)enqueue({kind:'equip15',id,target:m.id,atk:cards[id].a||0,def:cards[id].d||0,side:s});
@@ -451,7 +451,17 @@ const api={fragments,FULL,LIGHT,SKY,idForMask,maskForId,validateDeck,start,chang
 const recipes26=[['NH0','P0','NH2'],['NH0','NH3','NH4'],['NH1','P0','P4'],['NH1','NH2','NH4'],['NH1','NH3','NH4'],['NH2','NH3','NH4'],['NH2','P0','P4'],['NH3','P0','NH4'],['NH3','P4','NH4'],['NH0','P4','NH4'],['NB0','P1','NB3'],['NB1','P1','NB3'],['NB1','NB2','P5'],['NB0','NB3','P5'],['NB1','NB3','NB4'],['NB2','NB3','NB4'],['P1','NB2','P5'],['P1','P5','NB4'],['NB0','P5','NB4'],['NB1','P5','NB4'],['X1','NX0','X2'],['X1','NX1','X2'],['NX0','NX1','NX2'],['X2','NX0','NX2'],['X2','NX1','NX2'],['X1','NB0','NX0'],['X1','NB1','NX1'],['X1','NB2','X2'],['X1','NB3','NX2'],['NX0','NB0','NX1'],['NX1','NB0','X2'],['NX1','NB2','NX2'],['X2','NB2','NX2'],['X1','X2','NX2'],['E0','NE2','NE3'],['E0','NE0','NE2'],['E0','P1','NE3'],['E1','P0','NE11'],['E1','P1','NE0'],['E2','NH0','NE9'],['E2','P1','NE8'],['E3','NB0','NE1'],['E3','NB2','NE5'],['E3','E2','NE10'],['E4','NH0','NE4'],['E4','NH1','NE6'],['E4','P2','NE7'],['NE0','NE11','E1'],['NE8','NE9','E2'],['NE4','NE6','E4'],['NE1','NE10','E3'],['NE2','NE3','E0'],['T0','T2','T1'],['T1','T4','T2'],['T2','T3','T0'],['T0','T3','T4'],['T1','T3','T4']];
 for(const [a,b,out] of recipes26)if(a!==out&&b!==out&&!supportRecipes8[key(a,b)])supportRecipes8[key(a,b)]=out;
 function astralTarget26(d){let a=game?.p.mon[attackFrom];if(!a||!d||d.hidden)return 'astral-unknown26';let x=combatStars94('p',a,d);return x.bonusA?'astral-win26':x.bonusD?'astral-loss26':'astral-neutral26';}
-const enqueue26=enqueue;enqueue=function(e){if(e.kind==='fusion'&&e.steps?.length){e.steps.forEach((step,i)=>enqueue26({...e,steps:[step],id:step.out,number:i+1,total:e.steps.length}));return;}return enqueue26(e);};
+const enqueue26=enqueue;enqueue=function(e){
+ if(e.kind==='grave15'&&e.ids?.length){for(const id of e.ids)enqueue26({...e,ids:[id]});return;}
+ if(e.kind==='fusion'&&e.steps?.length){
+  e.steps.forEach((step,i)=>{
+   // Always show the actual incompatible ingredient, and detached accessories separately.
+   const detached=step.detached||[];
+   enqueue26({...e,steps:[{...step,detached:[]}],id:step.out,number:i+1,total:e.steps.length});
+   for(const id of detached)enqueue26({kind:'grave15',ids:[id],reason:'detached',side:e.side});
+  });return;
+ }return enqueue26(e);
+};
 
 /* Alpha 5 — raccordement expérimental, sauvegarde isolée. */
 const A11=AstralysCampaign,E11=AstralysEconomy,R11=AstralysRelics;
