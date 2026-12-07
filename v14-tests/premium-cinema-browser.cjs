@@ -62,6 +62,23 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  await p.waitForSelector(".premium15 .p15summon");
  assert.ok(!(await p.locator("#cinema").innerHTML()).includes(await p.evaluate(()=>cards[p15pair.out].name)));
  await p.evaluate(()=>skipCinematics());
+ // New premium scenes: resolved events only, with unchanged duel state.
+ const before=await p.evaluate(()=>JSON.stringify({p:game.p,e:game.e,turn:game.turn}));
+ for(const [kind,selector,title] of [["summon",".p15summon","INVOCATION ASTRALE"],["ritual",".p15ritual","SACRIFICE ASTRAL"],["magic",".p15spell","SORT ACTIVÉ"],["effectsB2",".p15spell","EFFETS ACTIFS"]]){
+   await p.evaluate(kind=>{
+     fxSpeed=1;const x=p15pair;
+     enqueue({kind,side:"p",id:kind==="magic"?"K06":x.out,mode:"atk",ids:[x.a,x.b],recovered:kind==="ritual"?x.out:null,icon:"✦",result:"Résultat de test"});
+   },kind);
+   await p.waitForSelector(".premium15 "+selector,{state:"attached"});
+   assert.equal(await p.locator(".cine-title").textContent(),title);
+   assert.equal(await p.locator(".p15portal").count(),0);
+   assert.equal(await p.locator(".p15result").count(),1);
+   if(kind==="ritual")assert.equal(await p.locator(".p15sources .p15card").count(),2);
+   await p.evaluate(()=>document.querySelectorAll(".premium15 *").forEach(el=>{el.style.animationDelay="-1.8s";el.style.animationPlayState="paused"}));
+   await p.screenshot({path:path.join(out,name+"-"+kind+"-premium.png")});
+   await p.evaluate(()=>skipCinematics());
+   assert.equal(await p.evaluate(()=>JSON.stringify({p:game.p,e:game.e,turn:game.turn})),before);
+ }
  await p.evaluate(()=>{fxSpeed=0;enqueue({kind:"grave15",ids:[p15pair.no],reason:"equipment",side:"p"});});
  assert.equal(await p.locator("#cinema .cine-screen").count(),0);
  assert.deepEqual(errors,[]);
