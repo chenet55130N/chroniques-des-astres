@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "V18.2 OFFICIELLE",
+  "version": "V18.3 OFFICIELLE",
   "deployment_authorized": true,
   "state": "classic-script-compatible hierarchical layout; shared global state still remains in core",
   "load_order": [
@@ -39,6 +39,10 @@
     {
       "path": "presentation/cinema/celestial18.js",
       "responsibility": "Cinématiques célestes V18.2 / rendu HD, horloge et vortex"
+    },
+    {
+      "path": "presentation/cinema/harmony183.js",
+      "responsibility": "Cinématiques / harmonisation V18.3 des combats, rituels et transitions"
     },
     {
       "path": "domain/ai/personalities.js",
