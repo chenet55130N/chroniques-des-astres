@@ -71,6 +71,7 @@ function premiumCinema15(e){
  if(e.kind==='fusion'&&e.steps?.length){
    const f=e.steps[0],equip=f.kind==='equip'||f.kind==='equipReverse',fail=f.kind==='fail';
    const rejected=fail?[f.a,...(f.detached||[])]:f.detached||[];
+   if(fail)return {title:'FUSION INCOMPATIBLE — CIMETIÈRE',sub:names(rejected)+' → cimetière · Carte conservée : '+names([f.out]),body:stage('p15grave p15fail',rejects(rejected)),dur:3000};
    const bonus=equip?cards[f.reverse||f.kind==='equipReverse'?f.a:f.b]:null;
    const body=stage('p15combine '+(fail?'p15fail':equip?'p15equip':'p15fusion')+(rejected.length?' p15hasreject':''),
      '<div class="p15sources">'+card(f.a,'p15left')+card(f.b,'p15right')+'</div><div class="p15energy" aria-hidden="true"><i></i><i></i><b>'+(fail?'×':equip?'＋':'✦')+'</b></div>'+card(f.out,'p15result')+
@@ -79,7 +80,7 @@ function premiumCinema15(e){
  }
  if(e.kind==='grave15'&&e.ids?.length){
    const ids=e.ids.slice();
-   return {title:e.reason==='equipment'?'ÉQUIPEMENT INCOMPATIBLE':'CIMETIÈRE ASTRAL',sub:names(ids)+' → cimetière',body:stage('p15grave',rejects(ids)),dur:1100};
+   return {title:e.reason==='equipment'?'ÉQUIPEMENT INCOMPATIBLE':'CIMETIÈRE ASTRAL',sub:names(ids)+' → cimetière',body:stage('p15grave',rejects(ids)),dur:3000};
  }
  if(e.kind==='equip15'){
    const body=stage('p15combine p15equip','<div class="p15sources">'+card(e.target,'p15left')+card(e.id,'p15right')+'</div><div class="p15energy" aria-hidden="true"><i></i><i></i><b>＋</b></div>'+card(e.target,'p15result')+'<div class="p15bonus">+'+esc(String(e.atk))+' ATK · +'+esc(String(e.def))+' DEF</div>');
