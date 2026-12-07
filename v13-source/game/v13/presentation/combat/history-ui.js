@@ -55,6 +55,7 @@
      else if(e.kind==="ritual")safe(g,"effect",s,actor(s)+" effectue un sacrifice.");
      else if(e.kind==="effectsB2")safe(g,"effect",s,"Effets actifs pendant le combat.");
    }
+   if(g&&e?.c18Rejected?.length)safe(g,"effect",e.side==="e"?"e":"p",actor(e.side)+" envoie "+e.c18Rejected.length+" carte(s) incompatible(s) au cimetière.");
    return prevEnqueue(e);
  };
  const prevTurn=transition10;
