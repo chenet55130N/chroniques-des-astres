@@ -1,4 +1,4 @@
-/* V18.2 — production build, real resolved actions and full natural playback. */
+/* V18.3 — production build, real resolved actions and full natural playback. */
 const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 (async()=>{
  const browser=await chromium.launch({headless:true}),out=process.argv[2];fs.mkdirSync(out,{recursive:true});
@@ -54,7 +54,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   assert.equal(await p.evaluate(()=>game.p.mon[0].id),pair.failed[1]);assert.deepEqual(await p.evaluate(()=>game.p.grave),[pair.failed[0]]);
   await capture("fusion-incompatible");
   await time(2700);assert.ok(await scene().locator(".v18portal").evaluate(e=>+getComputedStyle(e).opacity>.8));await capture("echec-vortex");
-  await time(5250);assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.failed[1]]);await capture("carte-conservee");
+  await time(4950);assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.failed[1]]);await capture("carte-conservee");
   await p.waitForFunction(()=>!cinemaRunning,null,{timeout:10000});
   // Normal visible offensive and defensive invocations use original artwork.
   for(const mode of ["atk","def"]){
@@ -66,15 +66,61 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   }
   // Existing isolated vortex, compatible equipment, hidden summon, and no animation mode.
   await p.evaluate(()=>{c18prepare([]);game.p.mon[0]=unit10(c18pair.out,undefined,"atk");cast("p",c18pair.no,0);});
-  await p.waitForSelector(".premium15 .p15grave");assert.equal(await p.evaluate(()=>game.p.grave[0]),pair.no);await p.evaluate(()=>skipCinematics());
+  await p.waitForSelector(".celestial18.isolated18 .v18portal");await time(1000);assert.equal(await p.evaluate(()=>game.p.grave[0]),pair.no);assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no]);assert.ok(await scene().locator(".v18portal").evaluate(e=>+getComputedStyle(e).opacity>.8));await capture("vortex-isole");await p.evaluate(()=>skipCinematics());
   await p.evaluate(()=>{c18prepare([]);game.p.mon[0]=unit10(c18pair.out,undefined,"atk");cast("p",c18pair.yes,0);});
-  await p.waitForSelector(".premium15 .p15equip");assert.equal(await p.locator(".p15portal").count(),0);assert.equal(await p.evaluate(()=>game.p.mon[0].equips[0]),pair.yes);await p.evaluate(()=>skipCinematics());
+  await p.waitForSelector(".h18 .h18effect.equip");assert.equal(await p.locator(".v18portal").count(),0);assert.equal(await p.evaluate(()=>game.p.mon[0].equips[0]),pair.yes);await p.evaluate(()=>skipCinematics());
   await p.evaluate(()=>{c18prepare([]);enqueue({kind:"hidden",id:c18pair.out,side:"e",mode:"def"});});
-  await p.waitForSelector(".premium15 .p15summon");assert.ok(!(await p.locator("#cinema").innerHTML()).includes(pair.names[pair.out]));await p.evaluate(()=>skipCinematics());
+  await p.waitForSelector(".h18 .h18effect.hidden");assert.ok(!(await p.locator("#cinema").innerHTML()).includes(pair.names[pair.out]));await p.evaluate(()=>skipCinematics());
   await p.evaluate(()=>{const x=c18pair;c18prepare([x.a,x.b,x.no],0);commit("mon",0,cards[x.out].stars[0],"atk",false);});
   assert.equal(await p.locator("#cinema .cine-screen").count(),0);assert.equal(await p.evaluate(()=>game.p.mon[0].id),pair.out);assert.ok(await p.evaluate(()=>game.p.grave.includes(c18pair.no)));
+  // V18.3 visual contract for additional resolved events.
+  const cases=await p.evaluate(()=>{
+   const x=c18pair,a=x.out,b=x.a,trap=C11.cards.find(c=>c.type==="trap"),spell=C11.cards.find(c=>c.type==="magic"&&c.effect!=="equip"&&c.effect!=="terrain"),terrain=Object.values(cards).find(c=>c.effect==="terrain");
+   const battle=(ap,dp,stance="ATK",target=b)=>({kind:"battle",side:"p",a,b:target,ap,dp,stance,result:"Résultat de test",target:"Adversaire",removedAttacker:target!==null&&ap<dp,removedDefender:target!==null&&ap>dp});
+   return [
+    {label:"preparation-attaque",e:battle(2500,1000),pre:true},
+    {label:"preparation-defense",e:battle(2500,1000,"DEF"),pre:true},
+    {label:"preparation-directe",e:battle(2500,0,"ATK",null),pre:true},
+    {label:"choc-gagnant",e:battle(2500,1000),marks:3},
+    {label:"choc-perdant",e:battle(1000,2500),marks:3},
+    {label:"choc-egalite",e:battle(1500,1500),marks:0},
+    {label:"choc-defense-brisee",e:battle(2500,1000,"DEF"),marks:3},
+    {label:"attaque-directe",e:battle(2500,0,"ATK",null),marks:0},
+    {label:"conversion-vitale",e:{kind:"ritual",ids:[],icon:"♥",result:"−2000 PV · +2000 ATK",side:"p"},selector:".h18effect.vital"},
+    {label:"offrande",e:{kind:"ritual",ids:[a,b],icon:"✦",result:"Offrande",side:"p"},selector:".h18offerings"},
+    {label:"recuperation",e:{kind:"ritual",ids:[b],recovered:a,icon:"✧",result:"Carte récupérée",side:"p"},selector:".h18effect.recovery"},
+    {label:"sort",e:{kind:"magic",id:spell.id,side:"p"},selector:".h18effect.spell"},
+    {label:"effets",e:{kind:"effectsB2",id:a,result:"+500 ATK",side:"p"},selector:".h18effect.buff"},
+    {label:"piege",e:{kind:"trap26",id:trap.id,result:"Attaque annulée",side:"p"},selector:".h18effect.trap"},
+    {label:"equipement",e:{kind:"equip15",id:x.yes,target:a,atk:500,def:350,side:"p"},selector:".h18effect.equip"},
+    {label:"posture-defense",e:{kind:"stance",id:a,mode:"def",side:"p"},selector:".h18effect.stance"},
+    {label:"posture-attaque",e:{kind:"stance",id:a,mode:"atk",side:"p"},selector:".h18stance-atk"},
+    {label:"terrain",e:{kind:"terrain",id:terrain.id,side:"p"},selector:".h18terraincard"},
+    {label:"cachee",e:{kind:"hidden",id:a,mode:"def",side:"e"},selector:".h18effect.hidden"}
+   ];
+  });
+  for(const item of cases){
+   await p.evaluate(({e,pre})=>{c18prepare([],pre?1:3);window.h18Before=JSON.stringify(game);enqueue(e);},item);
+   const selector=item.pre?".h18pre":item.selector||".h18combat";
+   await p.waitForSelector(selector,{state:"visible"});
+   const backdrop=p.locator("#cinema .h18backdrop");
+   assert.equal(await backdrop.count(),1,item.label);
+   const layout=await backdrop.evaluate(root=>{const r=root.getBoundingClientRect();return {w:r.width,h:r.height,hd:getComputedStyle(root.querySelector(".c18portrait")).backgroundImage.startsWith('url("data:image/webp')};});
+   assert.ok(layout.w>200&&layout.h>150&&layout.hd,JSON.stringify(layout));
+   if(item.marks!==undefined)assert.equal(await p.locator("#cinema .scratch-mark").count(),item.marks);
+   if(item.label==="cachee")assert.ok(!(await p.locator("#cinema").innerHTML()).includes(pair.names[pair.out]));
+   if(item.label==="piege")assert.equal(await p.locator(".h18effect .cine-card").count(),1);
+   await p.waitForFunction(()=>{const c=document.querySelector(".h18backdrop .c18front");if(!c||!c.width||!c.height)return false;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;return d.some((v,i)=>i%4===3&&v>0);});
+   await capture("h183-"+item.label);
+   assert.equal(await p.evaluate(()=>JSON.stringify(game)===window.h18Before),true,item.label+" changed game");
+   await p.evaluate(()=>skipCinematics());
+  }
+  await p.emulateMedia({reducedMotion:"reduce"});
+  await p.evaluate(()=>{c18prepare([]);enqueue({kind:"ritual",ids:[],icon:"♥",result:"Conversion",side:"p"});});
+  await p.waitForSelector(".h18 .h18effect");assert.equal(await p.locator(".h18backdrop .c18front").evaluate(c=>getComputedStyle(c).display),"none");await p.evaluate(()=>skipCinematics());
+  await p.emulateMedia({reducedMotion:"no-preference"});
   assert.deepEqual(errors,[]);await ctx.close();
-  console.log("PASS V18.2 "+name+": real fusion, two distinct actual rejects, center absorption, failed fusion preserves card 2, offensive/defensive summons, old standalone vortex, equipment, hidden and disabled animation.");
+  console.log("PASS V18.3 "+name+": real fusion, two distinct actual rejects, center absorption, failed fusion preserves card 2, offensive/defensive summons, HD standalone vortex, equipment, hidden and disabled animation.");
  }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
