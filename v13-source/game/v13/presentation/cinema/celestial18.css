@@ -63,3 +63,10 @@
 #cinema .celestial18 .cine-progress{display:none}
 .c18stage .v18reject[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.c18stage .c18portrait{animation:none!important}.c18stage .c18hero,.c18stage .c18source{animation:none!important}}
+
+/* V18.3 — the same HD art remains available with accessibility settings. */
+.c18stage.c18reduced .c18portrait,.c18stage.c18reduced .c18hero,.c18stage.c18reduced .c18source{animation:none!important;filter:none;will-change:auto}
+.c18stage.c18reduced:not(.failure) .c18source.left{left:28%;transform:translate(-50%,-50%)}
+.c18stage.c18reduced:not(.failure) .c18source.right{left:72%;transform:translate(-50%,-50%)}
+.c18stage.c18reduced .f18impact{display:none!important}
+.c18stage.concealed18 .cine-art{object-fit:contain;aspect-ratio:auto;max-height:48cqh}
