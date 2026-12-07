@@ -1,4 +1,4 @@
-name: Publier Astralys V15.3 officielle
+name: Publier Astralys V18.2 officielle
 on:
   push:
     branches: [main]
@@ -53,7 +53,7 @@ jobs:
           node v132-audit/rituals-pacts.cjs v13-source/game "$RUNNER_TEMP/rituals.json"
           test -f site/astralys-beta/index.html
           test -f site/astralys-rc12-test/index.html
-          grep -q 'V15.3 · OFFICIELLE' site/astralys-beta/index.html
+          grep -q 'V18.2 · OFFICIELLE' site/astralys-beta/index.html
           grep -q 'RC12.5 · TEST R4' site/astralys-rc12-test/index.html
           du -sh site
       - name: Controler la migration automatique et le PWA avant publication
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: astralys-v153-real-cinema-captures
+          name: astralys-v182-real-cinema-captures
           path: ${{ runner.temp }}/cinema-captures
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
@@ -108,9 +108,9 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           for i in $(seq 1 12); do
-            if curl -fsSL --retry 2 "$url?release=v153" -o "$RUNNER_TEMP/live-index.html" && grep -q 'V15.3 · OFFICIELLE' "$RUNNER_TEMP/live-index.html"; then
-              if cmp -s "$RUNNER_TEMP/live-index.html" site/astralys-beta/index.html && curl -fsSL --retry 2 "${url}v13/presentation/cinema/render.js?release=v153" -o "$RUNNER_TEMP/live-render.js" && cmp -s "$RUNNER_TEMP/live-render.js" site/astralys-beta/v13/presentation/cinema/render.js && curl -fsSL --retry 2 "${url}v13/core.js?release=v153" -o "$RUNNER_TEMP/live-core.js" && cmp -s "$RUNNER_TEMP/live-core.js" site/astralys-beta/v13/core.js && curl -fsSL --retry 2 "${url}sw.js?release=v153" -o "$RUNNER_TEMP/live-sw.js" && cmp -s "$RUNNER_TEMP/live-sw.js" site/astralys-beta/sw.js; then
-                echo "PASS live V15.3 official: exact HTML, render module, core and service worker served at $url"
+            if curl -fsSL --retry 2 "$url?release=v182" -o "$RUNNER_TEMP/live-index.html" && grep -q 'V18.2 · OFFICIELLE' "$RUNNER_TEMP/live-index.html"; then
+              if cmp -s "$RUNNER_TEMP/live-index.html" site/astralys-beta/index.html && curl -fsSL --retry 2 "${url}v13/presentation/cinema/render.js?release=v182" -o "$RUNNER_TEMP/live-render.js" && cmp -s "$RUNNER_TEMP/live-render.js" site/astralys-beta/v13/presentation/cinema/render.js && curl -fsSL --retry 2 "${url}v13/core.js?release=v182" -o "$RUNNER_TEMP/live-core.js" && cmp -s "$RUNNER_TEMP/live-core.js" site/astralys-beta/v13/core.js && curl -fsSL --retry 2 "${url}sw.js?release=v182" -o "$RUNNER_TEMP/live-sw.js" && cmp -s "$RUNNER_TEMP/live-sw.js" site/astralys-beta/sw.js && curl -fsSL --retry 2 "${url}v13/presentation/cinema/celestial18.js?release=v182" -o "$RUNNER_TEMP/live-c18.js" && cmp -s "$RUNNER_TEMP/live-c18.js" site/astralys-beta/v13/presentation/cinema/celestial18.js && curl -fsSL --retry 2 "${url}v13/presentation/cinema/celestial18.css?release=v182" -o "$RUNNER_TEMP/live-c18.css" && cmp -s "$RUNNER_TEMP/live-c18.css" site/astralys-beta/v13/presentation/cinema/celestial18.css; then
+                echo "PASS live V18.2 official: exact HTML, render module, V18.2 HD renderer and stylesheet, core and service worker served at $url"
                 exit 0
               fi
             fi
