@@ -53,13 +53,14 @@ def check_game(game,architecture,syntax=True):
     html=(game/"index.html").read_text(encoding="utf-8")
     sw=(game/"sw.js").read_text(encoding="utf-8")
     require(SCRIPT.findall(html)==paths,"HTML module order differs from manifest")
-    require("RC12.5 · TEST R4" not in html and "V15.3 · TEST VORTEX" in html,"Incorrect TEST label")
+    require("RC12.5 · TEST R4" not in html and "V18.2 · TEST CÉLESTE" in html,"Incorrect TEST label")
     require(PREFIX in sw and "astralys-rc12-preview-only-" not in sw,"Cache isolation failed")
     require(PRIMARY in (game/"v13/core.js").read_text(encoding="utf-8"),"Save isolation failed")
     m=PRECACHE.search(sw);require(m is not None,"Missing precache")
     cached=json.loads(m.group(1))
     require(all((game/f).is_file() for f in cached),"Precache has missing files")
     require(all("./v13/"+p in cached for p in paths),"Modules not precached")
+    require("./v13/presentation/cinema/celestial18.css" in cached,"Celestial HD stylesheet not precached")
     require(not any(f.lower().endswith((".mp4",".webm")) for f in cached),"Videos must stay out of initial precache")
     for name in paths:
         p=game/"v13"/name
