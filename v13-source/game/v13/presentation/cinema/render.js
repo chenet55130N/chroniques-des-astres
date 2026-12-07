@@ -41,6 +41,17 @@ function premiumCinema15(e){
    const body=stage('p15combine p15equip','<div class="p15sources">'+card(e.target,'p15left')+card(e.id,'p15right')+'</div><div class="p15energy" aria-hidden="true"><i></i><i></i><b>＋</b></div>'+card(e.target,'p15result')+'<div class="p15bonus">+'+esc(String(e.atk))+' ATK · +'+esc(String(e.def))+' DEF</div>');
    return {title:'ÉQUIPEMENT COMPATIBLE',sub:names([e.id])+' équipe '+names([e.target]),body,dur:1800};
  }
+ if(e.kind==='ritual'){
+   const ids=Array.isArray(e.ids)?e.ids:[];
+   // A ritual can consume cards, PV or simply change a unit. Do not infer grave movements from ritual sources.
+   const offerings=ids.length?'<div class="p15sources" style="display:flex;justify-content:center;gap:3%;inset:5% 2% auto">'+ids.slice(0,3).map((id,i)=>card(id,i===0?'p15left':i===2?'p15right':'')).join('')+(ids.length>3?'<span style="color:#ffe8b5;font-weight:bold">+'+(ids.length-3)+'</span>':'')+'</div>':'';
+   const reward=e.recovered?card(e.recovered,'p15result'):'<div class="p15result" style="display:grid;place-items:center;font-size:clamp(44px,17cqw,100px);color:#fff0bf;text-shadow:0 0 24px #d4a0ff" aria-hidden="true">'+esc(String(e.icon||'✦'))+'</div>';
+   return {title:'SACRIFICE ASTRAL',sub:String(e.result||'Rituel accompli'),body:stage('p15ritual',offerings+'<div class="p15energy" aria-hidden="true"><i></i><i></i><b>✦</b></div>'+reward),dur:2800};
+ }
+ if(e.kind==='magic'||e.kind==='effectsB2'){
+   const effect=e.kind==='effectsB2';
+   return {title:effect?'EFFETS ACTIFS':'SORT ACTIVÉ',sub:names([e.id])+(e.result?' · '+String(e.result):''),body:stage('p15summon p15spell','<div class="p15energy" aria-hidden="true"><i></i><i></i><b>✧</b></div>'+card(e.id,'p15result')),dur:effect?2300:1900};
+ }
  if(e.kind==='summon'||e.kind==='hidden'){
    return {title:e.kind==='hidden'?'CARTE FACE CACHÉE':e.mode==='def'?'GARDE DÉFENSIVE':'INVOCATION ASTRALE',sub:e.kind==='hidden'?'Pose secrète':names([e.id])+(e.mode==='def'?' · Défense':' · Attaque'),body:stage('p15summon',card(e.kind==='hidden'?null:e.id,'p15result')),dur:e.kind==='hidden'?1350:2100};
  }
