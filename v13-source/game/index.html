@@ -583,6 +583,47 @@ body.pr12-session.in-arena .stage3.pr12compact.ui122compact .ui122bar{grid-row:5
 @keyframes p15gravefall{0%,13%{opacity:1;transform:translate(0,0)}80%,100%{opacity:0;transform:translate(155%,35%) rotate(65deg) scale(.1)}}
 @media(orientation:landscape) and (max-height:550px){.premium15 .cine-title{font-size:16px}.premium15 .cine-sub{font-size:11px}.p15result{width:min(35cqw,61cqh,300px)}.p15sources .p15card{width:min(25cqw,42cqh,160px)}.p15hasreject .p15result{left:31%;top:50%;width:min(30cqw,55cqh,260px)}.p15hasreject .p15rejects{inset:10% 0 0 52%;height:auto}.p15reject .cine-card strong{font-size:9px!important}.p15portal b{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.premium15 .p15sources,.premium15 .p15energy{display:none}.premium15 .p15result,.premium15 .p15bonus,.premium15 .p15rejects,.premium15 .p15reject{animation:none!important;opacity:1;scale:1}.premium15 .p15reject{transform:none!important}}
+
+/* V15.1: choreography and true portal destination; presentation only. */
+.premium15 .p15stage::before{content:"";position:absolute;inset:5% 8% 12%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,#f6d69d44 0%,#9861e833 22%,transparent 65%);animation:p15halo var(--duration) ease-out both}
+.p15combine .p15sources{inset:0;display:block;gap:0;animation:p15sources var(--duration) linear both}
+.p15combine .p15sources .p15card{position:absolute;top:43%;width:min(35cqw,39cqh,250px);transform:translate(-50%,-50%);transform-origin:center}
+.p15combine .p15sources .p15left{left:24%;animation:p151convergeL var(--duration) cubic-bezier(.3,.02,.65,1) both}
+.p15combine .p15sources .p15right{left:76%;animation:p151convergeR var(--duration) cubic-bezier(.3,.02,.65,1) both}
+.p15combine .p15energy{top:43%;width:min(65cqw,60cqh);isolation:isolate}
+.p15combine .p15energy::before,.p15combine .p15energy::after{content:"";position:absolute;inset:5%;border-radius:50%;pointer-events:none}
+.p15combine .p15energy::before{background:conic-gradient(from 25deg,transparent 0deg,#fbd58b 35deg,transparent 65deg,transparent 180deg,#b897ff 220deg,transparent 255deg);mask-image:radial-gradient(circle,transparent 52%,black 57%,black 69%,transparent 72%);animation:p151orbit var(--duration) linear both}
+.p15combine .p15energy::after{inset:-25%;background:radial-gradient(circle,#fff7dfcc 0%,#d1a3ff88 11%,#f7cf8522 27%,transparent 63%);animation:p151burst var(--duration) ease-out both}
+.p15fail .p15energy::after{background:radial-gradient(circle,#ffbb9b99,#95274955 24%,transparent 60%)}
+.p15hole{isolation:isolate;background:radial-gradient(circle,#010105 0%,#03010b 32%,#592ba0 40%,#180a36 50%,#080712 65%,transparent 73%);box-shadow:0 0 25px #7849b999,0 0 55px #4a226b55}
+.p15hole::before,.p15hole::after{content:"";position:absolute;inset:-8%;border-radius:50%;pointer-events:none}
+.p15hole::before{background:conic-gradient(from 15deg,transparent,#a573f6 70deg,transparent 130deg,#d9b7ff 205deg,transparent 270deg,#9169d0);mask-image:radial-gradient(circle,transparent 29%,black 38%,black 63%,transparent 71%);animation:p151orbit var(--duration) linear both}
+.p15hole::after{inset:12%;border:1px dashed #dcc0ff99;box-shadow:inset 0 0 12px #9a55dd;animation:p151orbit var(--duration) linear reverse both}
+.p15hole i{z-index:1}
+.p15reject{animation:p151fall var(--duration) cubic-bezier(.4,.04,.68,1) both}
+.p15grave .p15reject{animation:p151gravefall var(--duration) cubic-bezier(.4,.04,.68,1) both}
+.p15grave .p15rejects p,.p15hasreject .p15rejects p{z-index:6}
+@keyframes p15halo{0%{opacity:.2;scale:.85}43%{opacity:1;scale:1.04}75%,100%{opacity:.5;scale:1}}
+@keyframes p151convergeL{0%{left:13%;opacity:.4;transform:translate(-50%,-50%) rotate(-12deg)}15%{left:24%;opacity:1;transform:translate(-50%,-50%) rotate(-4deg)}34%{left:37%;transform:translate(-50%,-50%) rotate(5deg) scale(.93)}45%,100%{left:50%;transform:translate(-50%,-50%) rotate(16deg) scale(.35)}}
+@keyframes p151convergeR{0%{left:87%;opacity:.4;transform:translate(-50%,-50%) rotate(12deg)}15%{left:76%;opacity:1;transform:translate(-50%,-50%) rotate(4deg)}34%{left:63%;transform:translate(-50%,-50%) rotate(-5deg) scale(.93)}45%,100%{left:50%;transform:translate(-50%,-50%) rotate(-16deg) scale(.35)}}
+@keyframes p151orbit{from{transform:rotate(0deg)}to{transform:rotate(540deg)}}
+@keyframes p151burst{0%,30%{opacity:0;scale:.25}45%{opacity:.85;scale:1}72%,100%{opacity:0;scale:1.3}}
+/* Percentage left/top target the portal in its own stage, not a multiple of card width. */
+@keyframes p151fall{0%,51%{opacity:0}58%{opacity:1;transform:none}76%{opacity:1}91%{left:76%;top:34%;opacity:.75;transform:translate(-50%,-50%) rotate(85deg) scale(.16)}100%{left:76%;top:34%;opacity:0;transform:translate(-50%,-50%) rotate(110deg) scale(.04)}}
+@keyframes p151gravefall{0%,14%{opacity:1;transform:none}70%{opacity:1}87%{left:69.5%;top:44%;opacity:.85;transform:translate(-50%,-50%) rotate(85deg) scale(.18)}100%{left:69.5%;top:44%;opacity:0;transform:translate(-50%,-50%) rotate(120deg) scale(.03)}}
+@media(orientation:landscape) and (max-height:550px){
+ .premium15 .p15result{width:min(36cqw,70cqh,320px);top:45%}
+ .premium15 .p15result .cine-card strong{font-size:clamp(12px,4.6cqh,20px)}
+ .premium15 .p15result .cine-card small{font-size:clamp(10px,3.8cqh,15px)}
+ .premium15 .p15hasreject .p15result{left:27%;top:45%;width:min(32cqw,59cqh,280px)}
+ .p15combine .p15sources .p15card{width:min(26cqw,48cqh,200px)}
+ .p15combine .p15sources .cine-card strong{font-size:clamp(10px,3.7cqh,16px)}
+ .p15combine .p15sources .cine-card small{font-size:clamp(9px,3cqh,13px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .premium15 .p15stage::before,.p15energy::before,.p15energy::after,.p15hole::before,.p15hole::after{animation:none!important}
+ .premium15 .p15reject{animation:none!important;opacity:1;transform:none!important}
+}
 </style></head><body><header><div><div class="brand">ASTRALYS</div><div class="sub">LA COURONNE BRISÉE • V11.0 RC12.4 TEST R2</div></div><nav id="nav"></nav></header><main id="app"></main><div id="overlay"></div><div id="cinema" aria-live="polite"></div><footer>Jeu original indépendant • sauvegarde locale • jouable hors connexion</footer><script src="./v13/domain/ai/mirror-profile.js"></script><script src="./v13/presentation/cinema/timing.js"></script><script src="./v13/domain/campaign/filter.js"></script><script src="./v13/domain/combat/outcome.js"></script><script src="./v13/domain/combat/rules.js"></script><script src="./v13/domain/economy/packs.js"></script><script src="./v13/domain/economy/rewards.js"></script><script src="./v13/presentation/cinema/render.js"></script><script src="./v13/domain/ai/personalities.js"></script><script src="./v13/domain/ai/deck-balance.js"></script><script src="./v13/domain/combat/fusion-lab.js"></script><script src="./v13/domain/campaign/trials.js"></script><script src="./v13/domain/campaign/trial-decks.js"></script><script src="./v13/core.js"></script><script src="./v13/infrastructure/storage/backup.js"></script><script src="./v13/infrastructure/storage/integrate.js"></script><script src="./v13/infrastructure/storage/recovery.js"></script><script src="./v13/presentation/storage/recovery-ui.js"></script><script src="./v13/domain/decks/book.js"></script><script src="./v13/domain/decks/analyzer.js"></script><script src="./v13/presentation/decks/manager.js"></script><script src="./v13/presentation/combat/preview.js"></script><script src="./v13/domain/combat/history.js"></script><script src="./v13/presentation/combat/history-ui.js"></script><script src="./v13/domain/economy/recycling.js"></script><script src="./v13/presentation/economy/recycling-ui.js"></script><script src="./v13/presentation/combat/fusion-lab-ui.js"></script><script src="./v13/domain/campaign/route.js"></script><script src="./v13/presentation/campaign/route-ui.js"></script><script src="./v13/domain/campaign/trial-runtime.js"></script><script src="./v13/presentation/campaign/trial-ui.js"></script><script>if(location.protocol!=="file:" && "serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Mode hors connexion indisponible",e));}</script><div aria-label="Version de test" style="position:fixed;top:2px;right:4px;z-index:999999;pointer-events:none;background:#573c13;color:#fff4ce;font:700 10px/1.5 system-ui;padding:1px 5px;border-radius:4px">V14.2 · TEST RENAISSANCE</div><script id="pr12-portrait-sync">
 (()=>{const mq=window.matchMedia?.('(orientation:portrait)');if(!mq)return;let expanded=false,lastKey='';
 function sync(){const app=document.getElementById('app');const stage=app?.querySelector('.stage3');const mentor=app?.querySelector('.pr12mentor');if(!stage||!mentor)return;const compact=mq.matches;
