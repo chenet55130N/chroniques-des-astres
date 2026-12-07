@@ -227,7 +227,7 @@ function nextCinema(){clearTimeout(cinemaTimer);cinemaCurrent=null;cinemaPlan133
  }else showImpact125();
 }
 function skipCinematics(){clearTimeout(cinemaTimer);clearTimeout(cinemaStartTimer);cinemaStartTimer=null;cinemaScheduled=false;cinemaQueue.length=0;cinemaRunning=false;cinemaCurrent=null;cinemaPlan133=null;$('cinema').innerHTML='';audio11FlushResult();if(screen==='duel'&&game&&!modalOpen)render();}
-function commit(zone,i,star,mode,hidden){if(!canPlay()||!selected.length)return;let p=game.p,calc=placementCalc93(p,zone,i),c=cards[calc.result.id];if(!slotKind8(zone,i))return;let good=fused8(calc);if(good){hidden=false;if(zone==='sup')mode=c.type==='trap'?'set':'cast';}if(calc.steps.length)enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps});let g=game;commitCore(zone,i,star,mode,hidden);if(g!==game||!g.played)return;if(calc.discarded?.length)enqueue({kind:'grave15',ids:calc.discarded.slice(),reason:'equipment',side:'p'});if(!calc.steps.length&&(zone==='mon'||mode==='set'))enqueue({kind:hidden?'hidden':'summon',id:!hidden?c.id:null,side:'p',zone,slot:i,mode,steps:calc.steps});}
+function commit(zone,i,star,mode,hidden){if(!canPlay()||!selected.length)return;let p=game.p,calc=placementCalc93(p,zone,i),c=cards[calc.result.id];if(!slotKind8(zone,i))return;let good=fused8(calc);if(good){hidden=false;if(zone==='sup')mode=c.type==='trap'?'set':'cast';}if(calc.steps.length)enqueue({kind:'fusion',id:c.id,side:'p',zone,slot:i,mode,steps:calc.steps});let g=game;commitCore(zone,i,star,mode,hidden);if(g!==game||!g.played)return;if(!calc.steps.length&&(zone==='mon'||mode==='set'))enqueue({kind:hidden?'hidden':'summon',id:!hidden?c.id:null,side:'p',zone,slot:i,mode,steps:calc.steps});if(calc.discarded?.length)enqueue({kind:'grave15',ids:calc.discarded.slice(),reason:'equipment',side:'p'});}
 function cast(s,id,target=null){const g=game,p=g[s],m=target===null?null:p.mon[target],equip=cards[id].effect==='equip',before=m?.equips?.length||0,grave=p.grave.length;
  castCore(s,id,target);if(g!==game)return;
  if(equip&&m&&p.mon[target]===m&&(m.equips?.length||0)>before)enqueue({kind:'equip15',id,target:m.id,atk:cards[id].a||0,def:cards[id].d||0,side:s});
@@ -949,6 +949,8 @@ function audio11Plan(e){
  case 'summon':return [[2,0,.8],[3,.12,.9]];
  case 'fusion':return [[e.steps?.some(x=>x.kind==='fusion')?9:e.steps?.some(x=>x.kind==='fail')?6:9,0,1]];
  case 'ritual':return [[10,0,1]];
+ case 'grave15':return [[6,0,.7]];
+ case 'equip15':return [[9,0,.8]];
  case 'trap26':return [[isRelic?12:8,0,1]];
  case 'terrain':case 'magic':return [[isRelic?12:card?.type==='pact'?11:audio11Element(card)||5,0,1]];
  case 'effectsB2':return [[5,0,.55]];
