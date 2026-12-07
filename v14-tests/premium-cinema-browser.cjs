@@ -24,9 +24,19 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  });
  assert.equal(pair.result,pair.out);assert.deepEqual(pair.hand,[]);assert.ok(pair.grave.includes(pair.no));
  await p.waitForSelector(".premium15 .p15fusion",{state:"attached"});
+ // Sample the actual animation timeline rather than a screenshot taken before the first frame.
+ const convergence=await p.evaluate(()=>{
+   const root=document.querySelector(".premium15");
+   for(const a of root.getAnimations({subtree:true})){a.pause();a.currentTime=Number(a.effect.getTiming().duration)*.42;}
+   const l=root.querySelector(".p15left").getBoundingClientRect(),r=root.querySelector(".p15right").getBoundingClientRect(),s=root.querySelector(".p15stage").getBoundingClientRect();
+   return {distance:Math.abs(l.x+l.width/2-r.x-r.width/2),width:s.width};
+ });
+ assert.ok(convergence.distance<convergence.width*.18,JSON.stringify(convergence));
+ await p.screenshot({path:path.join(out,name+"-fusion-convergence.png")});
+ await p.evaluate(()=>document.querySelector(".premium15").getAnimations({subtree:true}).forEach(a=>{a.currentTime=Number(a.effect.getTiming().duration)*.19;}));
  await p.screenshot({path:path.join(out,name+"-fusion-start.png")});
  // Freeze presentation only, sample the actual CSS final reveal without waiting the full queue.
- await p.evaluate(()=>document.querySelectorAll(".premium15 *").forEach(el=>{el.style.animationDelay="-2.2s";el.style.animationPlayState="paused"}));
+ await p.evaluate(()=>document.querySelector(".premium15").getAnimations({subtree:true}).forEach(a=>{a.currentTime=Number(a.effect.getTiming().duration)*.78;}));
  const result=await p.locator(".p15result").boundingBox();assert.ok(result&&result.width>=Math.min(viewport.width*.45,150));
  await p.screenshot({path:path.join(out,name+"-fusion-reveal.png")});
  // Advance to the actual discarded equipment event.
@@ -35,6 +45,17 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  assert.equal(await p.locator(".p15portal b").textContent(),"CIMETIÈRE");
  assert.ok((await p.locator(".cine-sub").textContent()).includes(await p.evaluate(()=>cards[p15pair.no].name)));
  await p.evaluate(()=>document.querySelectorAll(".premium15 *").forEach(el=>{el.style.animationDelay="-.3s";el.style.animationPlayState="paused"}));
+ // Verify that the rejected card approaches the actual vortex center, not empty space.
+ const arrival=await p.evaluate(()=>{
+   const root=document.querySelector(".premium15");
+   root.querySelectorAll("*").forEach(el=>{el.style.animationDelay="0s";el.style.animationPlayState="paused"});
+   for(const a of root.getAnimations({subtree:true})){a.pause();a.currentTime=Number(a.effect.getTiming().duration)*.87;}
+   const c=root.querySelector(".p15reject").getBoundingClientRect(),v=root.querySelector(".p15hole").getBoundingClientRect();
+   return {distance:Math.hypot(c.x+c.width/2-v.x-v.width/2,c.y+c.height/2-v.y-v.height/2),diameter:v.width};
+ });
+ assert.ok(arrival.distance<=Math.max(14,arrival.diameter*.55),JSON.stringify(arrival));
+ await p.screenshot({path:path.join(out,name+"-vortex-arrival.png")});
+ await p.evaluate(()=>document.querySelector(".premium15").getAnimations({subtree:true}).forEach(a=>{a.currentTime=Number(a.effect.getTiming().duration)*.35;}));
  await p.screenshot({path:path.join(out,name+"-equipment-reject.png")});
  await p.evaluate(()=>skipCinematics());
  assert.equal(await p.locator("#cinema .cine-screen").count(),0);
