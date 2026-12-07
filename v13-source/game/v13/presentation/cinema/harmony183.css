@@ -53,3 +53,8 @@
 @keyframes h18stanceAttack{0%,25%{transform:rotate(90deg) scale(.8)}65%,100%{transform:rotate(0) scale(1)}}
 .h18 .dueling-art{position:relative;z-index:3}
 @media(prefers-reduced-motion:reduce){.h18backdrop .c18portrait,.h18pregrid,.h18object,.h18sig span,.h18aura,.h18ray,.h18ring,.h18offerings,.h18 .h18object>.cine-card{animation:none!important}.h18ring{opacity:.3}.h18aura{opacity:.4}.h18ray{opacity:.2}.h18object,.h18pregrid{opacity:1}.h18backdrop .c18back,.h18backdrop .c18front{display:none}}
+
+/* The studio used an absolute player; the installed game must cover the viewport. */
+#cinema .cine-screen.h18{position:fixed;inset:0}
+#cinema .h18fallback .p15stage{grid-row:3;position:relative;z-index:3;min-height:0}
+#cinema .h18fallback .p15stage::before{opacity:.35}
