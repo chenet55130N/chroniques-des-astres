@@ -86,6 +86,10 @@ const AstralysCelestial18=(()=>{
  const impact='<div class="f18impact" aria-hidden="true"><svg viewBox="0 0 200 200"><path d="M94 3 L109 64 87 88 122 109 96 138 107 197 M109 64 L165 42 M87 88 L34 58 M122 109 L178 132 M96 138 L48 173" fill="none" stroke="#ffbcc9" stroke-width="2.5" stroke-linecap="round"/></svg></div>';
  const portal=(id,failed)=>'<div class="v18portal" aria-hidden="true"><div class="v18halo"></div><div class="v18void"></div><img class="v18spiral" alt="" src="'+spiral+'"><div class="v18photon"></div></div><canvas class="v18gravity" aria-hidden="true"></canvas>'+frame(id,'v18reject',failed?'CARTE 1':'')+'<div class="v18graveLabel">CIMETIÈRE ASTRAL</div><div class="v18status"></div>';
  function scene(e){
+  if(e.kind==='grave15'&&e.ids?.length&&cards[e.ids[0]]){
+   const rejected=e.ids.filter(id=>cards[id]),baseDur=300,dur=baseDur+rejected.length*3000+350;
+   return {title:'CIMETIÈRE ASTRAL',sub:names(rejected)+' → cimetière',body:'<section class="c18stage attack isolated18" aria-label="Cimetière astral animé">'+base+'<div class="c18hero" style="visibility:hidden" aria-hidden="true"></div>'+front+portal(rejected[0],false)+'<div class="c18phase"></div></section>',dur,baseDur,rejectCount:rejected.length,rejected,isolated:true,cl:'celestial18 vortex18 isolated18'};
+  }
   const step=e.kind==='fusion'?e.steps?.[0]:null;
   const failed=step?.kind==='fail',fused=step?.kind==='fusion',summon=e.kind==='summon'&&cards[e.id]?.type==='monster';
   if(!failed&&!fused&&!summon)return null;
@@ -116,6 +120,7 @@ const AstralysCelestial18=(()=>{
     const i=Math.min(scene.rejectCount-1,Math.max(0,Math.floor((t-scene.baseDur)/3000)));
     if(i!==shown){shown=i;const card=root.querySelector('.v18reject');const old=card.querySelector('.cine-card');if(old)old.outerHTML=fxCard(scene.rejected[i]);}
     Vortex18.paint(root,t,scene);
+    if(scene.isolated)root.querySelector('.c18phase').textContent=t<300?'Ouverture du cimetière':t<scene.baseDur+scene.rejectCount*3000?'Aspiration de la carte rejetée':'Carte envoyée au cimetière';
     if(scene.failed){
      // The first rejection uses the exact approved choreography. Additional accessories use the same portal.
      FailedFusion18.paint(root,t,scene);
