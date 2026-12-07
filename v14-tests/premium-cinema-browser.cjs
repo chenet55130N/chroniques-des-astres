@@ -1,0 +1,72 @@
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+(async()=>{
+ const browser=await chromium.launch({headless:true});const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
+ try {
+ for(const [name,viewport,mobile] of [["desktop",{width:1440,height:900},false],["mobile",{width:390,height:844},true],["landscape",{width:844,height:390},true]]){
+ const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:"block"}),p=await ctx.newPage(),errors=[];
+ p.on("pageerror",e=>errors.push(String(e)));
+ await p.goto("http://127.0.0.1:8765/",{waitUntil:"domcontentloaded"});
+ await p.waitForFunction(()=>typeof premiumCinema15==="function");
+ const pair=await p.evaluate(()=>{
+  closeModal();game=null;save=fresh();sync11();save.sound=false;fxSpeed=0;
+  let pair;
+  const mons=C11.cards.filter(c=>c.type==="monster"),gear=C11.cards.filter(c=>c.effect==="equip");
+  for(const a of mons){for(const b of mons){let r=fusePair(a.id,b.id);if(r.kind!=="fusion"||cards[r.id].type!=="monster")continue;
+   const yes=gear.find(e=>e.f.includes(cards[r.id].f)),no=gear.find(e=>!e.f.includes(cards[r.id].f));if(yes&&no){pair={a:a.id,b:b.id,out:r.id,yes:yes.id,no:no.id};break;}}if(pair)break;}
+  if(!pair)throw Error("No suitable pair");
+  globalThis.p15pair=pair;
+  globalThis.p15prepare=(ids)=>{
+   skipCinematics();fxSpeed=0;closeModal();begin11(A11.duels[0],starter(),starter(),true);game.turn=3;game.side="p";game.played=false;busy=false;
+   game.p.mon.fill(null);game.e.mon.fill(null);game.p.sup.fill(null);game.e.sup.fill(null);game.p.grave=[];game.p.hand=ids.slice();selected=[];fieldTarget=null;attackFrom=null;render();
+  };
+  p15prepare([pair.a,pair.b,pair.no]);[0,1,2].forEach(selectHand);fxSpeed=1;commit("mon",0,cards[pair.out].stars[0],"atk",false);
+  return {...pair,grave:game.p.grave.slice(),hand:game.p.hand.slice(),result:game.p.mon[0].id};
+ });
+ assert.equal(pair.result,pair.out);assert.deepEqual(pair.hand,[]);assert.ok(pair.grave.includes(pair.no));
+ await p.waitForSelector(".premium15 .p15fusion",{state:"attached"});
+ await p.screenshot({path:path.join(out,name+"-fusion-start.png")});
+ // Freeze presentation only, sample the actual CSS final reveal without waiting the full queue.
+ await p.evaluate(()=>document.querySelectorAll(".premium15 *").forEach(el=>{el.style.animationDelay="-2.2s";el.style.animationPlayState="paused"}));
+ const result=await p.locator(".p15result").boundingBox();assert.ok(result&&result.width>=Math.min(viewport.width*.45,150));
+ await p.screenshot({path:path.join(out,name+"-fusion-reveal.png")});
+ // Advance to the actual discarded equipment event.
+ await p.evaluate(()=>nextCinema());
+ await p.waitForSelector(".premium15 .p15grave");
+ assert.equal(await p.locator(".p15portal b").textContent(),"CIMETIÈRE");
+ assert.ok((await p.locator(".cine-sub").textContent()).includes(await p.evaluate(()=>cards[p15pair.no].name)));
+ await p.evaluate(()=>document.querySelectorAll(".premium15 *").forEach(el=>{el.style.animationDelay="-.3s";el.style.animationPlayState="paused"}));
+ await p.screenshot({path:path.join(out,name+"-equipment-reject.png")});
+ await p.evaluate(()=>skipCinematics());
+ assert.equal(await p.locator("#cinema .cine-screen").count(),0);
+ await p.evaluate(()=>{
+   const x=p15pair;p15prepare([]);game.p.mon[0]=unit10(x.out,undefined,"atk");fxSpeed=1;cast("p",x.yes,0);
+ });
+ await p.waitForSelector(".premium15 .p15equip");
+ assert.equal(await p.locator(".p15portal").count(),0);
+ assert.ok(await p.locator(".p15bonus").textContent());
+ assert.equal(await p.evaluate(()=>game.p.mon[0].equips.includes(p15pair.yes)),true);
+ await p.evaluate(()=>skipCinematics());
+ // Incompatible monster fusion: rejected first card actually goes to the grave.
+ const fail=await p.evaluate(()=>{
+  const m=C11.cards.filter(c=>c.type==="monster");let pair;
+  for(const a of m){for(const b of m)if(fusePair(a.id,b.id).kind==="fail"){pair=[a.id,b.id];break;}if(pair)break;}
+  p15prepare(pair);[0,1].forEach(selectHand);fxSpeed=1;commit("mon",0,cards[pair[1]].stars[0],"atk",false);
+  return {grave:game.p.grave.slice(),expected:pair[0],result:game.p.mon[0].id,survivor:pair[1]};
+ });
+ assert.ok(fail.grave.includes(fail.expected));assert.equal(fail.result,fail.survivor);
+ await p.waitForSelector(".premium15 .p15fail");
+ assert.equal(await p.locator(".p15portal").count(),1);
+ await p.evaluate(()=>skipCinematics());
+ // Face-down summon never exposes the card name or art.
+ await p.evaluate(()=>{p15prepare([]);fxSpeed=1;enqueue({kind:"hidden",id:p15pair.out,side:"e",mode:"def"});});
+ await p.waitForSelector(".premium15 .p15summon");
+ assert.ok(!(await p.locator("#cinema").innerHTML()).includes(await p.evaluate(()=>cards[p15pair.out].name)));
+ await p.evaluate(()=>skipCinematics());
+ await p.evaluate(()=>{fxSpeed=0;enqueue({kind:"grave15",ids:[p15pair.no],reason:"equipment",side:"p"});});
+ assert.equal(await p.locator("#cinema .cine-screen").count(),0);
+ assert.deepEqual(errors,[]);
+ console.log("PASS premium cinema "+name+": real fusion, discard destination, compatible equip, failed fusion, hidden summon, skip and disabled mode.");
+ await ctx.close();
+ }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
