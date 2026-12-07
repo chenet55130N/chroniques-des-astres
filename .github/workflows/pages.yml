@@ -108,9 +108,11 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           for i in $(seq 1 12); do
-            if curl -fsSL --retry 2 "$url?release=v152" | grep -q 'V15.2 · OFFICIELLE'; then
-              echo "PASS live V14 official at $url"
-              exit 0
+            if curl -fsSL --retry 2 "$url?release=v152" -o "$RUNNER_TEMP/live-index.html" && grep -q 'V15.2 · OFFICIELLE' "$RUNNER_TEMP/live-index.html"; then
+              if cmp -s "$RUNNER_TEMP/live-index.html" site/astralys-beta/index.html && curl -fsSL --retry 2 "${url}v13/presentation/cinema/render.js?release=v152" -o "$RUNNER_TEMP/live-render.js" && cmp -s "$RUNNER_TEMP/live-render.js" site/astralys-beta/v13/presentation/cinema/render.js && curl -fsSL --retry 2 "${url}v13/core.js?release=v152" -o "$RUNNER_TEMP/live-core.js" && cmp -s "$RUNNER_TEMP/live-core.js" site/astralys-beta/v13/core.js && curl -fsSL --retry 2 "${url}sw.js?release=v152" -o "$RUNNER_TEMP/live-sw.js" && cmp -s "$RUNNER_TEMP/live-sw.js" site/astralys-beta/sw.js; then
+                echo "PASS live V15.2 official: exact HTML, render module, core and service worker served at $url"
+                exit 0
+              fi
             fi
             sleep 5
           done
