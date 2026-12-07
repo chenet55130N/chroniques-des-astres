@@ -48,7 +48,9 @@
        const count=Array.isArray(e.steps)?e.steps.filter(x=>x.kind==="fusion").length:0;
        if(count)safe(g,"fusion",s,actor(s)+" réalise une fusion"+(count>1?" en chaîne ("+count+" étapes)":"")+".");
        else safe(g,"effect",s,actor(s)+" réalise une combinaison de cartes.");
-     }else if(e.kind==="trap26")safe(g,"effect",s,actor(s)+" déclenche un piège ou une protection.");
+     }else if(e.kind==="equip15")safe(g,"effect",s,actor(s)+" équipe "+cardName(e.target)+" avec "+cardName(e.id)+".");
+     else if(e.kind==="grave15")safe(g,"effect",s,actor(s)+" envoie "+(Array.isArray(e.ids)?e.ids.length:0)+" carte(s) au cimetière.");
+     else if(e.kind==="trap26")safe(g,"effect",s,actor(s)+" déclenche un piège ou une protection.");
      else if(e.kind==="magic"||e.kind==="terrain")safe(g,"effect",s,actor(s)+" active "+cardName(e.id)+".");
      else if(e.kind==="ritual")safe(g,"effect",s,actor(s)+" effectue un sacrifice.");
      else if(e.kind==="effectsB2")safe(g,"effect",s,"Effets actifs pendant le combat.");
