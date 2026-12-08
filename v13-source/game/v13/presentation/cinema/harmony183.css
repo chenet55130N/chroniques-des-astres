@@ -58,3 +58,15 @@
 #cinema .cine-screen.h18{position:fixed;inset:0}
 #cinema .h18fallback .p15stage{grid-row:3;position:relative;z-index:3;min-height:0}
 #cinema .h18fallback .p15stage::before{opacity:.35}
+
+/* V18.3 corrective: the pre-combat scene uses the full V18 sanctuary light.
+   Keep the shared subdued backdrop for every other scene. */
+#cinema .h18pre .h18backdrop .c18portrait{filter:brightness(.92) saturate(1.13);animation:h18preCelestialCamera var(--duration) ease-in-out both}
+#cinema .h18pre .h18backdrop .c18background{filter:brightness(.78) saturate(1.12) blur(2px)}
+#cinema .h18pre .h18backdrop .c18shade{background:linear-gradient(180deg,#04051970,transparent 25%,transparent 75%,#06081480),radial-gradient(ellipse at center,transparent 48%,#03041444)}
+#cinema .h18pre .h18backdrop .c18front,#cinema .h18pre .h18backdrop .c18back{opacity:1}
+#cinema .h18pre .h18pregrid{position:relative}
+#cinema .h18pre .h18preunit .cine-card,#cinema .h18pre .h18pv{box-shadow:0 0 7px #fff0bc,0 0 24px #c296ffb0,0 8px 26px #000b}
+#cinema .h18pre .h18vs{text-shadow:0 0 8px #fff4d8,0 0 24px #ffbd71,0 0 38px #ad78ff}
+@keyframes h18preCelestialCamera{0%{filter:brightness(.83) saturate(1.08);transform:scale(1.015)}48%{filter:brightness(1.06) saturate(1.16);transform:scale(1.045)}100%{filter:brightness(.94) saturate(1.12);transform:scale(1.025)}}
+@media(prefers-reduced-motion:reduce){#cinema .h18pre .h18backdrop .c18portrait{animation:none!important}}
