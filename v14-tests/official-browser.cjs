@@ -66,7 +66,26 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  assert.ok(names.includes("astralys-beta-local-v18-official-3"));
+  assert.ok(names.includes("astralys-beta-local-v18-official-3-preparation-1"));
+  // Regression: verify the actual official prelude renderer, in all orientations.
+  for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:844,height:390}]){
+   await p.setViewportSize(viewport);
+   const report=await p.evaluate(()=>{
+    const root=document.getElementById('cinema'),id=Object.keys(cards).find(k=>cards[k]?.name);
+    const cases=[{a:id,b:id,side:'p',ap:1800,dp:1500,stance:'ATK'},{a:id,b:id,side:'e',ap:1800,dp:1500,stance:'DEF'},{a:id,b:null,side:'p',ap:1800,dp:0,stance:'ATK'}];
+    return cases.map(e=>{
+     root.innerHTML=AstralysHarmony183.preview(e,2000);
+     const stage=root.querySelector('.h18backdrop'),portrait=stage.querySelector('.c18portrait'),front=stage.querySelector('.c18front'),back=stage.querySelector('.c18back');
+     Celestial18.draw(stage,.49);
+     const cs=getComputedStyle(portrait),canvas=front.getContext('2d'),pixels=canvas.getImageData(0,0,front.width,front.height).data;
+     let lit=false;for(let i=3;i<pixels.length;i+=4){if(pixels[i]>80){lit=true;break;}}
+     const out={animation:cs.animationName,hd:cs.backgroundImage.startsWith('url("data:image/'),front:getComputedStyle(front).opacity,back:getComputedStyle(back).opacity,lit,full:stage.clientWidth>0&&stage.clientHeight>0};
+     root.innerHTML='';return out;
+    });
+   });
+   for(const scene of report){assert.equal(scene.animation,'h18preCelestialCamera');assert.ok(scene.hd&&scene.lit&&scene.full);assert.equal(scene.front,'1');assert.equal(scene.back,'1');}
+  }
+  console.log("PASS pre-combat celestial HD: attack, defence and direct, desktop/portrait/landscape, full light and canvas output.");
   await offline.setOffline(true);
   await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof v14StartTrial==="function");
   assert.equal(await p.locator('[aria-label="Version officielle"]').textContent(),"V18.3 · OFFICIELLE");
