@@ -57,7 +57,7 @@ def official(dest):
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-preparation-1")
     sw.write_text(s,encoding="utf-8")
     for p in dest.glob("*.webmanifest"):
         data=json.loads(p.read_text(encoding="utf-8"))
