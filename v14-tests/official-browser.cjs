@@ -66,7 +66,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  assert.ok(names.includes("astralys-beta-local-v18-official-3-preparation-1"));
+  assert.ok(names.includes("astralys-beta-local-v18-official-3-recyclage-1"));
   // Regression: verify the actual official prelude renderer, in all orientations.
   for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:844,height:390}]){
    await p.setViewportSize(viewport);
@@ -87,6 +87,20 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
    for(const scene of report){assert.equal(scene.animation,'h18preCelestialCamera');assert.ok(scene.hd&&scene.lit&&scene.full);assert.equal(scene.front,'1');assert.equal(scene.back,'1');}
   }
   console.log("PASS pre-combat celestial HD: attack, defence and direct, desktop/portrait/landscape, full light and canvas output.");
+  // Regression: recycling uses the same modal card markup as the market.
+  for(const viewport of [{width:320,height:640},{width:360,height:800},{width:390,height:844},{width:480,height:800},{width:844,height:390},{width:1440,height:900}]){
+   await p.setViewportSize(viewport);
+   const report=await p.evaluate(()=>{
+    const id=Object.keys(cards).find(k=>cards[k]?.type==='monster');
+    showModal('<section class="v134-recycle"><h2>Recyclage des doublons</h2><div class="v134-recycle-list"><article class="v134-recycle-row">'+cardHTML(cards[id])+'<div><strong>Chimère draconique &amp; des racines</strong><small>Possédées : 2 · À conserver : 1</small><small>1 recyclable(s) · 4 étoile(s) par carte</small><button>Verrouiller</button><label>Quantité <input type="number" min="0" max="1" value="0"></label></div></article></div></section>');
+    const row=document.querySelector('.v134-recycle-row'),card=row.querySelector('.card'),info=row.lastElementChild,list=row.parentElement;
+    const a=card.getBoundingClientRect(),b=info.getBoundingClientRect(),r=row.getBoundingClientRect();
+    const result={cardVisible:a.width>0&&a.height>0,separated:a.right<=b.left+1,inside:a.left>=r.left-1&&b.right<=r.right+1,overflow:list.scrollWidth<=list.clientWidth+1&&row.scrollWidth<=row.clientWidth+1};
+    closeModal();return result;
+   });
+   assert.ok(report.cardVisible&&report.separated&&report.inside&&report.overflow,JSON.stringify({viewport,report}));
+  }
+  console.log("PASS recycling modal: card and controls separated at six viewport sizes.");
   await offline.setOffline(true);
   await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof v14StartTrial==="function");
   assert.equal(await p.locator('[aria-label="Version officielle"]').textContent(),"V18.3 · OFFICIELLE");
