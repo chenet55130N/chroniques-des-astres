@@ -32,6 +32,26 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   await p.evaluate(()=>{const x=c18pair;c18prepare([x.a,x.b,x.no,x.no2]);});
   await choose();await scene().waitFor();
   assert.ok(await scene().evaluate(e=>e.classList.contains("vortex18")));
+  // Observe natural playback in the browser, independently of screenshot/driver latency.
+  await p.evaluate(expected=>{
+   const screen=document.querySelector('#cinema .celestial18'),stage=screen.querySelector('.c18stage');
+   const result={firstCentered:false,secondShown:false,secondName:null,maxTime:0};
+   window.vortexProbe=result;
+   const sample=()=>{
+    const t=Number(screen.dataset.c18Time)||0,c=stage.querySelector('.v18reject'),v=stage.querySelector('.v18portal');
+    result.maxTime=Math.max(result.maxTime,t);
+    if(!c||!v)return;
+    const index=Number(stage.dataset.rejectIndex),a=c.getBoundingClientRect(),b=v.getBoundingClientRect(),opacity=Number(getComputedStyle(c).opacity);
+    if(index===0&&t>=4300&&a.width>2&&a.width<b.width*.35&&Math.hypot(a.x+a.width/2-b.x-b.width/2,a.y+a.height/2-b.y-b.height/2)<b.width*.15)result.firstCentered=true;
+    if(index===1&&t>=7300&&opacity>.5&&a.width>2){
+     result.secondName=c.querySelector('strong')?.textContent||null;
+     if(result.secondName===expected)result.secondShown=true;
+    }
+   };
+   const observer=new MutationObserver(sample);observer.observe(screen,{attributes:true,attributeFilter:['data-c18-time']});
+   window.vortexProbeStop=()=>observer.disconnect();sample();
+  },pair.names[pair.no2]);
+
   assert.deepEqual(await p.evaluate(()=>({id:game.p.mon[0].id,hand:game.p.hand,grave:game.p.grave.filter(x=>[c18pair.no,c18pair.no2].includes(x))})),{id:pair.out,hand:[],grave:[pair.no,pair.no2]});
   await time(2900);await p.waitForFunction(()=>{const x=document.querySelector(".c18hero img");return x?.complete&&x.naturalWidth>0;});
   assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.out]);
@@ -40,10 +60,15 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   await time(4950);assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no]);await p.waitForFunction(()=>{const x=document.querySelector(".v18spiral");return x?.complete&&x.naturalWidth>0;});
   const visible=await scene().locator(".v18portal").evaluate(e=>({w:e.getBoundingClientRect().width,opacity:+getComputedStyle(e).opacity}));assert.ok(visible.w>=90&&visible.opacity>.8,JSON.stringify(visible));
   await capture("vortex-premiere-carte");
-  // Actual arrival at the portal center while the card is still visibly shrinking.
-  await p.waitForFunction(()=>{const c=document.querySelector(".v18reject"),v=document.querySelector(".v18portal");if(!c||!v)return false;const a=c.getBoundingClientRect(),b=v.getBoundingClientRect();return a.width>2&&a.width<b.width*.35&&Math.hypot(a.x+a.width/2-b.x-b.width/2,a.y+a.height/2-b.y-b.height/2)<b.width*.15;},null,{timeout:10000});
-  await time(7900);assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no2]);await capture("vortex-seconde-carte");
+  // The frame observer preserves proof even if the driver returns after the animation.
+  await p.waitForFunction(()=>window.vortexProbe.secondShown||!cinemaRunning,null,{timeout:15000});
+  const visibleSecond=await p.evaluate(expected=>{const s=document.querySelector('#cinema .celestial18'),c=s?.querySelector('.v18reject');return !!c&&c.querySelector('strong')?.textContent===expected&&Number(getComputedStyle(c).opacity)>.5;},pair.names[pair.no2]);
+  if(visibleSecond)await capture("vortex-seconde-carte");
+  else console.log("Second reject screenshot window elapsed; validating recorded natural frames instead.");
   await p.waitForFunction(()=>!cinemaRunning,null,{timeout:15000});
+  const proof=await p.evaluate(()=>{window.vortexProbeStop();return window.vortexProbe;});
+  assert.ok(proof.firstCentered&&proof.secondShown,JSON.stringify(proof));
+  assert.equal(proof.secondName,pair.names[pair.no2]);
   assert.equal(await p.evaluate(()=>game.p.grave.filter(id=>[c18pair.no,c18pair.no2].includes(id)).length),2);
   // Failure: real rules resolve first card to grave, last card stays; no invented monster.
   await p.evaluate(()=>{c18prepare(c18pair.failed);});
