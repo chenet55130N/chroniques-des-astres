@@ -66,7 +66,15 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  assert.ok(names.includes("astralys-beta-local-v18-official-3-recyclage-1"));
+  const releaseCache="astralys-beta-local-v18-official-3-duel-online-1";
+  assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-recyclage-1"), "Clean up the superseded release cache");
+  const duelAssets=await p.evaluate(async(name)=>{
+   const cache=await caches.open(name),base=new URL("./duel/",location.href);
+   return Promise.all(["index.html","client.js?v=online1","deck-source.js?v=online1","touch.js?v=online1"]
+    .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
+  },releaseCache);
+  for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);
   // Regression: verify the actual official prelude renderer, in all orientations.
   for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:844,height:390}]){
    await p.setViewportSize(viewport);
