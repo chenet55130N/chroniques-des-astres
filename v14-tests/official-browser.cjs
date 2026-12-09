@@ -1,5 +1,6 @@
 /* Production conversion: real R4 official storage -> V14 on its habitual path. */
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
+const http=require("node:http");
 const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_astralys_alpha5_v1";
 (async()=>{
  const browser=await chromium.launch({headless:true});
@@ -66,9 +67,9 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-duel-online-2";
+  const releaseCache="astralys-beta-local-v18-official-3-duel-online-3";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
-  assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-1"), "Clean up the superseded release cache");
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-2"), "Clean up the superseded release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
    return Promise.all(["index.html","client.js?v=online2","deck-source.js?v=online1","touch.js?v=online1"]
@@ -121,5 +122,31 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   assert.deepEqual(errors,[]);
   console.log("PASS official PWA: correct cache, full offline shell with all modules.");
   await offline.close();
+  // The Android home screen may reopen before the previous worker finishes updating.
+  // Keep an old worker controlling the page to prove it cannot serve its stale core.
+  const worker='self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(u.pathname.endsWith("/v13/core.js")&&!u.search)e.respondWith(new Response("stale-core",{headers:{"X-Old-Cache":"1"}}));});';
+  const proxy=http.createServer((req,res)=>{
+   if(req.url==='/astralys-beta/seed-old'){res.setHeader("Content-Type","text/html");return res.end("<!doctype html><title>Seed state</title>");}
+   if(req.url==='/astralys-beta/sw.js'){res.setHeader("Content-Type","application/javascript");return res.end(worker);}
+   http.get(origin+req.url,up=>{res.writeHead(up.statusCode,up.headers);up.pipe(res);}).on("error",()=>{res.writeHead(502);res.end();});
+  });
+  await new Promise(resolve=>proxy.listen(0,"127.0.0.1",resolve));
+  const upgrade=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true}),freshPage=await upgrade.newPage();
+  const upgradeBase="http://127.0.0.1:"+proxy.address().port+"/astralys-beta/";
+  try {
+   await freshPage.goto(upgradeBase+"seed-old");
+   await freshPage.evaluate(async()=>{localStorage.setItem("upgrade-regression","preserve");await navigator.serviceWorker.register("./sw.js");});
+   await freshPage.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   const stale=()=>freshPage.evaluate(async()=>(await fetch("./v13/core.js")).headers.get("X-Old-Cache"));
+   assert.equal(await stale(),"1");
+   await freshPage.goto(upgradeBase,{waitUntil:"domcontentloaded"});
+   await freshPage.getByRole("button",{name:"Duel libre",exact:true}).first().click();
+   await freshPage.getByRole("button",{name:"Multijoueur en ligne",exact:true}).locator("img").waitFor();
+   await freshPage.waitForFunction(()=>document.querySelector(".duel-online-tile img")?.naturalWidth===1000);
+   assert.equal(await stale(),"1","Old worker remains active while the new UI boots");
+   assert.equal(await freshPage.evaluate(()=>localStorage.getItem("upgrade-regression")),"preserve");
+   console.log("PASS installed-app update: current vignette and unchanged storage despite stale active worker.");
+  } finally {await upgrade.close();proxy.close();}
+
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

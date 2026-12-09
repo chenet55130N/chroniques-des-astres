@@ -6,7 +6,7 @@ official save (never from the preview). Legacy save and settings are never overw
 """
 import json,re,shutil,subprocess,sys
 from pathlib import Path
-from build import build,check_reference,inventory,require
+from build import build,check_reference,inventory,require,sha256
 ROOT=Path(__file__).resolve().parent
 OLD="astralys_alpha5_v1"
 NEW="v14official_astralys_alpha5_v1"
@@ -75,16 +75,31 @@ def official(dest):
             s=s.replace(handoff,"",1)
 
         p.write_text(s,encoding="utf-8")
+    # Older installed apps may still answer unversioned script requests from their
+    # old cache while the new worker downloads. Use content-specific URLs so the
+    # current HTML boots correctly on the first online navigation.
+    versioned=[]
+    index=dest/"index.html"
+    html=index.read_text(encoding="utf-8")
+    for path in ("v13/core.js","v13/presentation/cinema/render.js","v13/presentation/cinema/harmony183.js"):
+        url="./"+path
+        tag='src="'+url+'"'
+        require(html.count(tag)==1,"Missing official script "+url)
+        fresh=url+"?v="+sha256(dest/path)[:12]
+        html=html.replace(tag,'src="'+fresh+'"',1)
+        versioned.append(fresh)
+    index.write_text(html,encoding="utf-8")
+
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-duel-online-2")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-duel-online-3")
     files=["./assets/duel-jcj.svg","./duel/arena.css?v=2","./duel/arena-view.js?v=2","./duel/solo-cine.css?v=1",
         "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=2","./duel/touch.css?v=online1",
         "./duel/deck-source.js?v=online1","./duel/touch.js?v=online1","./duel/client.js?v=online2"]
     anchor="const known=new Set"
     require(s.count(anchor)==1,"PWA cache anchor missing")
-    s=s.replace(anchor,"FILES.push(..."+json.dumps(files)+");\n"+anchor,1)
+    s=s.replace(anchor,"FILES.push(..."+json.dumps(files+versioned)+");\n"+anchor,1)
     sw.write_text(s,encoding="utf-8")
     for p in dest.glob("*.webmanifest"):
         data=json.loads(p.read_text(encoding="utf-8"))
