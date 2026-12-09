@@ -47,11 +47,24 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    }
    assert.ok(Number.isFinite(state.time)&&state.time>=ms,JSON.stringify({target:ms,state}));
   };
-  const capture=async(tag)=>p.screenshot({path:path.join(out,name+"-"+tag+".png")});
+  // Screenshots are diagnostic artifacts, not proof of game correctness.
+  // CDP captures the actual compositor frame without Playwright waiting for a future animation frame.
+  const capture=async(tag)=>{
+   let session,timer;
+   try{
+    session=await ctx.newCDPSession(p);
+    const shot=await Promise.race([
+     session.send("Page.captureScreenshot",{format:"png",fromSurface:true,captureBeyondViewport:false}),
+     new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("CDP screenshot timed out")),5000);})
+    ]);
+    fs.writeFileSync(path.join(out,name+"-"+tag+".png"),Buffer.from(shot.data,"base64"));
+   }catch(error){console.warn("Diagnostic screenshot unavailable: "+name+"-"+tag+": "+error.message);}
+   finally{clearTimeout(timer);if(session)await session.detach().catch(()=>{});}
+  };
   const choose=async()=>{await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();await p.getByRole("button",{name:/^Valider (la fusion|l.invocation)$/}).click();};
   // Two real, distinct rejected accessories. They must be absorbed by the same scene, not repeated in a second animation.
   await p.evaluate(()=>{const x=c18pair;c18prepare([x.a,x.b,x.no,x.no2]);});
-  await choose();await scene().waitFor();
+  await choose();await scene().waitFor();await freeze();
   assert.ok(await scene().evaluate(e=>e.classList.contains("vortex18")));
   // Observe natural playback in the browser, independently of screenshot/driver latency.
   await p.evaluate(expected=>{
@@ -74,22 +87,24 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   },pair.names[pair.no2]);
 
   assert.deepEqual(await p.evaluate(()=>({id:game.p.mon[0].id,hand:game.p.hand,grave:game.p.grave.filter(x=>[c18pair.no,c18pair.no2].includes(x))})),{id:pair.out,hand:[],grave:[pair.no,pair.no2]});
-  await time(2900);await p.waitForFunction(()=>{const x=document.querySelector(".c18hero img");return x?.complete&&x.naturalWidth>0;});
+  await time(2900);assert.ok(await p.evaluate(async()=>{const x=document.querySelector(".c18hero img");if(!x)return false;await x.decode();return x.complete&&x.naturalWidth>0;}));
   assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.out]);
   const pixels=await p.evaluate(()=>{const root=document.querySelector(".c18stage"),c=root.querySelector(".c18front"),r=root.getBoundingClientRect(),ctx=c.getContext("2d");return {w:r.width,h:r.height,painted:ctx.getImageData(0,0,c.width,c.height).data.some((n,i)=>i%4===3&&n>0),bg:getComputedStyle(root.querySelector(".c18portrait")).backgroundImage.startsWith('url("data:image/webp')};});
   assert.ok(pixels.w>200&&pixels.h>150&&pixels.painted&&pixels.bg,JSON.stringify(pixels));await capture("fusion-celeste");
-  await time(4950);assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no]);await p.waitForFunction(()=>{const x=document.querySelector(".v18spiral");return x?.complete&&x.naturalWidth>0;});
+  await time(4950);assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no]);assert.ok(await p.evaluate(async()=>{const x=document.querySelector(".v18spiral");if(!x)return false;await x.decode();return x.complete&&x.naturalWidth>0;}));
   const visible=await scene().locator(".v18portal").evaluate(e=>({w:e.getBoundingClientRect().width,opacity:+getComputedStyle(e).opacity}));assert.ok(visible.w>=90&&visible.opacity>.8,JSON.stringify(visible));
   await capture("vortex-premiere-carte");
-  // The frame observer preserves proof even if the driver returns after the animation.
-  await p.waitForFunction(()=>window.vortexProbe.secondShown||!cinemaRunning,null,{timeout:15000});
-  const visibleSecond=await p.evaluate(expected=>{const s=document.querySelector('#cinema .celestial18'),c=s?.querySelector('.v18reject');return !!c&&c.querySelector('strong')?.textContent===expected&&Number(getComputedStyle(c).opacity)>.5;},pair.names[pair.no2]);
-  if(visibleSecond)await capture("vortex-seconde-carte");
-  else console.log("Second reject screenshot window elapsed; validating recorded natural frames instead.");
-  await p.waitForFunction(()=>!cinemaRunning,null,{timeout:15000});
+  // Advance the actual renderer through the first arrival in frame-sized steps.
+  await time(6250);await p.clock.runFor(750);
+  await time(7900);
+  assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no2]);
+  assert.ok(await scene().locator(".v18reject").evaluate(c=>Number(getComputedStyle(c).opacity)>.5));
+  await capture("vortex-seconde-carte");
+  await resume();await p.waitForFunction(()=>!cinemaRunning,null,{timeout:15000});
   const proof=await p.evaluate(()=>{window.vortexProbeStop();return window.vortexProbe;});
   assert.ok(proof.firstCentered&&proof.secondShown,JSON.stringify(proof));
   assert.equal(proof.secondName,pair.names[pair.no2]);
+  console.log("PASS controlled double vortex "+name+": actual centered absorption, second card identity and visibility, natural completion.");
   assert.equal(await p.evaluate(()=>game.p.grave.filter(id=>[c18pair.no,c18pair.no2].includes(id)).length),2);
   // Failure: real rules resolve first card to grave, last card stays; no invented monster.
   await p.evaluate(()=>{c18prepare(c18pair.failed);});
@@ -149,7 +164,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   for(const item of cases){
    await p.evaluate(({e,pre})=>{c18prepare([],pre?1:3);window.h18Before=JSON.stringify(game);enqueue(e);},item);
    const selector=item.pre?".h18pre":item.selector||".h18combat";
-   await p.waitForSelector(selector,{state:"visible"});
+   await p.waitForSelector(selector,{state:"visible"});await freeze();await p.clock.runFor(96);
    const backdrop=p.locator("#cinema .h18backdrop");
    assert.equal(await backdrop.count(),1,item.label);
    const layout=await backdrop.evaluate(root=>{const r=root.getBoundingClientRect();return {w:r.width,h:r.height,hd:getComputedStyle(root.querySelector(".c18portrait")).backgroundImage.startsWith('url("data:image/webp')};});
@@ -157,10 +172,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    if(item.marks!==undefined)assert.equal(await p.locator("#cinema .scratch-mark").count(),item.marks);
    if(item.label==="cachee")assert.ok(!(await p.locator("#cinema").innerHTML()).includes(pair.names[pair.out]));
    if(item.label==="piege")assert.equal(await p.locator(".h18effect .cine-card").count(),1);
-   await p.waitForFunction(()=>{const c=document.querySelector(".h18backdrop .c18front");if(!c||!c.width||!c.height)return false;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;return d.some((v,i)=>i%4===3&&v>0);});
+   assert.ok(await p.evaluate(()=>{const c=document.querySelector(".h18backdrop .c18front");if(!c||!c.width||!c.height)return false;const d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;return d.some((v,i)=>i%4===3&&v>0);}),item.label+" canvas not painted");
    await capture("h183-"+item.label);
    assert.equal(await p.evaluate(()=>JSON.stringify(game)===window.h18Before),true,item.label+" changed game");
-   await p.evaluate(()=>skipCinematics());
+   await p.evaluate(()=>skipCinematics());await resume();
   }
   await p.emulateMedia({reducedMotion:"reduce"});
   await p.evaluate(()=>{c18prepare([]);enqueue({kind:"ritual",ids:[],icon:"♥",result:"Conversion",side:"p"});});
