@@ -33,6 +33,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    clockPaused=true;
   };
   const resume=async()=>{if(clockPaused){await p.clock.resume();clockPaused=false;}};
+  const finishPlayback=async(budget)=>{
+   // The renderer, end timer and check share the same simulated clock.
+   for(let elapsed=0;elapsed<budget && await p.evaluate(()=>cinemaRunning);elapsed+=250){
+    await p.clock.fastForward(250);
+   }
+   assert.equal(await p.evaluate(()=>cinemaRunning),false,"Cinematic end timer did not finish playback");
+   await resume();
+  };
   const clockState=()=>p.evaluate(()=>({time:Number(document.querySelector("#cinema .celestial18")?.dataset.c18Time),speed:cinemaPlan133?.speed}));
   const time=async(ms)=>{
    if(!clockPaused)return p.waitForFunction(ms=>Number(document.querySelector("#cinema .celestial18")?.dataset.c18Time)>=ms,ms,{timeout:20000});
@@ -100,7 +108,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no2]);
   assert.ok(await scene().locator(".v18reject").evaluate(c=>Number(getComputedStyle(c).opacity)>.5));
   await capture("vortex-seconde-carte");
-  await resume();await p.waitForFunction(()=>!cinemaRunning,null,{timeout:15000});
+  await finishPlayback(15000);
   const proof=await p.evaluate(()=>{window.vortexProbeStop();return window.vortexProbe;});
   assert.ok(proof.firstCentered&&proof.secondShown,JSON.stringify(proof));
   assert.equal(proof.secondName,pair.names[pair.no2]);
@@ -116,7 +124,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   await capture("fusion-incompatible");
   await time(2700);assert.ok(await scene().locator(".v18portal").evaluate(e=>+getComputedStyle(e).opacity>.8));await capture("echec-vortex");
   await time(4950);assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.failed[1]]);await capture("carte-conservee");
-  await resume();await p.waitForFunction(()=>!cinemaRunning,null,{timeout:10000});
+  await finishPlayback(10000);
   console.log("PASS controlled failed fusion "+name+": exact retained-card and portal frames, natural completion.");
   // Normal visible offensive and defensive invocations use original artwork.
   for(const mode of ["atk","def"]){
