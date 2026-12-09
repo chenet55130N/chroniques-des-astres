@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" fill="none">
+ <title>Deux duellistes reliés par un portail astral</title>
+ <defs>
+  <linearGradient id="space"><stop stop-color="#15132e"/><stop offset=".46" stop-color="#252347"/><stop offset=".55" stop-color="#1b2b47"/><stop offset="1" stop-color="#101525"/></linearGradient>
+  <linearGradient id="red" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#ffd9ff"/><stop offset=".45" stop-color="#a973eb"/><stop offset="1" stop-color="#34244e"/></linearGradient>
+  <linearGradient id="blue" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#e1fff6"/><stop offset=".45" stop-color="#64c8ed"/><stop offset="1" stop-color="#254460"/></linearGradient>
+  <linearGradient id="gold"><stop stop-color="#ae7d47"/><stop offset=".52" stop-color="#fff3c7"/><stop offset="1" stop-color="#b48b55"/></linearGradient>
+  <radialGradient id="light"><stop stop-color="#fff3c6" stop-opacity=".45"/><stop offset=".28" stop-color="#ab87e7" stop-opacity=".3"/><stop offset="1" stop-color="#a88dff" stop-opacity="0"/></radialGradient>
+  <pattern id="stars" width="128" height="96" patternUnits="userSpaceOnUse"><g fill="#e1d8f8"><circle cx="8" cy="33" r="1" opacity=".8"/><circle cx="40" cy="12" r="1.5" opacity=".7"/><circle cx="90" cy="63" r="1.1" opacity=".45"/><circle cx="114" cy="19" r="1.3" opacity=".6"/><path d="M66 68h8m-4-4v8" stroke="#fdf2d1" opacity=".65"/></g></pattern>
+  <g id="duellist">
+   <path d="M-145 129l26-47 51-19 25-32 82 0 28 32 52 18 27 48-72-9-27 21H-47l-28-21z" fill="#121324" stroke="currentColor" stroke-width="2.5"/>
+   <path d="M-115 84l52-24L-30 111l-49 14zm230 0L63 60l-33 51 49 14z" fill="currentColor" opacity=".55"/>
+   <path d="M-46 22l6-48 40-28 43 29 5 47-20 38-28 15-30-15z" fill="#151a30" stroke="currentColor" stroke-width="3"/>
+   <path d="M-46 22L0 3l48 19-16-38L0-35l-32 19z" fill="currentColor" opacity=".82"/>
+   <path d="M0 4l29 23L14 56H-14l-15-29z" fill="#111425"/>
+   <path d="M-25 27l16 5m34-5l-16 5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+   <path d="M-38 78L0 111 38 78M0 110v29" stroke="currentColor" stroke-width="3" opacity=".7"/>
+   <path d="M0 88l9 12-9 13-9-13z" fill="currentColor"/>
+  </g>
+ </defs>
+ <path fill="url(#space)" d="M0 0h1000v300H0z"/>
+ <path fill="url(#stars)" d="M0 0h1000v300H0z"/>
+ <ellipse cx="500" cy="155" rx="475" ry="180" fill="url(#light)"/>
+ <g stroke="url(#gold)" opacity=".37"><path d="M22 261l128-161 121 32 229 22 230-22 115-32 135 162"/><path d="M31 236l123-171 134 34 212 54 216-54 132-34 124 171"/><ellipse cx="500" cy="157" rx="332" ry="68" transform="rotate(-8 500 157)"/><ellipse cx="500" cy="157" rx="332" ry="68" transform="rotate(8 500 157)"/></g>
+ <g transform="translate(219 131)" color="#c59dfc"><circle cy="20" r="103" fill="#221b38" stroke="url(#red)" stroke-width="2"/><circle cy="20" r="97" stroke="url(#red)" stroke-dasharray="2 7"/><use href="#duellist"/></g>
+ <g transform="translate(781 131)" color="#87def5"><circle cy="20" r="103" fill="#192c40" stroke="url(#blue)" stroke-width="2"/><circle cy="20" r="97" stroke="url(#blue)" stroke-dasharray="2 7"/><use href="#duellist"/></g>
+ <g transform="translate(500 151)">
+  <circle r="80" fill="#191a33" stroke="url(#gold)" stroke-width="2"/>
+  <circle r="71" stroke="url(#gold)" stroke-dasharray="2 5"/>
+  <circle r="55" fill="#292948" stroke="url(#gold)" stroke-width="1.4"/>
+  <path d="M0-102l6 17-6 10-6-10zM0 102l6-17-6-10-6 10zM-106 0l17-6 10 6-10 6zM106 0L89-6 79 0l10 6z" fill="url(#gold)"/>
+  <path d="M-30-21l14 44 14-44m10 41c10 8 24 6 24-5 0-13-25-10-25-23 0-11 13-15 24-7" stroke="#fff0bc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+ <path d="M8 32V8h24m936 0h24v24M8 268v24h24m936 0h24v-24" stroke="url(#gold)" stroke-width="2.25"/>
+</svg>

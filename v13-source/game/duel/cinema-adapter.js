@@ -5,7 +5,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'
 const media=x=>x?.art?.startsWith('data:image/')?x.art:new URL(x.art,new URL('../',document.baseURI)).href;
 const fxImage=id=>id&&cards[id]?'<img class="cine-art" src="'+esc(media(cards[id]))+'" alt="'+esc(cards[id].name)+'">':'<div class="cine-back back"><span>✦</span></div>';
 const fxCard=id=>id&&cards[id]?'<div class="cine-card">'+fxImage(id)+'<strong>'+esc(cards[id].name)+'</strong>'+
-  (cards[id].type==='monster'?'<small>ATK '+esc(cards[id].atk)+' · DEF '+esc(cards[id].def)+'</small>':'')+'</div>':'<div class="cine-card">'+fxImage(null)+'<strong>Carte face cachée</strong></div>';
+  (cinemaCurrent?.power?.id===id?'<small>ATK '+esc(cinemaCurrent.power.atk)+' · DEF '+esc(cinemaCurrent.power.def)+'</small>':'')+'</div>':'<div class="cine-card">'+fxImage(null)+'<strong>Carte face cachée</strong></div>';
 const name=s=>s==='p'?'Ton jeu':'Adversaire', reducedArena114=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const arenaIds114=['T0','T1','T2','T3','T4'], arenaPath114=id=>new URL('../arenas114-real/'+id+'.webp',document.baseURI).href;
 let cinemaCurrent=null,timer=0,serial=null,fxSpeed=1;

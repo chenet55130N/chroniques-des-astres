@@ -6,9 +6,9 @@ const AstralysDuelView = (() => {
     def:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4v4c0 3-3 5.5-6 7-3-1.5-6-4-6-7V4Z"/><path d="M8 4v8"/></svg>'
   };
   const labels={magic:'Magie',trap:'Piège',pact:'Pacte',relic:'Relique'};
-  function cardFace(card,imageTag,esc,order=-1) {
+  function cardFace(card,imageTag,esc,order=-1,power=card) {
     const kind = card.type==='monster'?'monster':card.type==='trap'?'trap':card.type==='pact'||card.type==='relic'?'pact':'magic';
-    const stats = kind==='monster'?'<b>A '+esc(card.atk)+'</b><b>D '+esc(card.def)+'</b>':esc(labels[kind]);
+    const stats = kind==='monster'?'<b>A '+esc(power.atk)+'</b><b>D '+esc(power.def)+'</b>':esc(labels[kind]);
     return '<span class="duel-card-face card-'+kind+'">'+
       '<span class="duel-card-name">'+esc(card.name)+'</span>'+
       '<span class="duel-card-art">'+imageTag(card)+'</span>'+
@@ -29,7 +29,7 @@ const AstralysDuelView = (() => {
     const mine=side==='mine', units=zone==='mon', label=units?'Monstre':'Soutien';
     return '<div class="duel-row duel-row-'+side+' duel-row-'+zone+'" aria-label="'+
       (mine?'Votre terrain':'Terrain adverse')+' · '+label+'">'+fields.map((m,i)=>{
-      const c=m?.card, target=!!m&&!mine&&units&&aimReady, aiming=!!m&&mine&&units&&attacker===i;
+      const c=(!mine&&m?.hidden)?null:m?.card, target=!!m&&!mine&&units&&aimReady, aiming=!!m&&mine&&units&&attacker===i;
       const place=mine&&board.myTurn&&!board.over&&selected.length&&!board.played&&placementZones?.[zone]?.[i];
       const classes=['slot',units?'unit':'support',m?'occupied':'vacant',m?.hidden?'hiddenCard':'',
         target?'target':'',aiming?'aiming':'',place?'placement place-'+place:'',units&&m?.mode==='def'?'defense':''].filter(Boolean).join(' ');
@@ -40,16 +40,16 @@ const AstralysDuelView = (() => {
           (units?'<span class="duel-slot-flag">'+(m.mode==='atk'?'ATK':'DEF')+'</span>':'');
       }
       if(c&&(!m.hidden||mine&&!units)) {
-        const mode=m.mode==='def'?'def':'atk', attr=mode==='atk'?m.atk:m.def;
+        const mode=m.mode==='def'?'def':'atk';
         visual=units
           ? '<span class="duel-mini duel-mini-'+mode+'">'+imageTag(c)+
             '<span class="duel-unit-star" aria-hidden="true">✦</span>'+
-            '<span class="duel-plaque">'+icons[mode]+'<small>'+mode.toUpperCase()+'</small><b>'+esc(attr)+'</b></span>'+
+            '<span class="duel-plaque">'+['atk','def'].map(stat=>'<span class="duel-power'+(mode===stat?' duel-power-active':'')+'">'+icons[stat]+'<b>'+esc(m[stat])+'</b></span>').join('')+'</span>'+
             (m.used?'<span class="duel-used" title="Action terminée">✓</span>':'')+'</span>'
           : cardFace(c,imageTag,esc);
       }
       return '<button type="button" class="'+classes+'" aria-label="'+(mine?'Moi':'Adversaire')+' · '+label+
-        ' '+(i+1)+' · '+esc(caption)+'" data-field="'+side+'/'+zone+'/'+i+'"'+
+        ' '+(i+1)+' · '+esc(caption)+(units&&c&&!m.hidden?' · ATK '+esc(m.atk)+' · DEF '+esc(m.def):'')+'" data-field="'+side+'/'+zone+'/'+i+'"'+
         (aiming?' aria-pressed="true"':'')+'>'+visual+'</button>';
     }).join('')+'</div>';
   }
@@ -80,7 +80,7 @@ const AstralysDuelView = (() => {
       hud('Toi',b.mine,'mine',damage?.mine)+hud('Adversaire',b.opponent,'foe',damage?.foe)+
       '<div class="duel-title"><b>Astralys</b><small>La Couronne brisée · Duel en ligne</small></div>'+
       '<aside class="duel-inspect"><strong>Carte sélectionnée</strong>'+
-      (activeCard?'<div class="duel-inspect-card">'+cardFace(activeCard,imageTag,esc)+'</div><small>'+esc(activeCard.description)+'</small>':
+      (activeCard?'<div class="duel-inspect-card">'+cardFace(activeCard,imageTag,esc,-1,selected.length?activeCard:activeUnit)+'</div><small>'+esc(activeCard.description)+'</small>':
         '<span class="duel-inspect-gem">✧</span><small>Sélectionne une carte pour voir ses caractéristiques.</small>')+'</aside>'+
       '<aside class="duel-context"><small>TERRAIN</small><b>'+esc(b.terrain||'Sanctuaire des astres')+
       '</b><small>TOUR</small><strong>'+b.turn+'</strong><span>'+esc(phase)+'</span></aside>'+

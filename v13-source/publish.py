@@ -68,9 +68,8 @@ def official(dest):
             require(s.count(acquisition)==1,"Acquisition tracking anchor missing")
             s=s.replace(acquisition,"if(stockRC2(c.id)>(previousStockRC2[c.id]||0)&&(!v14Booting||!Object.hasOwn(save.acquiredRC2,c.id)))save.acquiredRC2[c.id]=Date.now();")
             s=s.replace("V11.0 RC12.4 TEST R2","V18.3").replace("Version de test public.","Version officielle V18.3.")
-            entry='onclick="openFriendlyDuel()">Duel en ligne</button>'
-            require(s.count(entry)==1,"Online entry point is missing")
-            s=s.replace(entry,entry.replace("Duel en ligne","Multijoueur en ligne"),1)
+            entry='onclick="openFriendlyDuel()" aria-label="Multijoueur en ligne"'
+            require(s.count(entry)==1,"Illustrated online entry point is missing")
             handoff="  try { sessionStorage.setItem('astralys.duel.active-deck', JSON.stringify(save.deck)); } catch {}\n"
             require(s.count(handoff)==1,"Unexpected online navigation source")
             s=s.replace(handoff,"",1)
@@ -79,10 +78,10 @@ def official(dest):
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-duel-online-1")
-    files=["./duel/arena.css?v=1","./duel/arena-view.js?v=1","./duel/solo-cine.css?v=1",
-        "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=1","./duel/touch.css?v=online1",
-        "./duel/deck-source.js?v=online1","./duel/touch.js?v=online1","./duel/client.js?v=online1"]
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-duel-online-2")
+    files=["./assets/duel-jcj.svg","./duel/arena.css?v=2","./duel/arena-view.js?v=2","./duel/solo-cine.css?v=1",
+        "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=2","./duel/touch.css?v=online1",
+        "./duel/deck-source.js?v=online1","./duel/touch.js?v=online1","./duel/client.js?v=online2"]
     anchor="const known=new Set"
     require(s.count(anchor)==1,"PWA cache anchor missing")
     s=s.replace(anchor,"FILES.push(..."+json.dumps(files)+");\n"+anchor,1)

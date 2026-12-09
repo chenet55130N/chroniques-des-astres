@@ -59,11 +59,16 @@ async function request(path, method = 'GET', body) {
 }
 function accept(next) {
   if (!next || !session || room && (room.code !== next.code || room.revision > next.revision)) return;
+  if (next.phase==='closed' && next.closure==='rematch-declined') {
+    resetSession(); location.hash=''; feedback('La salle a été fermée.'); return;
+  }
+  const freshRound=!!room && (room.round||1)!==(next.round||1);
+  if (freshRound) { AstralysDuelEffects.reset(); pendingAction=null; }
   if (!room || room.revision !== next.revision) {
     closeDialog(); selected = []; attacker = null; placementZones=null;selectionEpoch++;
     clearTimeout(damageTimer);
-    const mine = next.board && room?.board ? next.board.mine.hp-room.board.mine.hp : 0;
-    const foe = next.board && room?.board ? next.board.opponent.hp-room.board.opponent.hp : 0;
+    const mine = !freshRound && next.board && room?.board ? next.board.mine.hp-room.board.mine.hp : 0;
+    const foe = !freshRound && next.board && room?.board ? next.board.opponent.hp-room.board.opponent.hp : 0;
     damage = mine<0 || foe<0 ? {mine:mine<0?mine:0,foe:foe<0?foe:0} : null;
     if (damage) damageTimer=setTimeout(() => {
       damage=null;
@@ -80,7 +85,11 @@ async function recover(silent = false) {
   const identity = session; polling = true;
   try {
     const next = await request('/' + session.code + (room ? '?after=' + room.revision : ''));
-    if (identity === session) { if (next) accept(next); if (!silent || $('feedback').dataset.network === 'yes') feedback(); $('feedback').dataset.network = ''; }
+    if (identity === session) {
+      if (next) accept(next);
+      if (identity === session && (!silent || $('feedback').dataset.network === 'yes')) feedback();
+      $('feedback').dataset.network = '';
+    }
   } catch (e) {
     if (identity !== session) return;
     if ([401,403,404].includes(e.status)) { resetSession(); feedback(e.message); }
@@ -120,11 +129,28 @@ async function move(action) {
   } catch (e) {
     if ($('choice').open) dialogError(e.message); else feedback(e.message);
     if (e.status === 409) { closeDialog(); feedback(e.message); }
-  } finally { working = false; if (identity === session) { paint(); await recover(true); } }
+  } finally { working = false; paint(); if (identity === session) await recover(true); }
+}
+async function voteRematch(acceptVote) {
+  if (working || room?.phase!=='ended' || !room.rematch) return;
+  const identity=session, {code,round,rematch}=room;
+  working=true; feedback(); paint();
+  try {
+    const payload={round,accept:acceptVote};
+    if (acceptVote && rematch.needsDeck) payload.deck=AstralysOnlineDeck.active().cards;
+    const next=await request('/'+code+'/rematch','POST',payload);
+    if (identity===session) accept(next);
+  } catch (e) {
+    if (identity===session) feedback(e.message);
+  } finally {
+    working=false;
+    paint();
+    if (identity===session) await recover(true);
+  }
 }
 function typeName(c) { return ({monster:'Monstre',trap:'Piège',magic:'Magie'})[c.type] || c.type; }
-function details(c) {
-  return imageTag(c,'cardPortrait') + `<h2>${esc(c.name)}</h2><p class="metrics">${c.type === 'monster' ? 'ATK ' + c.atk + ' · DEF ' + c.def : typeName(c)}</p>` +
+function details(c, power = c) {
+  return imageTag(c,'cardPortrait') + `<h2>${esc(c.name)}</h2><p class="metrics">${c.type === 'monster' ? 'ATK ' + esc(power.atk) + ' · DEF ' + esc(power.def) : typeName(c)}</p>` +
     (c.description ? `<p>${esc(c.description)}</p>` : '');
 }
 function targetSelect(board) {
@@ -260,6 +286,19 @@ function paint() {
   const openMenu=!!area.querySelector('.duel-menu[open]');
   area.innerHTML=AstralysDuelView.render({room,selected,attacker,damage,placementZones,esc,imageTag,button});
   if (openMenu) area.querySelector('.duel-menu')?.setAttribute('open','');
+  if (room.phase==='ended' && room.rematch) {
+    const result=area.querySelector('.duel-result .panel');
+    const back=result?.querySelector('[data-do="forget"]');
+    if (back) {
+      const disabled=working?' disabled':'';
+      back.outerHTML=room.rematch.accepted
+        ? '<p role="status">Revanche acceptée. En attente de ton adversaire…</p>'+
+          button('Quitter la salle','rematchNo','class="quiet"'+disabled)
+        : '<p>Refaire une partie avec ton adversaire ?</p><div class="actions">'+
+          button('Oui, rejouer','rematchYes','class="gold"'+disabled)+
+          button('Non, quitter','rematchNo','class="quiet"'+disabled)+'</div>';
+    }
+  }
 }
 function onSlot(path) {
   const [side,zone,index] = path.split('/'), i = Number(index), b = room.board;
@@ -275,7 +314,7 @@ function onSlot(path) {
   if(mine&&zone==='mon'&&b.myTurn&&!b.over&&!field.used){
     attacker=i;selected=[];placementZones=null;selectionEpoch++;paint();feedback();return;
   }
-  if (!field.card) return dialog('<h2>Carte face cachée</h2><p>Son identité sera dévoilée en duel.</p>');
+  if (!field.card || (!mine && field.hidden)) return dialog('<h2>Carte face cachée</h2><p>Son identité sera dévoilée en duel.</p>');
   let controls = '';
   if (mine && b.myTurn && !b.over) {
     if (zone === 'mon' && !field.used) {
@@ -286,7 +325,7 @@ function onSlot(path) {
       controls += button('Activer ce soutien','activate','class="gold"');
     }
   }
-  dialog(details(field.card) + '<div class="actions" data-index="' + i + '">' + controls + '</div>');
+  dialog(details(field.card, field) + '<div class="actions" data-index="' + i + '">' + controls + '</div>');
 }
 async function invite() {
   const url = new URL(location.href); url.hash = room.code;
@@ -326,6 +365,8 @@ document.addEventListener('click', event => {
   switch (op) {
     case 'retry': return recover();
     case 'forget': resetSession(); location.hash = ''; feedback(); return;
+    case 'rematchYes': return voteRematch(true);
+    case 'rematchNo': return voteRematch(false);
     case 'invite': return invite();
     case 'forfeit': return dialog('<h2>' + (b?'Abandonner ce duel ?':'Annuler ce duel ?') + '</h2>' +
       (b?'<p>La victoire ira à ton adversaire.</p>':'') + button('Confirmer','confirmForfeit','class="gold"'));
@@ -337,7 +378,7 @@ document.addEventListener('click', event => {
     case 'effects': feedback(AstralysDuelEffects.toggle()?'Cinématiques activées.':'Cinématiques désactivées.'); return;
     case 'discard': return move({kind:'discard',index:selected[0]});
     case 'selectedStance': return attacker===null?undefined:move({kind:'stance',slot:attacker});
-    case 'selectedDetails': return attacker!==null&&b.mine.monsters[attacker]?.card?dialog(details(b.mine.monsters[attacker].card)):undefined;
+    case 'selectedDetails': return attacker!==null&&b.mine.monsters[attacker]?.card?dialog(details(b.mine.monsters[attacker].card,b.mine.monsters[attacker])):undefined;
     case 'cancelChoice': selected=[]; attacker=null;placementZones=null;selectionEpoch++; closeDialog(); paint(); feedback(); return;
     case 'direct': return move({kind:'attack',slot:attacker,target:null});
     case 'stance': return move({kind:'stance',slot:i});
@@ -373,6 +414,6 @@ AstralysDuelTouch.bind({
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
 paint();
 if (session) recover();
-setInterval(() => { if (room && !['ended','closed'].includes(room.phase) && visible()) recover(true); }, 1750);
+setInterval(() => { if (room && room.phase!=='closed' && (room.phase!=='ended'||room.rematch) && visible()) recover(true); }, 1750);
 document.addEventListener('visibilitychange', () => { if (visible()) recover(); });
 window.addEventListener('online', () => recover());

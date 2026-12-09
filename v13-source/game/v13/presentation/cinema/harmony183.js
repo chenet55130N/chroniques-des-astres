@@ -12,8 +12,7 @@ const AstralysHarmony183=(()=>{
   if(e.kind==='equip15'||step&&['equip','equipReverse'].includes(step.kind)){
    const id=step?(step.reverse||step.kind==='equipReverse'?step.a:step.b):e.id,target=step?step.out:e.target,c=cards[id];
    if(!c||!cards[target])return null;
-   const atk=e.atk??c.a??0,def=e.def??c.d??0;
-   return effect('equip','ÉQUIPEMENT COMPATIBLE',nameOf(target)+' · '+(atk>=0?'+':'')+atk+' ATK · '+(def>=0?'+':'')+def+' DEF','<div class="h18equip">'+card(target)+'<b>＋</b>'+card(id)+'</div>','L’équipement renforce la créature',3000);
+   return effect('equip','ÉQUIPEMENT COMPATIBLE',nameOf(target),'<div class="h18equip">'+card(target)+'<b>＋</b>'+card(id)+'</div>','L’équipement renforce la créature',3000);
   }
   if(e.kind==='ritual'){
    const ids=(Array.isArray(e.ids)?e.ids:[]).filter(id=>cards[id]),offering=ids.length?'<div class="h18offerings">'+ids.slice(0,5).map(card).join('')+(ids.length>5?'<b>+'+(ids.length-5)+'</b>':'')+'</div>':'';

@@ -163,3 +163,8 @@ body.duel-live #feedback:not([hidden]){position:fixed;z-index:30;top:clamp(48px,
 @media (prefers-reduced-motion:reduce){.duel-hud.has-hit,.duel-damage{animation:none}.duel-hp-track i,.duel-stage .hand .duel-hand-card{transition:none}}
 .duel-stage .phase {background:linear-gradient(90deg,transparent,#090b1bb5 25%,#090b1bb5 75%,transparent)}
 @media (orientation:landscape) and (max-height:550px){.duel-hud-value>span:first-child{font-size:10px}.duel-hud-foe .duel-deck{min-width:37px;padding-inline:3px}}
+
+/* Both resolved powers remain readable after a posture or terrain change. */
+.duel-plaque{gap:1px;flex-direction:column;line-height:1;padding:1px 2px}
+.duel-power{display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;opacity:.82}
+.duel-power-active{opacity:1;color:#ffe1a0}
