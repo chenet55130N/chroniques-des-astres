@@ -1,0 +1,8 @@
+**
+!multiplayer/
+!multiplayer/*.js
+!multiplayer/*.cjs
+!v13-source/
+!v13-source/architecture.json
+!v13-source/game/
+!v13-source/game/**
