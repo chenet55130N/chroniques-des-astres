@@ -1,0 +1,14 @@
+.duel-touch .duel-stage .hand .duel-hand-card,
+.duel-touch .duel-stage .slot[data-field^="mine/mon/"] {
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-touch-callout:none;
+}
+.duel-touch .duel-card-art img {-webkit-user-drag:none}
+.duel-touch .duel-touch-source {opacity:.72}
+.duel-touch .duel-stage .slot.duel-touch-target {
+  outline:2px solid #ffe6a4;
+  box-shadow:0 0 14px #f7d284;
+  z-index:3;
+}

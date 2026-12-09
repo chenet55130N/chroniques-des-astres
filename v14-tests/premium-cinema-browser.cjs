@@ -49,9 +49,14 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    let state=await clockState();
    assert.ok(Number.isFinite(state.time)&&state.speed>0,JSON.stringify(state));
    if(state.time<ms){
-    await p.clock.fastForward(Math.ceil((ms-state.time)/state.speed)+32);
+    // fastForward fires each pending RAF at most once. Verify subsequent
+    // rendered frames instead of assuming the clock's jump was painted.
+    await p.clock.fastForward(Math.ceil((ms-state.time)/state.speed));
     state=await clockState();
-    if(Number.isFinite(state.time)&&state.time<ms){await p.clock.runFor(64);state=await clockState();}
+    for(let i=0;i<32&&Number.isFinite(state.time)&&state.time<ms;i++){
+     await p.clock.runFor(16);
+     state=await clockState();
+    }
    }
    assert.ok(Number.isFinite(state.time)&&state.time>=ms,JSON.stringify({target:ms,state}));
   };

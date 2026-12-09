@@ -3,25 +3,39 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111522">
-  <meta name="astralys-duel-api" content="">
+  <meta name="astralys-duel-api" content="https://astralys-duel-officiel.chenet55130.workers.dev">
   <title>Duel en ligne · Astralys</title>
+  <link rel="manifest" href="../manifest-astralys-icon2.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="../astralys-icon-v2-180.png">
   <link rel="icon" href="../astralys-icon-v2-32.png"><link rel="stylesheet" href="duel.css">
-  <script src="client.js" defer></script>
+  <link rel="stylesheet" href="arena.css?v=1">
+  <script src="arena-view.js?v=1" defer></script>
+  <link rel="stylesheet" href="solo-cine.css?v=1">
+  <link rel="stylesheet" href="../v13/presentation/cinema/celestial18.css">
+  <link rel="stylesheet" href="../v13/presentation/cinema/harmony183.css">
+  <link rel="stylesheet" href="pose-cine.css?v=1">
+  <script src="cinematics.js?v=1" defer></script>
+  <link rel="stylesheet" href="touch.css?v=online1">
+  <script src="deck-source.js?v=online1" defer></script>
+  <script src="touch.js?v=online1" defer></script>
+  <script src="client.js?v=online1" defer></script>
 </head>
 <body>
-  <header><a href="../" aria-label="Retour à Astralys"><img src="../assets/logo.svg" alt="Astralys"></a><span>Duel en ligne</span></header>
+  <header class="duel-app-header"><a href="../" aria-label="Retour à Astralys"><img src="../assets/logo.svg" alt="Astralys"></a><span>Multijoueur en ligne</span></header>
   <main>
     <p id="feedback" role="status" hidden></p>
     <section id="lobby" class="panel lobby">
-      <h1>Duel amical</h1>
+      <h1>Duel en ligne</h1>
       <p>Invite un joueur ou rejoins sa table avec son code.</p>
-      <label>Deck pour ce duel<select id="deck"><option value="loan">Deck de prêt · 50 cartes</option><option value="mine" disabled>Mon deck actif</option></select></label>
+      <p class="duel-deck-status" id="deckStatus" aria-live="polite"></p>
       <div class="entry"><button id="create" class="gold">Créer un duel</button><form id="joinForm">
-        <label for="code">Code de ton adversaire</label><div class="join"><input id="code" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="7 caractères" required><button>Rejoindre</button></div>
+        <label for="code">Code de ton adversaire</label><div class="join"><input id="code" spellcheck="false" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="7 caractères" required><button>Rejoindre</button></div>
       </form></div>
-      <details><summary>Règles du duel amical</summary><p>8 000 PV, cinq cartes en main, une pose ou une fusion par tour. Les attaques commencent au deuxième tour. Monstres, magies classiques, terrains, pièges et équipements sont admis. Les deux joueurs peuvent utiliser le même deck de prêt. Les pactes, fragments, couronnes et sacrifices sont réservés aux autres modes. La victoire amicale ne donne aucune récompense de campagne.</p></details>
+      <details><summary>Règles du duel amical</summary><p>8 000 PV, cinq cartes en main, Une pose ou une fusion est obligatoire à chaque tour, sauf effet de carte. Les attaques commencent au deuxième tour. Monstres, magies classiques, terrains, pièges et équipements sont admis. Les deux joueurs peuvent utiliser le même deck de prêt. Les pactes et sacrifices suivent les règles du solo. Les fragments peuvent être utilisés en duel. L’assemblage contre Néantor reste réservé à la campagne. La victoire amicale ne donne aucune récompense de campagne.</p></details>
     </section>
     <section id="room" hidden></section>
   </main>
+  <div id="cinema" hidden aria-label="Cinématique"></div>
   <dialog id="choice"><div id="choiceBody"></div><p id="choiceError" role="alert" hidden></p><button id="closeChoice" class="quiet">Fermer</button></dialog>
 </body></html>

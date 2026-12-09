@@ -1,0 +1,13 @@
+.inv91{display:grid;gap:6px;margin:.7rem 0}.choice91{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:8px}.hint91{text-align:center;color:#e5c4a0;font-size:.81rem}.choice91 button{width:100%;background:#21314b;border-color:#ad8852}.fusion-actions123,.duel-pose-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}.duel-pose-options [aria-pressed=true]{border-color:#f6cb86;box-shadow:0 0 7px #f4cb766a}.duel-recipe{display:flex;justify-content:center;align-items:center;gap:6px}.duel-recipe img{width:min(27%,100px);height:auto;max-height:92px;object-fit:contain}.ritualChoices{display:grid;gap:6px}.ritualChoices small{display:block;color:#ecd1fa;font-weight:400}.duel-card-face.card-pact{background:linear-gradient(145deg,#66304f,#2e1239);color:#fff3dc}
+#cinema{position:fixed;inset:0;z-index:90;pointer-events:auto;background:#080617;font-family:Georgia,serif;color:#fff4d5}
+#cinema .cine-screen{position:absolute;inset:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;padding:clamp(7px,2.4vw,25px);isolation:isolate;gap:6px}
+#cinema .cine-top{display:flex;justify-content:space-between;align-items:center;z-index:10;font-weight:bold;color:#ffdd91}#cinema .cine-top button{min-height:34px;padding:4px 10px}
+#cinema .cine-title{text-align:center;font-size:clamp(15px,4vw,29px);font-weight:bold;letter-spacing:.07em;color:#ffebbe;z-index:9}
+#cinema .cine-sub{text-align:center;color:#ffebbe;z-index:9;padding:5px;font:600 clamp(11px,3vw,16px)/1.15 system-ui,sans-serif}
+#cinema .cine-art{display:block;max-width:100%;width:100%;height:auto;object-fit:cover}#cinema .cine-card{overflow:hidden;padding:2px;text-align:center;border-radius:8px}
+#cinema .cine-card strong,#cinema .cine-card small{display:block}
+#cinema .cine-progress{position:absolute;bottom:0;left:0;height:3px;width:100%;background:#fbd492;transform-origin:left;animation:soloCineProgress var(--duration) linear both}
+@keyframes soloCineProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.duel-stage .slot.place-fusion{border-color:#eaa4ff;box-shadow:inset 0 0 12px #d485ffaa}
+.duel-stage .slot.place-equip{border-color:#b8e898;box-shadow:inset 0 0 12px #a0db8079}
+.duel-stage .slot.place-replace{border-color:#ffce85;box-shadow:inset 0 0 12px #edaa6979}

@@ -34,8 +34,23 @@ BOOTSTRAP=r"""
   }
 })();
 """
+def materialize_online(dest):
+    """Reuse the solo rendering modules without loading the solo engine in the lobby."""
+    duel=dest/"duel"
+    cine=dest/"v13/presentation/cinema"
+    parts=[(cine/n).read_text(encoding="utf-8") for n in ("timing.js","render.js","celestial18.js","harmony183.js")]
+    parts.append((duel/"cinema-adapter.js").read_text(encoding="utf-8"))
+    (duel/"cinematics.js").write_text("const AstralysDuelEffects=(()=>{\n"+"\n;\n".join(parts)+"\n})();",encoding="utf-8")
+    keys={"choc125-test","choc125-preview-test","sanctuaire125","premium15-cinema","official152-cinema-fix"}
+    html=(dest/"index.html").read_text(encoding="utf-8")
+    rules={key:css for key,css in re.findall(r'<style id="([^"]+)">(.*?)</style>',html,re.S) if key in keys}
+    require(set(rules)==keys,"Missing solo cinematic stylesheet")
+    css="\n".join(rules.values()).replace("url(\"./assets/","url(\"../assets/").replace("url('./assets/","url('../assets/")
+    (duel/"solo-cine.css").write_text(css,encoding="utf-8")
+
 def official(dest):
     build(dest)
+    materialize_online(dest)
     before=inventory(dest)
     for p in [dest/"index.html",*sorted((dest/"v13").rglob("*.js"))]:
         s=p.read_text(encoding="utf-8")
@@ -53,11 +68,24 @@ def official(dest):
             require(s.count(acquisition)==1,"Acquisition tracking anchor missing")
             s=s.replace(acquisition,"if(stockRC2(c.id)>(previousStockRC2[c.id]||0)&&(!v14Booting||!Object.hasOwn(save.acquiredRC2,c.id)))save.acquiredRC2[c.id]=Date.now();")
             s=s.replace("V11.0 RC12.4 TEST R2","V18.3").replace("Version de test public.","Version officielle V18.3.")
+            entry='onclick="openFriendlyDuel()">Duel en ligne</button>'
+            require(s.count(entry)==1,"Online entry point is missing")
+            s=s.replace(entry,entry.replace("Duel en ligne","Multijoueur en ligne"),1)
+            handoff="  try { sessionStorage.setItem('astralys.duel.active-deck', JSON.stringify(save.deck)); } catch {}\n"
+            require(s.count(handoff)==1,"Unexpected online navigation source")
+            s=s.replace(handoff,"",1)
+
         p.write_text(s,encoding="utf-8")
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-recyclage-1")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-duel-online-1")
+    files=["./duel/arena.css?v=1","./duel/arena-view.js?v=1","./duel/solo-cine.css?v=1",
+        "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=1","./duel/touch.css?v=online1",
+        "./duel/deck-source.js?v=online1","./duel/touch.js?v=online1","./duel/client.js?v=online1"]
+    anchor="const known=new Set"
+    require(s.count(anchor)==1,"PWA cache anchor missing")
+    s=s.replace(anchor,"FILES.push(..."+json.dumps(files)+");\n"+anchor,1)
     sw.write_text(s,encoding="utf-8")
     for p in dest.glob("*.webmanifest"):
         data=json.loads(p.read_text(encoding="utf-8"))
