@@ -6,6 +6,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
  for(const [name,viewport,mobile] of [["desktop",{width:1440,height:900},false],["mobile",{width:390,height:844},true],["landscape",{width:844,height:390},true]]){
   const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:"block",reducedMotion:"no-preference"}),p=await ctx.newPage(),errors=[];
   p.on("pageerror",e=>errors.push(String(e)));
+  await p.clock.install();
   await p.goto(process.env.ASTRALYS_TEST_URL||"http://127.0.0.1:8765/",{waitUntil:"domcontentloaded"});
   await p.waitForFunction(()=>typeof AstralysCelestial18!=="undefined");
   const pair=await p.evaluate(()=>{
@@ -25,7 +26,27 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    return {...pair,failed,names:Object.fromEntries([pair.a,pair.b,pair.out,pair.no,pair.no2,...failed].map(id=>[id,cards[id].name]))};
   });
   const scene=()=>p.locator("#cinema .celestial18");
-  const time=async(ms)=>p.waitForFunction(ms=>Number(document.querySelector("#cinema .celestial18")?.dataset.c18Time)>=ms,ms,{timeout:20000});
+  let clockPaused=false;
+  const freeze=async()=>{
+   if(clockPaused)return;
+   await p.clock.pauseAt((await p.evaluate(()=>Date.now()))+200);
+   clockPaused=true;
+  };
+  const resume=async()=>{if(clockPaused){await p.clock.resume();clockPaused=false;}};
+  const clockState=()=>p.evaluate(()=>({time:Number(document.querySelector("#cinema .celestial18")?.dataset.c18Time),speed:cinemaPlan133?.speed}));
+  const time=async(ms)=>{
+   if(!clockPaused)return p.waitForFunction(ms=>Number(document.querySelector("#cinema .celestial18")?.dataset.c18Time)>=ms,ms,{timeout:20000});
+   // The genuine renderer and its timers run on a controlled test clock.
+   // Screenshot/driver latency cannot advance the paused scene.
+   let state=await clockState();
+   assert.ok(Number.isFinite(state.time)&&state.speed>0,JSON.stringify(state));
+   if(state.time<ms){
+    await p.clock.fastForward(Math.ceil((ms-state.time)/state.speed)+32);
+    state=await clockState();
+    if(Number.isFinite(state.time)&&state.time<ms){await p.clock.runFor(64);state=await clockState();}
+   }
+   assert.ok(Number.isFinite(state.time)&&state.time>=ms,JSON.stringify({target:ms,state}));
+  };
   const capture=async(tag)=>p.screenshot({path:path.join(out,name+"-"+tag+".png")});
   const choose=async()=>{await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();await p.getByRole("button",{name:/^Valider (la fusion|l.invocation)$/}).click();};
   // Two real, distinct rejected accessories. They must be absorbed by the same scene, not repeated in a second animation.
@@ -73,25 +94,26 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
   // Failure: real rules resolve first card to grave, last card stays; no invented monster.
   await p.evaluate(()=>{c18prepare(c18pair.failed);});
   await choose();await p.locator(".celestial18.failure18").waitFor();
-  await time(550);
+  await freeze();await time(550);
   assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.failed[0]]);
   assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.failed[1]]);
   assert.equal(await p.evaluate(()=>game.p.mon[0].id),pair.failed[1]);assert.deepEqual(await p.evaluate(()=>game.p.grave),[pair.failed[0]]);
   await capture("fusion-incompatible");
   await time(2700);assert.ok(await scene().locator(".v18portal").evaluate(e=>+getComputedStyle(e).opacity>.8));await capture("echec-vortex");
   await time(4950);assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.failed[1]]);await capture("carte-conservee");
-  await p.waitForFunction(()=>!cinemaRunning,null,{timeout:10000});
+  await resume();await p.waitForFunction(()=>!cinemaRunning,null,{timeout:10000});
+  console.log("PASS controlled failed fusion "+name+": exact retained-card and portal frames, natural completion.");
   // Normal visible offensive and defensive invocations use original artwork.
   for(const mode of ["atk","def"]){
    await p.evaluate(mode=>{const id=c18pair.out;c18prepare([id]);commit("mon",0,cards[id].stars[0],mode,false);},mode);
-   await scene().waitFor();await time(2600);assert.ok(await scene().evaluate((el,m)=>el.classList.contains(m==="def"?"defense":"attack"),mode));
+   await scene().waitFor();await freeze();await time(2600);assert.ok(await scene().evaluate((el,m)=>el.classList.contains(m==="def"?"defense":"attack"),mode));
    assert.equal(await scene().locator(".c18hero strong").textContent(),pair.names[pair.out]);assert.equal(await scene().locator(".v18portal").count(),0);
    await capture(mode==="def"?"invocation-defense":"invocation-attaque");
-   await p.evaluate(()=>skipCinematics());assert.equal(await scene().count(),0);
+   await p.evaluate(()=>skipCinematics());await resume();assert.equal(await scene().count(),0);
   }
   // Existing isolated vortex, compatible equipment, hidden summon, and no animation mode.
   await p.evaluate(()=>{c18prepare([]);game.p.mon[0]=unit10(c18pair.out,undefined,"atk");cast("p",c18pair.no,0);});
-  await p.waitForSelector(".celestial18.isolated18 .v18portal");await time(1000);assert.equal(await p.evaluate(()=>game.p.grave[0]),pair.no);assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no]);assert.ok(await scene().locator(".v18portal").evaluate(e=>+getComputedStyle(e).opacity>.8));await capture("vortex-isole");await p.evaluate(()=>skipCinematics());
+  await p.waitForSelector(".celestial18.isolated18 .v18portal");await freeze();await time(1000);assert.equal(await p.evaluate(()=>game.p.grave[0]),pair.no);assert.equal(await scene().locator(".v18reject strong").textContent(),pair.names[pair.no]);assert.ok(await scene().locator(".v18portal").evaluate(e=>+getComputedStyle(e).opacity>.8));await capture("vortex-isole");await p.evaluate(()=>skipCinematics());await resume();
   await p.evaluate(()=>{c18prepare([]);game.p.mon[0]=unit10(c18pair.out,undefined,"atk");cast("p",c18pair.yes,0);});
   await p.waitForSelector(".h18 .h18effect.equip");assert.equal(await p.locator(".v18portal").count(),0);assert.equal(await p.evaluate(()=>game.p.mon[0].equips[0]),pair.yes);await p.evaluate(()=>skipCinematics());
   await p.evaluate(()=>{c18prepare([]);enqueue({kind:"hidden",id:c18pair.out,side:"e",mode:"def"});});
