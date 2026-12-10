@@ -8,7 +8,7 @@
    function add(event){
      const {turn,side,category,text,playerDelta=0,enemyDelta=0}=event;
      if(!Number.isInteger(turn)||turn<1||!["p","e","system"].includes(side)||!categories.includes(category)||typeof text!=="string"||!text.trim()||!Number.isFinite(playerDelta)||!Number.isFinite(enemyDelta))throw Error("Invalid journal event");
-     const row=Object.freeze({index:++serial,turn,side,category,text:text.slice(0,400),playerDelta,enemyDelta});
+     const row=Object.freeze({index:++serial,turn,side,category,text:text.slice(0,2000),playerDelta,enemyDelta});
      entries.push(row);if(entries.length>limit){entries.shift();dropped++;}
      return row;
    }

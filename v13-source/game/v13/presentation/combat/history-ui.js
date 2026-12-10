@@ -13,19 +13,16 @@
  const diff=(g,b)=>({playerDelta:g.p.hp-b.p,enemyDelta:g.e.hp-b.e});
  const cardName=id=>cards[id]?.name||"Carte";
  const lastEffect=new WeakMap();
- let ritualKey=null;
- const oldRitual=applyRitual;
- applyRitual=function(side,key,...args){const prior=ritualKey;ritualKey=key;try{return oldRitual.call(this,side,key,...args);}finally{ritualKey=prior;}};
  const clean=v=>typeof v==="string"?v.trim():"";
  const description=id=>clean(cards[id]?.desc).replace(/\s*Réglages expérimentaux RC4\./g,"");
  function effectNotice(g,e){
    const c=cards[e.id],who=e.side==="p"?"Tu":"L’adversaire",verb=e.side==="p"?"actives":"active";
    if(["magic","terrain","equip15","trap26"].includes(e.kind)&&c){
      const result=e.kind==="equip15"?"Équipement appliqué à "+cardName(e.target)+".":clean(e.result);
-     return {title:who+" "+verb+" "+c.name+".",description:description(e.id),result};
+     return {title:who+" "+verb+" "+c.name+".",description:description(e.id)+(e.kind==="terrain"?" Actif jusqu’à son remplacement, sauf neutralisation par un autre effet.":""),result};
    }
    if(e.kind==="ritual"){
-     const r=RITUALS[ritualKey];
+     const r=RITUALS[e.ritualKey];
      const result=e.side==="e"&&e.recovered?"Une carte du cimetière est récupérée en main.":clean(e.result);
      return {title:who+(e.side==="p"?" déclenches ":" déclenche ")+(r?.label||"un sacrifice astral")+".",description:clean(r?.desc),result:result===r?.label?"":result};
    }
@@ -33,19 +30,6 @@
    return null;
  }
  const noticeText=n=>[n.title,n.description,n.result].filter(Boolean).join("\n");
- const oldCinema=nextCinema;
- nextCinema=function(...args){
-   const out=oldCinema.apply(this,args),n=cinemaCurrent?.effectNotice;
-   const el=n&&document.querySelector("#cinema .cine-sub");
-   if(el){
-     el.textContent=[n.title,n.description,n.result].filter(Boolean).join(" — ");
-     Object.assign(el.style,{position:"relative",zIndex:"20",maxWidth:"min(96%,900px)",maxHeight:"34vh",overflow:"auto",whiteSpace:"normal",overflowWrap:"anywhere",font:"600 clamp(12px,2.7vw,18px)/1.35 system-ui",background:"#101526f2",padding:"8px 12px",border:"1px solid #d5ad70",borderRadius:"8px",color:"#ffe4ae"});
-     // Extend the current scene, preserving the existing next-scene callback.
-     const delay=Math.min(18000,Math.max(3500,el.textContent.length*36));
-     clearTimeout(cinemaTimer);cinemaTimer=setTimeout(()=>{const e=cinemaCurrent;if(e?.slot!==undefined){const tile=document.querySelector('[data-side="'+e.side+'"][data-zone="'+(e.zone||'mon')+'"][data-slot="'+e.slot+'"]');if(tile){tile.classList.add("landed");setTimeout(()=>tile.classList.remove("landed"),850);}}nextCinema();},delay);
-   }
-   return out;
- };
  const prevLog=log;
  log=function(message){
    const r=prevLog(message),g=game;
