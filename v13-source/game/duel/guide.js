@@ -29,9 +29,12 @@
     automatic=auto; page=0; never.checked=read(); render(); dlg.showModal();
   }
   byId('duelGuidePrev').addEventListener('click',()=>{if(page>0){page--;render();}});
-  byId('duelGuideNext').addEventListener('click',()=>{if(page<pages.length-1){page++;render();}else{if(automatic)never.checked=true;dlg.close();}});
-  byId('duelGuideSkip').addEventListener('click',()=>dlg.close());
-  dlg.addEventListener('close',write);
+  // Persist synchronously before closing: the native close event is queued and
+  // a navigation immediately after dismissal may otherwise lose the preference.
+  function dismiss() { write(); dlg.close(); }
+  byId('duelGuideNext').addEventListener('click',()=>{if(page<pages.length-1){page++;render();}else{if(automatic)never.checked=true;dismiss();}});
+  byId('duelGuideSkip').addEventListener('click',dismiss);
+  dlg.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
   document.addEventListener('click',event=>{
     if(event.target.closest('[data-duel-guide]')) open();
   });

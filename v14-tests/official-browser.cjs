@@ -79,6 +79,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   assert.match(await guide.innerText(),/À toi de jouer/);
   await guidePage.locator("#duelGuideNext").click();
   await guide.waitFor({state:"hidden"});
+  assert.equal(await guidePage.evaluate(()=>localStorage.getItem('astralys.duel.quick-guide.v1.dismissed')),"1");
   await guidePage.reload({waitUntil:"domcontentloaded"});
   assert.equal(await guide.isVisible(),false);
   await guidePage.getByRole("button",{name:"Comment jouer ? · 2 min"}).click();
@@ -95,12 +96,12 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-duel-online-guide-1";
+  const releaseCache="astralys-beta-local-v18-official-3-duel-online-guide-2";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
-   return Promise.all(["index.html","client.js?v=online3","deck-source.js?v=online1","touch.js?v=online1","guide.js?v=1","arena-view.js?v=3"]
+   return Promise.all(["index.html","client.js?v=online3","deck-source.js?v=online1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3"]
     .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
   },releaseCache);
   for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);
