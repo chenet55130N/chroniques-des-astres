@@ -12,6 +12,40 @@
  const hp=g=>({p:g.p.hp,e:g.e.hp});
  const diff=(g,b)=>({playerDelta:g.p.hp-b.p,enemyDelta:g.e.hp-b.e});
  const cardName=id=>cards[id]?.name||"Carte";
+ const lastEffect=new WeakMap();
+ let ritualKey=null;
+ const oldRitual=applyRitual;
+ applyRitual=function(side,key,...args){const prior=ritualKey;ritualKey=key;try{return oldRitual.call(this,side,key,...args);}finally{ritualKey=prior;}};
+ const clean=v=>typeof v==="string"?v.trim():"";
+ const description=id=>clean(cards[id]?.desc).replace(/\s*Réglages expérimentaux RC4\./g,"");
+ function effectNotice(g,e){
+   const c=cards[e.id],who=e.side==="p"?"Tu":"L’adversaire",verb=e.side==="p"?"actives":"active";
+   if(["magic","terrain","equip15","trap26"].includes(e.kind)&&c){
+     const result=e.kind==="equip15"?"Équipement appliqué à "+cardName(e.target)+".":clean(e.result);
+     return {title:who+" "+verb+" "+c.name+".",description:description(e.id),result};
+   }
+   if(e.kind==="ritual"){
+     const r=RITUALS[ritualKey];
+     const result=e.side==="e"&&e.recovered?"Une carte du cimetière est récupérée en main.":clean(e.result);
+     return {title:who+(e.side==="p"?" déclenches ":" déclenche ")+(r?.label||"un sacrifice astral")+".",description:clean(r?.desc),result:result===r?.label?"":result};
+   }
+   if(e.kind==="effectsB2")return {title:"Effets actifs pendant le combat",description:clean(e.result),result:""};
+   return null;
+ }
+ const noticeText=n=>[n.title,n.description,n.result].filter(Boolean).join("\n");
+ const oldCinema=nextCinema;
+ nextCinema=function(...args){
+   const out=oldCinema.apply(this,args),n=cinemaCurrent?.effectNotice;
+   const el=n&&document.querySelector("#cinema .cine-sub");
+   if(el){
+     el.textContent=[n.title,n.description,n.result].filter(Boolean).join(" — ");
+     Object.assign(el.style,{position:"relative",zIndex:"20",maxWidth:"min(96%,900px)",maxHeight:"34vh",overflow:"auto",whiteSpace:"normal",overflowWrap:"anywhere",font:"600 clamp(12px,2.7vw,18px)/1.35 system-ui",background:"#101526f2",padding:"8px 12px",border:"1px solid #d5ad70",borderRadius:"8px",color:"#ffe4ae"});
+     // Extend the current scene, preserving the existing next-scene callback.
+     const delay=Math.min(18000,Math.max(3500,el.textContent.length*36));
+     clearTimeout(cinemaTimer);cinemaTimer=setTimeout(()=>{const e=cinemaCurrent;if(e?.slot!==undefined){const tile=document.querySelector('[data-side="'+e.side+'"][data-zone="'+(e.zone||'mon')+'"][data-slot="'+e.slot+'"]');if(tile){tile.classList.add("landed");setTimeout(()=>tile.classList.remove("landed"),850);}}nextCinema();},delay);
+   }
+   return out;
+ };
  const prevLog=log;
  log=function(message){
    const r=prevLog(message),g=game;
@@ -40,6 +74,8 @@
  enqueue=function(e){
    const g=game;
    if(g&&e){
+     const n=effectNotice(g,e);
+     if(n){e={...e,effectNotice:n};lastEffect.set(g,n);}
      const s=e.side==="e"?"e":e.side==="p"?"p":"system";
      // Never use e.id for hidden poses; never disclose the ingredients of fusions.
      if(e.kind==="hidden")safe(g,"pose",s,actor(s)+" pose une carte face cachée.");
@@ -48,12 +84,8 @@
        const count=Array.isArray(e.steps)?e.steps.filter(x=>x.kind==="fusion").length:0;
        if(count)safe(g,"fusion",s,actor(s)+" réalise une fusion"+(count>1?" en chaîne ("+count+" étapes)":"")+".");
        else safe(g,"effect",s,actor(s)+" réalise une combinaison de cartes.");
-     }else if(e.kind==="equip15")safe(g,"effect",s,actor(s)+" équipe "+cardName(e.target)+" avec "+cardName(e.id)+".");
+     }else if(n)safe(g,"effect",s,noticeText(n));
      else if(e.kind==="grave15")safe(g,"effect",s,actor(s)+" envoie "+(Array.isArray(e.ids)?e.ids.length:0)+" carte(s) au cimetière.");
-     else if(e.kind==="trap26")safe(g,"effect",s,actor(s)+" déclenche un piège ou une protection.");
-     else if(e.kind==="magic"||e.kind==="terrain")safe(g,"effect",s,actor(s)+" active "+cardName(e.id)+".");
-     else if(e.kind==="ritual")safe(g,"effect",s,actor(s)+" effectue un sacrifice.");
-     else if(e.kind==="effectsB2")safe(g,"effect",s,"Effets actifs pendant le combat.");
    }
    if(g&&e?.c18Rejected?.length)safe(g,"effect",e.side==="e"?"e":"p",actor(e.side)+" envoie "+e.c18Rejected.length+" carte(s) incompatible(s) au cimetière.");
    return prevEnqueue(e);
@@ -88,7 +120,9 @@
  const prevDuel=duelHTML;
  duelHTML=function(...args){
    const h=prevDuel.apply(this,args);
-   return game?h.replace('<div class="tools3">','<div class="tools3"><button type="button" onclick="openV133History()" '+(busy||cinemaRunning||cinemaScheduled?"disabled":"")+'>Historique</button>'):h;
+   const n=game&&!fxSpeed?lastEffect.get(game):null;
+   const banner=n?'<aside role="status" style="border:1px solid #b49a65;border-radius:8px;padding:8px;margin:4px 0;background:#171c2f;color:#ffe4ae;font-size:13px"><strong>'+esc(n.title)+'</strong>'+[n.description,n.result].filter(Boolean).map(t=>'<div>'+esc(t)+'</div>').join("")+'</aside>':"";
+   return game?h.replace('<div class="tools3">',banner+'<div class="tools3"><button type="button" onclick="openV133History()" '+(busy||cinemaRunning||cinemaScheduled?"disabled":"")+'>Historique</button>'):h;
  };
  let resultMarkup=null,resultGame=null;
  function open(category="all",fromResult=false,markup=null){
@@ -99,7 +133,7 @@
    const g=game,b=get(g),rows=b.list(category).reverse(),stats=b.summary();
    const filters=["all",...AstralysHistory.categories].map(k=>'<button class="'+(k===category?"active":"")+'" onclick="filterV133History(\''+k+'\')">'+labels[k]+'</button>').join("");
    const delta=(n,who)=>n?'<small>'+esc(who)+' : '+(n>0?"+":"")+n+' PV</small>':"";
-   const body=rows.map(e=>'<article class="v133-history-row"><small>Tour '+e.turn+' · '+labels[e.category]+'</small><strong>'+esc(e.text)+'</strong>'+delta(e.playerDelta,"Toi")+delta(e.enemyDelta,"Adversaire")+'</article>').join("");
+   const body=rows.map(e=>'<article class="v133-history-row"><small>Tour '+e.turn+' · '+labels[e.category]+'</small><strong>'+esc(e.text.split("\n")[0])+'</strong>'+e.text.split("\n").slice(1).map(t=>'<div style="font-size:0.94em;font-weight:400;margin-top:5px;line-height:1.35">'+esc(t)+'</div>').join("")+delta(e.playerDelta,"Toi")+delta(e.enemyDelta,"Adversaire")+'</article>').join("");
    showModal('<section class="v133-history"><h2>Historique du duel</h2><p>'+stats.entries+' actions enregistrées'+(stats.dropped?' · '+stats.dropped+' anciennes actions retirées':'')+'</p>'+
      (g.over?'<div class="v133-history-summary"><p>Attaques : '+stats.attacks.p+' / '+stats.attacks.e+'</p><p>Actions de fusion : '+stats.fusions.p+' / '+stats.fusions.e+'</p><p>PV finaux : '+g.p.hp+' / '+g.e.hp+'</p></div>':'')+
      '<div class="v133-history-filters">'+filters+'</div><div class="v133-history-list">'+(body||'<p>Aucune action dans cette catégorie.</p>')+'</div><button onclick="closeV133History()">'+(resultMarkup?"Retour au résultat":"Fermer")+'</button></section>');
