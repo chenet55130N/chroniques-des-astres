@@ -62,17 +62,45 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
    console.log("PASS official "+name+": 36 legacy states automatically copied, exact data/settings preserved, subsequent progression never overwritten, preview/test keys unchanged.");
    await ctx.close();
   }
+  // New invited player: guide before joining, navigation, persistence and manual replay.
+  const guest=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+  const guidePage=await guest.newPage(),guideErrors=[];
+  guidePage.on("pageerror",e=>guideErrors.push(String(e)));
+  await guidePage.goto(origin+"/astralys-beta/duel/#ABCDEFG",{waitUntil:"domcontentloaded"});
+  const guide=guidePage.locator("#duelGuide");
+  await guide.waitFor({state:"visible"});
+  assert.equal(await guidePage.locator("#code").inputValue(),"ABCDEFG");
+  assert.match(await guide.innerText(),/8 000 PV/);
+  await guidePage.locator("#duelGuideNext").click();
+  assert.match(await guide.innerText(),/Tes cartes/);
+  await guidePage.locator("#duelGuidePrev").click();
+  assert.match(await guide.innerText(),/Ta mission/);
+  for(let i=0;i<5;i++)await guidePage.locator("#duelGuideNext").click();
+  assert.match(await guide.innerText(),/À toi de jouer/);
+  await guidePage.locator("#duelGuideNext").click();
+  await guide.waitFor({state:"hidden"});
+  await guidePage.reload({waitUntil:"domcontentloaded"});
+  assert.equal(await guide.isVisible(),false);
+  await guidePage.getByRole("button",{name:"Comment jouer ? · 2 min"}).click();
+  await guide.waitFor({state:"visible"});
+  await guidePage.setViewportSize({width:844,height:390});
+  assert.ok(await guide.evaluate(el=>el.getBoundingClientRect().height<=innerHeight));
+  await guidePage.locator("#duelGuideSkip").click();
+  await guide.waitFor({state:"hidden"});
+  assert.deepEqual(guideErrors,[]);
+  await guest.close();
+  console.log("PASS invited-player quick guide, navigation, opt-out, manual replay and landscape.");
   const offline=await browser.newContext(),p=await offline.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));
   await p.goto(origin+"/astralys-beta/",{waitUntil:"domcontentloaded"});
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-duel-online-3";
+  const releaseCache="astralys-beta-local-v18-official-3-duel-online-guide-1";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
-  assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-2"), "Clean up the superseded release cache");
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
-   return Promise.all(["index.html","client.js?v=online2","deck-source.js?v=online1","touch.js?v=online1"]
+   return Promise.all(["index.html","client.js?v=online3","deck-source.js?v=online1","touch.js?v=online1","guide.js?v=1","arena-view.js?v=3"]
     .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
   },releaseCache);
   for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);

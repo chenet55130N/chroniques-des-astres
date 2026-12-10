@@ -68,7 +68,7 @@ const AstralysDuelView = (() => {
     }).join('');
     const menu='<details class="tableMenu duel-menu"><summary aria-label="Menu de la partie">Menu</summary><div>'+
       '<p><b>Duel '+esc(room.code)+'</b></p>'+button('Partager l’invitation','invite')+(activeUnit?button('Détails de la carte','selectedDetails'):'')+
-      button('Activer / couper les cinématiques','effects')+(!b.over?button('Abandonner','forfeit','class="quiet"'):'')+'</div></details>';
+      '<button type="button" data-duel-guide>Comment jouer ?</button>'+button('Activer / couper les cinématiques','effects')+(!b.over?button('Abandonner','forfeit','class="quiet"'):'')+'</div></details>';
     const activeCard=selected.length?b.mine.hand[selected.at(-1)]:activeUnit?.card||null;
     const mainAction=can?(b.played?button('Fin du tour','end','class="gold"'):'<button type="button" disabled>Pose obligatoire</button>'):'<button type="button" disabled>Tour adverse</button>';
     const secondary=activeUnit&&can?button('Attaque / défense','selectedStance'):(attacker!==null||selected.length)?button('Annuler','cancelChoice','class="quiet"'):

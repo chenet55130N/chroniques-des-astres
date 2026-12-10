@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="../astralys-icon-v2-180.png">
   <link rel="icon" href="../astralys-icon-v2-32.png"><link rel="stylesheet" href="duel.css">
   <link rel="stylesheet" href="arena.css?v=2">
-  <script src="arena-view.js?v=2" defer></script>
+  <script src="arena-view.js?v=3" defer></script>
   <link rel="stylesheet" href="solo-cine.css?v=1">
   <link rel="stylesheet" href="../v13/presentation/cinema/celestial18.css">
   <link rel="stylesheet" href="../v13/presentation/cinema/harmony183.css">
@@ -19,7 +19,28 @@
   <link rel="stylesheet" href="touch.css?v=online1">
   <script src="deck-source.js?v=online1" defer></script>
   <script src="touch.js?v=online1" defer></script>
-  <script src="client.js?v=online2" defer></script>
+  <script src="client.js?v=online3" defer></script>
+  <script src="guide.js?v=1" defer></script>
+  <style>
+    #duelGuide{width:min(540px,94vw);max-width:94vw;max-height:92dvh;padding:clamp(.65rem,3vw,1.3rem);background:radial-gradient(ellipse at top,#35264e,#161329 55%,#111522);border:1px solid #e8c78a;color:#f7ecd5;overflow:auto;box-shadow:0 12px 55px #080611bb}
+    #duelGuide::backdrop{background:#080713dc}
+    #duelGuide .guide-brand{text-align:center;color:#e8c78a;font:700 1.15rem Georgia,serif;letter-spacing:.16em;margin:0}
+    #duelGuide .guide-kicker{text-align:center;color:#c7c3d6;font-size:.8rem;margin:.3rem 0 .65rem}
+    #duelGuide h2{color:#f5dcad;margin:.4rem 0 .55rem;font-size:clamp(1.15rem,4vw,1.55rem)}
+    #duelGuide .guide-page{min-height:8rem;font-size:clamp(.9rem,2.7vw,1rem);line-height:1.45}
+    #duelGuide .guide-page p{margin:0 0 .55rem}
+    #duelGuide .guide-icon{display:inline-block;color:#e8c78a;font-size:1.5rem;margin-right:.35rem}
+    #duelGuide .guide-progress{display:flex;gap:.3rem;margin:.55rem 0}
+    #duelGuide .guide-progress span{height:5px;border-radius:4px;background:#574466;flex:1}
+    #duelGuide .guide-progress span.active{background:#e8c78a}
+    #duelGuide .guide-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:.4rem;align-items:center}
+    #duelGuide .guide-nav button{padding:.45rem;min-height:42px}
+    #duelGuide .guide-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.4rem;margin-top:.6rem}
+    #duelGuide .guide-foot label{font-size:.82rem;margin:0;display:flex;align-items:center;gap:.35rem}
+    #duelGuide .guide-foot input{width:auto;margin:0;accent-color:#e8c78a}
+    #duelGuide .guide-foot button{font-size:.82rem;min-height:36px;padding:.3rem .6rem}
+    @media(max-height:500px){#duelGuide .guide-page{min-height:0}#duelGuide .guide-kicker{margin:.15rem 0}#duelGuide h2{margin:.2rem 0}#duelGuide .guide-progress{margin:.3rem 0}}
+  </style>
 </head>
 <body>
   <header class="duel-app-header"><a href="../" aria-label="Retour à Astralys"><img src="../assets/logo.svg" alt="Astralys"></a><span>Multijoueur en ligne</span></header>
@@ -32,10 +53,29 @@
       <div class="entry"><button id="create" class="gold">Créer un duel</button><form id="joinForm">
         <label for="code">Code de ton adversaire</label><div class="join"><input id="code" spellcheck="false" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="7 caractères" required><button>Rejoindre</button></div>
       </form></div>
+      <button type="button" class="quiet" data-duel-guide>Comment jouer ? · 2 min</button>
       <details><summary>Règles du duel amical</summary><p>8 000 PV, cinq cartes en main, Une pose ou une fusion est obligatoire à chaque tour, sauf effet de carte. Les attaques commencent au deuxième tour. Monstres, magies classiques, terrains, pièges et équipements sont admis. Les deux joueurs peuvent utiliser le même deck de prêt. Les pactes et sacrifices suivent les règles du solo. Les fragments peuvent être utilisés en duel. L’assemblage contre Néantor reste réservé à la campagne. La victoire amicale ne donne aucune récompense de campagne.</p></details>
     </section>
     <section id="room" hidden></section>
   </main>
+  <dialog id="duelGuide" aria-labelledby="duelGuideTitle">
+    <p class="guide-brand">ASTRALYS</p>
+    <p class="guide-kicker">Apprends à jouer en 2 minutes</p>
+    <div class="guide-progress" aria-hidden="true"></div>
+    <section class="guide-page" aria-live="polite">
+      <h2 id="duelGuideTitle"></h2>
+      <div id="duelGuideText"></div>
+    </section>
+    <div class="guide-nav">
+      <button type="button" id="duelGuidePrev" class="quiet">Précédent</button>
+      <span id="duelGuideCount" aria-label="Progression">1 / 6</span>
+      <button type="button" id="duelGuideNext" class="gold">Suivant</button>
+    </div>
+    <div class="guide-foot">
+      <label><input id="duelGuideNever" type="checkbox"> Ne plus afficher automatiquement</label>
+      <button type="button" id="duelGuideSkip" class="quiet">Passer / fermer</button>
+    </div>
+  </dialog>
   <div id="cinema" hidden aria-label="Cinématique"></div>
   <dialog id="choice"><div id="choiceBody"></div><p id="choiceError" role="alert" hidden></p><button id="closeChoice" class="quiet">Fermer</button></dialog>
 </body></html>

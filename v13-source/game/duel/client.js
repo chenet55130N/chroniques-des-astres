@@ -280,7 +280,7 @@ function paint() {
   if (room.phase === 'waiting') {
     area.innerHTML = '<div class="panel waiting"><h1>En attente de ton adversaire</h1><p>Partage ce code avec le deuxième joueur.</p>' +
       `<strong class="inviteCode">${room.code}</strong>` + '<div class="actions">' + button('Partager l’invitation','invite','class="gold"') +
-      button('Annuler le duel','forfeit','class="quiet"') + '</div></div>'; return;
+      '<button type="button" data-duel-guide class="quiet">Comment jouer ?</button>'+button('Annuler le duel','forfeit','class="quiet"') + '</div></div>'; return;
   }
   if (room.phase === 'closed') { area.innerHTML = '<div class="panel waiting"><h1>Duel annulé</h1>' + button('Retour aux duels','forget') + '</div>'; return; }
   const openMenu=!!area.querySelector('.duel-menu[open]');
