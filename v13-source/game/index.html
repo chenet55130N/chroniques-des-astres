@@ -701,6 +701,105 @@ body.pr12-session.in-arena .stage3.pr12compact.ui122compact .ui122bar{grid-row:5
 .duel-online-caption small{color:#d8d1e5;font-size:clamp(10px,2.9vw,13px);line-height:1.25}
 .duel-online-tile:hover{border-color:#ffe3a1}
 .duel-online-tile:focus-visible{outline:2px solid #ffe3a1;outline-offset:3px}
+</style><style id="astralys-celestial-home">
+/* Home only — celestial royal treatment, inspired by the approved mock-up.
+   Use the official crown illustration as continuous art, not a pasted card. */
+body:has(.ui12home .ui12hero){
+ min-height:100dvh;
+ background:linear-gradient(180deg,#0d1026 0%,#111329 53%,#12132bed 70%,#17143591 87%,#0d102636 100%),url("./assets/astralis-9.webp") center bottom/min(100%,900px) auto no-repeat,#0d1026;
+}
+body:has(.ui12home .ui12hero)>header{
+ background:linear-gradient(90deg,#0c1027e8 0%,#12132aab 45%,#1d143c30 100%),linear-gradient(0deg,#101126 0%,transparent 70%),url("./assets/astralis-9.webp") center 4%/cover;
+ border-bottom:1px solid #bc9557;box-shadow:0 6px 26px #0505128a;
+}
+body:has(.ui12home .ui12hero)>header::after{
+ content:"✦";position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);z-index:2;
+ color:#ffe3a2;font-size:19px;line-height:20px;text-shadow:0 0 9px #f6b95b;pointer-events:none;
+}
+body:has(.ui12home .ui12hero)>header .brand{
+ color:#ffdf9a;text-shadow:0 1px 2px #402014,0 0 11px #ffd27b80,0 0 24px #e6a14a55;
+ font-family:Georgia,serif;letter-spacing:.045em;
+}
+body:has(.ui12home .ui12hero)>header .sub{color:#eddbb6}
+body:has(.ui12home .ui12hero) #nav.ui12nav>button,
+body:has(.ui12home .ui12hero) #nav.ui12nav>.ui12menu>summary{
+ border-color:#c4a06a;border-radius:10px;background:linear-gradient(180deg,#423653b8,#191c37e8);
+ color:#fff1df;box-shadow:inset 0 1px 0 #f7d9a14d,0 3px 9px #05061188;
+ font-family:Georgia,serif;
+}
+body:has(.ui12home .ui12hero) #nav.ui12nav>button.active{
+ background:linear-gradient(180deg,#68514c,#28213c);
+ color:#ffe09b;border-color:#ffe2a1;box-shadow:inset 0 0 8px #f9c76868,0 0 9px #f9c76870;
+}
+.ui12home:has(.ui12hero){gap:13px;padding:3px 0 5px}
+.ui12home .ui12hero{
+ --home-art-height:clamp(155px,51vw,350px);
+ position:relative;isolation:isolate;overflow:hidden;
+ display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:flex-start;
+ min-height:0;padding:0 clamp(12px,4.2vw,28px) clamp(18px,4vw,27px);gap:10px;
+ background:radial-gradient(ellipse at 50% 58%,#382454 0%,#1e193c 42%,#12132c 75%);
+ border:1px solid #e8ba70;border-radius:clamp(16px,5vw,25px);
+ box-shadow:inset 0 0 0 2px #151329,inset 0 0 0 3px #c79d616b,0 5px 16px #0506118f,0 0 10px #d9a84d24;
+}
+.ui12home .ui12hero .ui12crownLogo{
+ position:static;display:block;width:min(100%,560px);max-width:none;margin:0;
+ padding-top:calc(var(--home-art-height) - 13px);line-height:0;transform:none;
+}
+.ui12home .ui12hero .ui12crownLogo .ui12unifiedCrown{
+ position:absolute;z-index:-1;inset:0 0 auto;display:block;
+ width:100%;max-width:none;height:var(--home-art-height);max-height:none;aspect-ratio:auto;
+ object-fit:cover;object-position:center 40%;border-radius:0;border:0;
+ mask-image:linear-gradient(to bottom,#000 0%,#000 76%,#000e 85%,transparent 100%);
+ filter:none;box-shadow:none;
+}
+.ui12home .ui12hero .ui12wordmark{
+ position:relative;z-index:1;display:block;width:100%;height:auto;
+ filter:drop-shadow(0 1px 1px #351709) drop-shadow(0 0 7px #f5bc6370);
+}
+.ui12home .ui12hero>p{
+ position:relative;max-width:95%;margin:0 0 2px;
+ font:italic clamp(14px,4vw,21px)/1.35 Georgia,serif;color:#fff4e0;
+ text-shadow:0 2px 6px #0b081b;
+}
+.ui12home .ui12hero>button.primary{
+ position:relative;isolation:isolate;display:block;width:100%;min-height:clamp(46px,12vw,66px);
+ padding:12px clamp(19px,5vw,36px);border:1px solid #fff1bd;border-radius:999px;
+ background:linear-gradient(180deg,#ffedb5 0%,#efc878 24%,#d9a249 67%,#f8d78e 100%);
+ color:#301f1b;font:700 clamp(15px,4.3vw,23px)/1.15 Georgia,serif;
+ box-shadow:inset 0 0 0 2px #a97030,inset 0 0 0 3px #fff0b5,inset 0 0 12px #fff0aa98,0 0 14px #f0bf6a55,0 4px 12px #080718bd;
+ text-shadow:0 1px 0 #ffedc0;
+}
+.ui12home .ui12hero>button.primary::before,.ui12home .ui12hero>button.primary::after{
+ content:"✦";position:absolute;top:50%;transform:translateY(-50%);
+ color:#fff2ce;font-size:clamp(12px,3vw,19px);text-shadow:0 0 5px #fff2ce,0 0 9px #c77620;pointer-events:none;
+}
+.ui12home .ui12hero>button.primary::before{left:10px}.ui12home .ui12hero>button.primary::after{right:10px}
+.ui12home .ui12progress,.ui12home .ui12stats{
+ position:relative;border:1px solid #d5ab71;border-radius:16px;
+ background:linear-gradient(100deg,#26213ee8,#171932c9);
+ box-shadow:inset 0 1px 0 #fff0c04d,0 3px 11px #0506118c;
+}
+.ui12home .ui12progress:not([open]){
+ background:linear-gradient(90deg,#221e3df5 0%,#221e3de8 53%,#201a3860 100%),url("./assets/astralis-9.webp") center 2%/cover;
+}
+.ui12home .ui12progress>summary{
+ padding:5px 4px;color:#ffe0a6;font:700 clamp(15px,4.2vw,21px)/1.35 Georgia,serif;
+ text-shadow:0 1px 4px #0d0a1a;
+}
+.ui12home .ui12stats{
+ display:flex;justify-content:center;align-items:center;gap:6px;padding:11px 6px;
+ color:#ffe9bc;font:clamp(12px,3.55vw,18px)/1.35 Georgia,serif;font-variant-numeric:tabular-nums;
+}
+.ui12home .ui12stats::before,.ui12home .ui12stats::after{content:"❧";color:#e8c178;font-size:20px;flex-shrink:0;text-shadow:0 0 7px #e6b75a55}
+.ui12home .ui12stats::after{transform:scaleX(-1)}
+body:has(.ui12home .ui12hero)>footer{color:#e7dfed;text-shadow:0 2px 5px #08091a;padding:14px 14px 30px}
+@media(orientation:landscape) and (max-height:550px){
+ .ui12home .ui12hero{--home-art-height:clamp(115px,38dvh,175px);padding-bottom:13px;gap:6px}
+ .ui12home .ui12hero .ui12crownLogo{width:min(70%,390px);max-width:none}
+ .ui12home .ui12hero .ui12crownLogo .ui12unifiedCrown{object-position:center 41%}
+ .ui12home .ui12hero>button.primary{min-height:42px;width:min(100%,490px)}
+}
+@media(prefers-reduced-motion:reduce){.ui12home .ui12hero *{animation:none!important}}
 </style></head><body><header><div><div class="brand">ASTRALYS</div><div class="sub">LA COURONNE BRISÉE • V18.3</div></div><nav id="nav"></nav></header><main id="app"></main><div id="overlay"></div><div id="cinema" aria-live="polite"></div><footer>Jeu original indépendant • sauvegarde locale • jouable hors connexion</footer><script src="./v13/domain/ai/mirror-profile.js"></script><script src="./v13/presentation/cinema/timing.js"></script><script src="./v13/domain/campaign/filter.js"></script><script src="./v13/domain/combat/outcome.js"></script><script src="./v13/domain/combat/rules.js"></script><script src="./v13/domain/economy/packs.js"></script><script src="./v13/domain/economy/rewards.js"></script><script src="./v13/presentation/cinema/render.js"></script><script src="./v13/presentation/cinema/celestial18.js"></script><script src="./v13/presentation/cinema/harmony183.js"></script><script src="./v13/domain/ai/personalities.js"></script><script src="./v13/domain/ai/deck-balance.js"></script><script src="./v13/domain/combat/fusion-lab.js"></script><script src="./v13/domain/campaign/trials.js"></script><script src="./v13/domain/campaign/trial-decks.js"></script><script src="./v13/core.js"></script><script src="./v13/infrastructure/storage/backup.js"></script><script src="./v13/infrastructure/storage/integrate.js"></script><script src="./v13/infrastructure/storage/recovery.js"></script><script src="./v13/presentation/storage/recovery-ui.js"></script><script src="./v13/domain/decks/book.js"></script><script src="./v13/domain/decks/analyzer.js"></script><script src="./v13/presentation/decks/manager.js"></script><script src="./v13/presentation/combat/preview.js"></script><script src="./v13/domain/combat/history.js"></script><script src="./v13/presentation/combat/history-ui.js"></script><script src="./v13/domain/economy/recycling.js"></script><script src="./v13/presentation/economy/recycling-ui.js"></script><script src="./v13/presentation/combat/fusion-lab-ui.js"></script><script src="./v13/domain/campaign/route.js"></script><script src="./v13/presentation/campaign/route-ui.js"></script><script src="./v13/domain/campaign/trial-runtime.js"></script><script src="./v13/presentation/campaign/trial-ui.js"></script><script>if(location.protocol!=="file:" && "serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Mode hors connexion indisponible",e));}</script><div aria-label="Version de test" style="position:fixed;top:2px;right:4px;z-index:999999;pointer-events:none;background:#573c13;color:#fff4ce;font:700 10px/1.5 system-ui;padding:1px 5px;border-radius:4px">V18.3 · TEST HARMONISATION</div><script id="pr12-portrait-sync">
 (()=>{const mq=window.matchMedia?.('(orientation:portrait)');if(!mq)return;let expanded=false,lastKey='';
 function sync(){const app=document.getElementById('app');const stage=app?.querySelector('.stage3');const mentor=app?.querySelector('.pr12mentor');if(!stage||!mentor)return;const compact=mq.matches;

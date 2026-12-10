@@ -52,6 +52,20 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
      },{raw:fixtures[i],old,next,settings});
      assert.equal(result.label,"V18.3 · OFFICIELLE");assert.ok(!result.title.includes("TEST"));
    }
+   // Home remains interactive; use real saved progress and the original crown artwork.
+   await p.getByRole("button",{name:"Accueil",exact:true}).click();
+   await p.locator(".ui12hero").waitFor({state:"visible"});
+   await p.waitForFunction(()=>document.querySelector(".ui12unifiedCrown")?.naturalWidth>0);
+   const home=await p.evaluate(()=>{
+     const hero=document.querySelector(".ui12hero"),image=hero.querySelector(".ui12unifiedCrown"),cta=hero.querySelector("button.primary");
+     return {art:image.getAttribute("src"),fullBleed:image.getBoundingClientRect().width>=hero.clientWidth-4,absolute:getComputedStyle(image).position==="absolute",rounded:parseFloat(getComputedStyle(cta).borderRadius)>100,overflow:document.documentElement.scrollWidth>innerWidth+2,stats:document.querySelector(".ui12stats").textContent,expected:save.wins+" victoires · "+save.losses+" défaites · "+save.stars+" étoiles"};
+   });
+   assert.equal(home.art,"./assets/astralis-9.webp");assert.ok(home.fullBleed&&home.absolute&&home.rounded&&!home.overflow);assert.equal(home.stats,home.expected);
+   await p.locator(".ui12progress>summary").click();assert.ok(await p.locator(".ui12progress").evaluate(el=>el.open));
+   await p.locator(".ui12progress>summary").click();assert.ok(!(await p.locator(".ui12progress").evaluate(el=>el.open)));
+   await p.locator(".ui12hero>button.primary").click();await p.getByRole("heading",{name:"Parcours de campagne"}).waitFor({state:"visible"});
+   await p.getByRole("button",{name:"Accueil",exact:true}).click();
+   console.log("PASS celestial home "+name+": real crown background, dynamic stats, responsive layout and functional controls.");
    const raw=fixtures.at(-1);
    await p.evaluate(()=>{save.stars+=7;save.c11.stars+=7;persist();});
    const upgraded=await p.evaluate(k=>localStorage.getItem(k),next);
@@ -96,10 +110,11 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-crown-fragments-effects";
+  const releaseCache="astralys-beta-local-v18-official-3-celestial-home";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-crown-fragments-effects"), "Clean up the previous crown release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
    return Promise.all(["index.html","client.js?v=online3","deck-source.js?v=online1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3"]
