@@ -96,9 +96,10 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-duel-online-guide-2";
+  const releaseCache="astralys-beta-local-v18-official-3-crown-fragments-effects";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
    return Promise.all(["index.html","client.js?v=online3","deck-source.js?v=online1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3"]
