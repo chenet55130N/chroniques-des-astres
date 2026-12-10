@@ -36,6 +36,30 @@ function setView(v){
  if(!safe()||screen!=="campaign"||!["map","list"].includes(v))return false;
  view=v;try{localStorage.setItem(key,v);}catch(_){}render();return true;
 }
+// The campaign mask is the sole source of truth; never infer possession from the deck.
+function fragmentsHTML(){
+ const mask=state11().fragments;
+ const shortName=f=>f.name.replace(/^Fragment (?:de l’|de la |du |des )?/,"").replace(/^lunaire$/,"Lune");
+ const count=R11.fragments.filter(f=>!!(mask&f.bit)).length;
+ const tiles=R11.fragments.map(f=>{
+  const acquired=!!(mask&f.bit),c=cards[f.id];
+  return '<button type="button" class="v134-fragment '+(acquired?'acquired':'missing')+'" data-campaign-fragment="'+esc(f.id)+'" data-acquired="'+acquired+'" aria-label="'+esc(f.name+' — '+(acquired?'Obtenu':'À obtenir'))+'" onclick="v134FragmentDetail(\''+esc(f.id)+'\')" style="min-width:0;padding:4px 2px;display:grid;grid-template-rows:auto auto auto;gap:3px;align-content:start;justify-items:center;border:1px solid '+(acquired?f.color:'#585866')+';background:'+(acquired?'radial-gradient(ellipse at 50% 20%,'+f.color+'26,#171a2a 78%)':'#151824')+';border-radius:8px;box-shadow:'+(acquired?'0 0 7px '+f.color+'35':'none')+'"><img src="'+esc(art(c))+'" alt="" style="width:100%;aspect-ratio:1;object-fit:contain;filter:'+(acquired?'none':'grayscale(1) brightness(.53)')+';border-radius:5px"><strong style="font-size:clamp(10px,2.7vw,13px);line-height:1.15;overflow-wrap:anywhere;color:'+(acquired?'#f6dfad':'#b0aebb')+'">'+esc(shortName(f))+'</strong><small style="font-size:10px;line-height:1.15;color:'+(acquired?'#b9e8b8':'#aaa8b6')+'">'+(acquired?'✓ Obtenu':'À obtenir')+'</small></button>';
+ }).join("");
+ return '<section aria-label="Fragments de la Couronne" style="margin:12px 0 16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px"><h3 style="margin:0;font-size:1.05rem">Fragments de la Couronne</h3><small>'+count+'/8</small></div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">'+tiles+'</div></section>';
+}
+function fragmentDetail(id){
+ if(!safe()||screen!=="campaign")return false;
+ const f=R11.fragments.find(x=>x.id===id);if(!f)return false;
+ const acquired=!!(state11().fragments&f.bit),c=cards[id];
+ showModal('<section style="text-align:center"><h2>'+esc(f.name)+'</h2><img src="'+esc(art(c))+'" alt="'+esc(f.name)+'" style="width:min(65%,220px);max-height:35vh;object-fit:contain;'+(acquired?'':'filter:grayscale(1) brightness(.65)')+'"><p><b>'+(acquired?'✓ Fragment obtenu':'Fragment à obtenir')+'</b></p>'+(acquired?'<p>'+esc(c.desc.replace(/\\s*Réglages expérimentaux RC4\\./g,""))+'</p>':'<p>Poursuis le chapitre I pour obtenir ce fragment.</p>')+'<button onclick="closeModal()">Retour à la campagne</button></section>');
+ return true;
+}
+const oldSealsHTML=celSealsHTML;
+celSealsHTML=function(...args){
+ const seals=oldSealsHTML.apply(this,args);
+ return screen==="campaign"?fragmentsHTML()+'<h3 style="margin:4px 0 8px;font-size:1.05rem">Sceaux d’union astrale</h3>'+seals:seals;
+};
+globalThis.v134FragmentDetail=fragmentDetail;
 const oldCampaign=campaign;
 campaign=function(){
  if(screen!=="campaign"||!safe())return oldCampaign();
