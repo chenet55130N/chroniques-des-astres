@@ -59,7 +59,28 @@ const creatureArt=["./art/bde9982ed537d78cd0221772.webp", "./art/ecaeb5d71f396a2
 const extraArt={"F0a": "./art/333191509104b513ff95091a.webp", "F0b": "./art/333191509104b513ff95091a.webp", "F3a": "./art/03a41444c25b4f7cfd51a571.webp", "F3b": "./art/03a41444c25b4f7cfd51a571.webp", "M0_2": "./art/03a41444c25b4f7cfd51a571.webp", "F1a": "./art/63c1e6d078ca1777d464a45d.webp", "F1b": "./art/63c1e6d078ca1777d464a45d.webp", "M8_2": "./art/84c68e4c4e22fa375fc3ca0f.webp", "F14a": "./art/84c68e4c4e22fa375fc3ca0f.webp", "F14b": "./art/84c68e4c4e22fa375fc3ca0f.webp", "M9_1": "./art/0a1345c4d98e33a44ab98956.webp", "M6_0": "./art/dd8d232483285a277e0208ea.webp", "F33a": "./art/dd8d232483285a277e0208ea.webp", "F33b": "./art/dd8d232483285a277e0208ea.webp", "P2": "./art/5074b89c125b4f988a6db2ad.webp", "P3": "./art/5074b89c125b4f988a6db2ad.webp", "E2": "./art/5074b89c125b4f988a6db2ad.webp", "X0": "./art/45abb5c3e900473d38bff2c7.webp", "X1": "./art/45abb5c3e900473d38bff2c7.webp", "X2": "./art/45abb5c3e900473d38bff2c7.webp"};
 const artCache={};function art(c){if(typeof pactArt10!=='undefined'&&pactArt10[c.id])return pactArt10[c.id];if(typeof individualArt!=='undefined'&&individualArt[c.id])return individualArt[c.id];if(extraArt[c.id])return extraArt[c.id];if(c.effect==='terrain')return creatureArt[[4,5,6,9,8][Number(c.id.slice(1))]];if(c.type==='monster')return creatureArt[c.f];if(artCache[c.id])return artCache[c.id];let seed=[...c.id].reduce((a,b)=>a*31+b.charCodeAt(0),7)>>>0;function r(n){seed=(seed*1664525+1013904223)>>>0;return seed%n}let hue=c.type==='monster'?COLORS[c.f]:c.type==='trap'?'#d18cbf':'#8fcdb8';let tier=c.tier||1,stars='';for(let i=0;i<32;i++)stars+=`<circle cx="${r(180)}" cy="${r(155)}" r="${r(2)+.4}" fill="#f1e7c9" opacity="${.2+r(6)/10}"/>`;let symbol=c.type==='monster'?shapes[c.f]:`<path d="M90 15L151 78 90 141 29 78Z"/><circle cx="90" cy="78" r="32" fill="#172339"/><path d="M90 46L111 90 69 90Z" fill="${hue}"/>`;let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="155" viewBox="0 0 180 155"><defs><radialGradient id="g"><stop stop-color="${hue}" stop-opacity=".8"/><stop offset="1" stop-color="#10182b"/></radialGradient><linearGradient id="m" x2=".8" y2="1"><stop stop-color="#fff0c8"/><stop offset=".4" stop-color="${hue}"/><stop offset="1" stop-color="#43516c"/></linearGradient></defs><rect width="180" height="155" fill="url(#g)"/>${stars}<g fill="none" stroke="${hue}" opacity=".55"><circle cx="90" cy="78" r="${55+tier*5}"/><circle cx="90" cy="78" r="${48+tier*5}"/><path d="M0 130L90 8 180 130Z M0 25L90 151 180 25Z"/></g><g transform="translate(${r(9)-4} ${r(6)-3})" fill="url(#m)" stroke="#ebd8a6" stroke-width="${tier>2?1.7:1}" stroke-linejoin="round">${symbol}</g>${tier>=3?'<path d="M4 4H35M4 4V35M176 4H145M176 4V35M4 151H35M4 151V120M176 151H145M176 151V120" stroke="#f9e2a8" stroke-width="2" fill="none"/>':''}</svg>`;return artCache[c.id]='data:image/svg+xml,'+encodeURIComponent(svg);}
 function cardHTML(c,opt={}){if(!c)return '';if(opt.hidden)return `<div class="back"><span>✦</span><small>${opt.flag||''}</small></div>`;return `<div class="card ${c.type} ${c.effect==='equip'?'equip7':c.effect==='terrain'?'terrain7':''} tier${c.tier??0} ${c.id.startsWith('F')?'fused':''} ${opt.pick?'pick':''}" ${opt.click?`onclick="${opt.click}"`:''} role="${opt.click?'button':'img'}" aria-label="${esc(c.name)}"><div class="cardname">${esc(c.name)}</div>${c.type==='monster'?`<div class="cardstars">${'✦'.repeat(c.tier+2)}</div>`:''}<img class="art" src="${art(c)}" alt=""><div class="kind">${c.type==='monster'?FAMILIES[c.f][0]+' · '+c.stars.map(s=>SYM[s]).join(' '):c.type==='pact'?'Pacte':c.type==='magic'?'Magie':'Piège'}</div><div class="numbers">${c.type==='monster'?`<span>A ${opt.atk??c.atk}</span><span>D ${opt.def??c.def}</span>`:`<span>${esc(c.effect==='equip'?'A +'+c.a+' / D +'+c.d:c.effect==='terrain'?'A +'+c.a+' / D +'+c.d:c.type==='trap'?'Réaction':'Sort')}</span>`}</div>${opt.order?`<span class="order">${opt.order}</span>`:''}${opt.flag?`<span class="flag">${opt.flag}</span>`:''}</div>`;}
-function showModal(html){modalOpen=true;$('overlay').innerHTML=`<div class="overlay"><section class="modal">${html}</section></div>`;}
+// A single navigation affordance for modal windows, delegating to the existing action.
+function modalBackAction(modal){
+ const buttons=Array.from(modal.querySelectorAll('button')).filter(b=>!b.disabled&&b.getAttribute('aria-disabled')!=='true'&&!b.classList.contains('danger')&&!b.closest('[hidden],details:not([open]),.modalBackBarV4'));
+ const label=b=>b.textContent.trim().replace(/\s+/g,' ');
+ const ranks=[/^retour(?:\s|$)/i,/^annuler(?:\s|$)/i,/^fermer(?:\s|$)/i,/^reprendre$/i];
+ for(const pattern of ranks){
+  const found=buttons.filter(b=>pattern.test(label(b))&&typeof b.onclick==='function');
+  if(found.length)return found[found.length-1];
+ }
+ return null;
+}
+function installModalBack(modal){
+ if(!modal||modal.querySelector('.pr12videoBox'))return;
+ const initial=modalBackAction(modal);if(!initial)return;
+ const bar=document.createElement('div');bar.className='modalBackBarV4';
+ const back=document.createElement('button');back.type='button';back.className='modalBackButtonV4';back.setAttribute('aria-label','Retour en haut');back.textContent='← Retour';
+ // Keep the original label and handler, including draft cancellation or return to a parent window.
+ back.title=initial.textContent.trim();
+ back.addEventListener('click',()=>{const target=modalBackAction(modal);if(target&&modal.isConnected)target.click();});
+ bar.appendChild(back);modal.prepend(bar);
+}
+function showModal(html){modalOpen=true;$('overlay').innerHTML=`<div class="overlay"><section class="modal">${html}</section></div>`;installModalBack($('overlay').querySelector('.modal'));}
 function closeModal(){invocation91=null;modalOpen=false;$('overlay').innerHTML='';}
 
 function astralDominates(a){return STARS.findIndex((_,b)=>beats(a,b));}

@@ -78,6 +78,21 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
      return result.every(Boolean)&&api.unlock(pair,stats,[],"T0").unlocked&&!api.unlock(pair,{[pair[0].id]:{losses:9}},[],"T0").unlocked&&api.unlock(pair,{},[pair[1].id],"T0").unlocked&&before===JSON.stringify(save.deck);
    });
    assert.ok(gen,"Deck generator, unlock thresholds and active-deck preservation");
+   // Shared modal navigation: sticky at top, calls the real return action.
+   await p.evaluate(()=>{window.modalBackTest=0;showModal('<h2>Test retour</h2><div style="height:1500px"></div><button onclick="window.modalBackTest++;closeModal()">Retour</button>');});
+   const topBack=p.getByRole("button",{name:"Retour en haut",exact:true});
+   await topBack.waitFor({state:"visible"});
+   await p.evaluate(()=>{document.querySelector("#overlay .modal").scrollTop=900;});
+   const sticky=await p.evaluate(()=>{const modal=document.querySelector("#overlay .modal"),bar=modal.querySelector(".modalBackBarV4");return modal.scrollTop>0&&getComputedStyle(bar).position==="sticky"&&bar.getBoundingClientRect().top>=modal.getBoundingClientRect().top-1&&bar.getBoundingClientRect().top<modal.getBoundingClientRect().top+30;});
+   assert.ok(sticky,"Return remains at the top after scrolling");
+   await topBack.click();assert.equal(await p.evaluate(()=>window.modalBackTest),1);
+   await p.evaluate(()=>showModal('<h2>Confirmation</h2><button class="primary" onclick="window.modalBackTest++">Continuer</button>'));
+   assert.equal(await topBack.count(),0,"No invented exit for mandatory steps");
+   await p.evaluate(()=>closeModal());
+   await p.evaluate(()=>openV131Decks());
+   await topBack.waitFor({state:"visible"});
+   await topBack.click();
+   assert.equal(await topBack.count(),0);
    await p.evaluate(()=>openV131Decks());
    await p.getByRole("button",{name:"Création automatique",exact:true}).click();
    await p.locator("#forgeDecks").waitFor({state:"visible"});
@@ -146,7 +161,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-forge-v4";
+  const releaseCache="astralys-beta-local-v18-official-3-sticky-back";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");
