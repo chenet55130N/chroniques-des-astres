@@ -11,6 +11,7 @@ on:
       - 'v14-tests/touch-browser.cjs'
       - 'v14-tests/scratch-browser.cjs'
       - 'v14-tests/premium-cinema-browser.cjs'
+      - 'presentation-astralys/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -80,6 +81,10 @@ jobs:
         with:
           name: astralys-v183-real-cinema-captures
           path: ${{ runner.temp }}/cinema-captures
+      - name: Ajouter la fiche de présentation indépendante
+        run: |
+          mkdir -p site/presentation-astralys
+          cp presentation-astralys/index.html site/presentation-astralys/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
