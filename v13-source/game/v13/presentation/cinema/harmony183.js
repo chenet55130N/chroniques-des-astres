@@ -60,7 +60,8 @@ const AstralysHarmony183=(()=>{
  else s=short(sub);
  return {title:String(t||title),sub:s};
 };
- function concise(e,title,sub){const f=e.steps?.[0],id=e.kind==='fusion'&&f?(f.reverse||f.kind==='equipReverse'?f.a:f.b):e.id;return summary(e,title,sub,cards[id]||{});}
+ function hasDetails(e){return ['magic','ritual','trap26','terrain','equip15'].includes(e.kind)||e.kind==='fusion'&&['equip','equipReverse'].includes(e.steps?.[0]?.kind);}
+ function concise(e,title,sub){const f=e.steps?.[0],id=e.kind==='fusion'&&f?(f.reverse||f.kind==='equipReverse'?f.a:f.b):e.id;if(!hasDetails(e)&&e.kind!=='battle')return {title,sub:''};const result=summary(e,title,sub,cards[id]||{});if(e.kind==='ritual'&&e.ritualKey==='rebirth')result.sub=(e.side==='e'?'Adversaire':'Toi')+' : 3 monstres en défense · ATK/DEF ÷2 définitivement · sans attaque ce tour';return result;}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;}
  function start(screen,dur,event){
   stop();const root=screen?.querySelector('.h18backdrop');if(!root||reducedArena114())return;
@@ -72,5 +73,5 @@ const AstralysHarmony183=(()=>{
   }
   raf=requestAnimationFrame(tick);
  }
- return Object.freeze({backdrop,scene,preview,start,stop,concise});
+ return Object.freeze({backdrop,scene,preview,start,stop,concise,hasDetails});
 })();

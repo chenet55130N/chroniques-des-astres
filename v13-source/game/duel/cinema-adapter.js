@@ -64,7 +64,7 @@ function advance(){
   const scene=celestial||AstralysHarmony183.scene(e)||premiumCinema15(e);
   if(!scene){advance();return;}
   renderFrame(root,e,{...scene,cl:scene.cl||'h18 h18fallback premium15',speed,celestial});audio(e);
-  timer=setTimeout(advance,Math.min(4000,scene.dur/speed));
+  timer=setTimeout(advance,AstralysHarmony183.hasDetails(e)?Math.min(4000,scene.dur/speed):scene.dur/speed);
 }
 function accept(trail){
   const n=trail?.at(-1)?.n||0;
@@ -74,7 +74,7 @@ function accept(trail){
   if(!fxSpeed||reducedArena114())return;
   if(recent.length)for(const {cues} of recent.slice(-2))for(const e of cues){
     for(const c of e.cards||[])cards[c.id]=c;
-    if(queue.length<8)queue.push(e);
+    if(e.kind!=='effectsB2'&&queue.length<8)queue.push(e);
   }
   if(queue.length&&!cinemaCurrent)advance();
 }

@@ -165,7 +165,6 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
     {label:"offrande",e:{kind:"ritual",ids:[a,b],icon:"✦",result:"Offrande",side:"p"},selector:".h18offerings"},
     {label:"recuperation",e:{kind:"ritual",ids:[b],recovered:a,icon:"✧",result:"Carte récupérée",side:"p"},selector:".h18effect.recovery"},
     {label:"sort",e:{kind:"magic",id:spell.id,side:"p"},selector:".h18effect.spell"},
-    {label:"effets",e:{kind:"effectsB2",id:a,result:"+500 ATK",side:"p"},selector:".h18effect.buff"},
     {label:"piege",e:{kind:"trap26",id:trap.id,result:"Attaque annulée",side:"p"},selector:".h18effect.trap"},
     {label:"equipement",e:{kind:"equip15",id:x.yes,target:a,atk:500,def:350,side:"p"},selector:".h18effect.equip"},
     {label:"posture-defense",e:{kind:"stance",id:a,mode:"def",side:"p"},selector:".h18effect.stance"},
@@ -174,6 +173,10 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
     {label:"cachee",e:{kind:"hidden",id:a,mode:"def",side:"e"},selector:".h18effect.hidden"}
    ];
   });
+  // Active bonuses are already represented by effective combat statistics; no extra cinematic.
+  const compact=await p.evaluate(()=>{c18prepare([],1);enqueue({kind:"effectsB2",id:c18pair.out,result:"+500 ATK",side:"p"});const hidden=cinemaQueue.length===0&&!cinemaRunning&&!cinemaScheduled;const r=AstralysHarmony183.concise({kind:"ritual",ritualKey:"rebirth",side:"e"},"SACRIFICE ASTRAL","");const pose=AstralysHarmony183.concise({kind:"stance",side:"p",mode:"atk"},"POSTURE","longue description");return {hidden,r,pose};});
+  assert.ok(compact.hidden,"Active bonuses must not queue a cinematic");
+  assert.equal(compact.r.title,"RENAISSANCE COLLECTIVE");assert.match(compact.r.sub,/3 monstres en défense/);assert.doesNotMatch(compact.r.sub,/Recharge|Nécessite/);assert.equal(compact.pose.sub,"");
   for(const item of cases){
    await p.evaluate(({e,pre})=>{c18prepare([],pre?1:3);window.h18Before=JSON.stringify(game);enqueue(e);},item);
    const selector=item.pre?".h18pre":item.selector||".h18combat";
