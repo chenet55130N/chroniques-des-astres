@@ -81,11 +81,15 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
    await p.evaluate(()=>openV131Decks());
    await p.getByRole("button",{name:"Création automatique",exact:true}).click();
    await p.locator("#forgeDecks").waitFor({state:"visible"});
-   assert.equal(await p.locator("#forgeDecks input[type=range]").count(),4);
-   await p.evaluate(()=>{const el=document.getElementById("forgeSlider0");el.value="80";el.dispatchEvent(new Event("input",{bubbles:true}));});
-   assert.equal(await p.locator("#forgeATQ").textContent(),"80 %");
-   assert.equal(await p.locator("#forgeDEF").textContent(),"20 %");
+   assert.equal(await p.locator("#forgeDecks input[type=range]").count(),3);
+   await p.evaluate(()=>{const el=document.getElementById("forgeSlider0");el.value="40";el.dispatchEvent(new Event("input",{bubbles:true}));});
+   assert.equal(await p.locator("#forgeValue0").textContent(),"80 %");
+   assert.equal(await p.locator("#forgeCount0").textContent(),"40 cartes");
+   assert.equal(await p.locator("#forgeValue1").textContent(),"0 %");
+   assert.equal(await p.locator("#forgeValue2").textContent(),"20 %");
    assert.equal(await p.locator("#autoProfile").inputValue(),"custom");
+   // Use a quota already feasible with the real saved deck.
+   await p.evaluate(()=>{const n=save.deck.filter(id=>cards[id].type==="monster").length;const el=document.getElementById("forgeSlider2");el.value=String(50-n);el.dispatchEvent(new Event("input",{bubbles:true}));});
    await p.getByRole("button",{name:"Générer mon deck",exact:true}).click();
    await p.getByRole("heading",{name:"Composition du deck"}).waitFor({state:"visible"});
    const tiles=p.locator(".forgeCardGrid [data-forge-card]");
@@ -142,7 +146,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-forge-cards";
+  const releaseCache="astralys-beta-local-v18-official-3-forge-v4";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");

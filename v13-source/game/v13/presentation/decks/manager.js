@@ -125,41 +125,45 @@
  function autoOpen(seedSlot=null){
    if(guarded())return;
    const b=book(),seed=Number.isInteger(seedSlot)&&b.slots[seedSlot]?b.slots[seedSlot]:null;
-   draft=null;settings={profile:"balanced",terrainId:"",minimum:"",family:"",required:[],excluded:[],attackWeight:.5,priorities:[...auto.presets.balanced],seed:seed?seed.cards.slice():[],variant:0,seedName:seed?.name||""};autoForm();
+   draft=null;settings={profile:"balanced",terrainId:"",minimum:"",family:"",required:[],excluded:[],quotas:[20,20,10],fusionMode:"none",seed:seed?seed.cards.slice():[],variant:0,seedName:seed?.name||""};autoForm();
  }
  function autoForm(message=""){
    if(guarded()||!settings)return;
-   const opts=Object.entries({balanced:"Équilibré",atk:"Offensif",def:"Défensif",fusion:"Fusions maximales",survival:"Survie et contrôle",versatile:"Polyvalent",astral:"Astral",element:"Élémentaire",terrain:"Optimisé pour un terrain",custom:"Personnalisé"}).map(([k,v])=>'<option value="'+k+'" '+(settings.profile===k?"selected":"")+'>'+clean(v)+'</option>').join("");
+   const opts=Object.entries({balanced:"Équilibré",atk:"ATQ maximale",def:"DEF maximale",offensive:"Offensif",defensive:"Défensif",fusion:"Fusions maximales",survival:"Survie et contrôle",versatile:"Polyvalent",terrain:"Optimisé pour un terrain",custom:"Personnalisé"}).map(([k,v])=>'<option value="'+k+'" '+(settings.profile===k?"selected":"")+'>'+clean(v)+'</option>').join("");
    const terrains=terrainIds.map(id=>{const s=status(id);return '<option value="'+id+'" '+(!s.unlocked?"disabled ":"")+(settings.terrainId===id?"selected":"")+'>'+clean(cards[id].name)+' — '+(s.unlocked?"Débloqué":"Verrouillé : "+s.losses+"/10 défaites")+'</option>';}).join("");
    const progress=terrainIds.map(id=>{const s=status(id);return '<div style="margin:5px 0"><b>'+clean(cards[id].name)+'</b><small style="display:block">'+(s.unlocked?"Débloqué":Math.min(10,s.losses)+"/10 défaites ou 1 victoire")+'</small><progress style="width:100%" max="10" value="'+(s.unlocked?10:Math.min(10,s.losses))+'"></progress></div>';}).join("");
    const ownedIds=Object.keys(save.owned).filter(id=>save.owned[id]>0&&cards[id]).sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
    const req=ownedIds.map(id=>'<option value="'+clean(id)+'" '+(settings.required.includes(id)?"selected":"")+'>'+clean(cards[id].name)+'</option>').join("");
    const families=FAMILIES.map((f,i)=>'<option value="'+i+'" '+(String(settings.family)===String(i)?"selected":"")+'>'+clean(f[0])+'</option>').join("");
    const excludes=Object.entries(typeLabels).map(([k,v])=>'<label style="display:inline-block;margin:4px 8px 4px 0"><input type="checkbox" name="autoExclude" value="'+k+'" '+(settings.excluded.includes(k)?"checked":"")+'> '+v+'</label>').join("");
-   const [atk,power,fusion,support]=settings.priorities;
-   const slider=(i,name,value,color,desc)=>'<section style="margin:12px 0"><label for="forgeSlider'+i+'" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>'+name+'</b><strong id="forgeValue'+i+'" style="color:'+color+'">'+value+' %</strong></label><input id="forgeSlider'+i+'" aria-label="'+name+'" type="range" min="0" max="100" step="5" value="'+value+'" style="width:100%;height:28px;accent-color:'+color+';touch-action:pan-y" oninput="v131ForgeSlider('+i+',this.value)"><small>'+desc+'</small></section>';
-   const orientation='<section style="margin:14px 0"><h3>Orientation du deck</h3><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:#e9a079">Attaque <span id="forgeATQ">'+atk+' %</span></b><b style="color:#91baf0">Défense <span id="forgeDEF">'+(100-atk)+' %</span></b></div><div style="display:flex;overflow:hidden;height:10px;border-radius:8px;background:#91baf0;margin-top:8px"><div id="forgeBalance" style="width:'+atk+'%;background:#e9a079"></div></div><input id="forgeSlider0" aria-label="Orientation attaque / défense" type="range" min="0" max="100" step="5" value="'+atk+'" style="width:100%;height:28px;accent-color:#e9c681;touch-action:pan-y" oninput="v131ForgeSlider(0,this.value)"><small>ATQ + DEF = 100 % de la pondération.</small></section>';
-   showModal('<div class="v131-decks" id="forgeDecks"><h2>Forge des decks</h2><p>50 cartes · Ta collection'+(settings.seedName?' · Optimiser '+clean(settings.seedName):'')+'</p>'+(message?'<p role="alert">'+clean(message)+'</p>':'')+'<label>Stratégie prédéfinie <select id="autoProfile" style="width:100%" onchange="v131AutoChange()">'+opts+'</select></label><section class="v131-deck-row"><small>Les pourcentages indiquent l’importance de chaque critère dans la recherche, et non la proportion de cartes dans le deck.</small></section>'+orientation+slider(1,"Puissance des monstres",power,"#e9c681","Privilégier les monstres aux statistiques élevées.")+slider(2,"Potentiel de fusion",fusion,"#c8a4ee","Favoriser les combinaisons de cartes connues.")+slider(3,"Soutien stratégique",support,"#7fc6a2","Magies, pièges, équipements, soins et protections.")+'<section class="v131-deck-row"><label>Terrain de prédilection <select id="autoTerrain" style="width:100%" onchange="v131ForgeTerrain()"><option value="">Aucun terrain spécifique</option>'+terrains+'</select></label><small>Déblocage : 1 victoire ou 10 défaites cumulées contre l’apprenti et le maître.</small><details><summary>Progression des déblocages</summary>'+progress+'</details></section><details><summary>Paramètres avancés</summary><label>Minimum de monstres (vide = profil) <input id="autoMinimum" type="number" min="0" max="50" value="'+clean(settings.minimum)+'"></label><label>Famille privilégiée <select id="autoFamily"><option value="">Toutes</option>'+families+'</select></label><label>Cartes imposées (1 exemplaire par sélection) <select id="autoRequired" multiple size="5" style="width:100%">'+req+'</select></label><div>Exclure : '+excludes+'</div></details><section class="v131-deck-row"><small>Stratégie recherchée</small><strong id="forgeSummary">'+clean(forgeSummary())+'</strong></section><button class="primary" onclick="v131AutoGenerate()">Générer mon deck</button><button onclick="v131ForgeReset()">Réinitialiser</button><button onclick="openV131Decks()">Retour</button></div>');
+   const labels=["Attaque","Défense","Soutien stratégique"],colors=["#e9a079","#91baf0","#7fc6a2"],descs=["Monstres sélectionnés pour leur ATQ élevée.","Monstres sélectionnés pour leur DEF élevée.","Magies, pièges, équipements et autres soutiens."];
+   const sliders=labels.map((n,i)=>'<section style="margin:10px 0"><label for="forgeSlider'+i+'" style="display:flex;justify-content:space-between"><b>'+n+'</b><strong id="forgeValue'+i+'" style="color:'+colors[i]+'">'+(settings.quotas[i]*2)+' %</strong></label><input id="forgeSlider'+i+'" aria-label="'+n+'" type="range" min="0" max="50" step="1" value="'+settings.quotas[i]+'" style="width:100%;height:28px;accent-color:'+colors[i]+';touch-action:pan-y" oninput="v131ForgeSlider('+i+',this.value)"><small><b id="forgeCount'+i+'">'+settings.quotas[i]+' cartes</b> · '+descs[i]+'</small></section>').join("");
+   const fusion=["none","balanced","max"].map((k,i)=>'<label style="display:block;margin:8px 0"><input type="radio" name="forgeFusion" value="'+k+'" '+(settings.fusionMode===k?"checked":"")+' onchange="v131ForgeFusion(this.value)"> '+["Puissance maximale","Compromis puissance / fusions","Maximum de fusions connues"][i]+'</label>').join("");
+   const presets=Object.entries({atk:"ATQ maximale",def:"DEF maximale",offensive:"Offensif",defensive:"Défensif",balanced:"Équilibré",versatile:"Polyvalent"}).map(([k,n])=>'<button type="button" onclick="v131ForgeQuick(\''+k+'\')">'+n+'</button>').join("");
+   showModal('<div class="v131-decks" id="forgeDecks"><h2>Forge des decks V4</h2><p>50 cartes · Ta collection'+(settings.seedName?' · Optimiser '+clean(settings.seedName):'')+'</p>'+(message?'<p role="alert">'+clean(message)+'</p>':'')+'<section class="v131-deck-row"><b>Composition réelle du deck</b><small>Les pourcentages correspondent au nombre de cartes sur 50 : 80 % = 40 cartes. ATQ + DEF + soutien = 100 %. Une carte occupe une seule place, même si elle est forte en ATQ et DEF.</small></section><label>Stratégie prédéfinie <select id="autoProfile" style="width:100%" onchange="v131AutoChange()">'+opts+'</select></label>'+sliders+'<section class="v131-deck-row"><h3>Composition recherchée</h3><div id="forgeQuotaGraph" style="display:flex;align-items:center;gap:12px">'+quotaGraph(settings.quotas)+'</div><small>50/50 cartes · 100 %</small></section><div class="v131-deck-actions">'+presets+'</div><section class="v131-deck-row"><h3>Optimisation complémentaire</h3>'+fusion+'<small>La puissance maximale ne sacrifie aucune statistique pour les fusions. Les autres modes favorisent les recettes déjà découvertes.</small></section><section class="v131-deck-row"><label>Terrain de prédilection <select id="autoTerrain" style="width:100%" onchange="v131ForgeTerrain()"><option value="">Aucun terrain spécifique</option>'+terrains+'</select></label><small>Déblocage : 1 victoire ou 10 défaites cumulées contre l’apprenti et le maître. Les bonus et malus du terrain choisi sont pris en compte ; une carte Terrain nécessite une place de soutien.</small><details><summary>Progression des déblocages</summary>'+progress+'</details></section><details><summary>Paramètres avancés</summary><label>Minimum de monstres <input id="autoMinimum" type="number" min="0" max="50" value="'+clean(settings.minimum)+'"></label><label>Famille privilégiée <select id="autoFamily"><option value="">Toutes</option>'+families+'</select></label><label>Cartes imposées (1 exemplaire par sélection) <select id="autoRequired" multiple size="5" style="width:100%">'+req+'</select></label><div>Exclure : '+excludes+'</div></details><section class="v131-deck-row"><small>Stratégie recherchée</small><strong id="forgeSummary">'+clean(forgeSummary())+'</strong></section><button class="primary" onclick="v131AutoGenerate()">Générer mon deck</button><button onclick="v131ForgeReset()">Réinitialiser</button><button onclick="openV131Decks()">Retour</button></div>');
+ }
+ function quotaGraph(q){
+   const a=q[0]*2,b=(q[0]+q[1])*2,cs=["#e9a079","#91baf0","#7fc6a2"];
+   return '<div role="img" aria-label="Composition : '+q.join(" / ")+'" style="width:clamp(85px,27vw,140px);aspect-ratio:1;border-radius:50%;background:conic-gradient('+cs[0]+' 0% '+a+'%,'+cs[1]+' '+a+'% '+b+'%,'+cs[2]+' '+b+'% 100%);display:grid;place-items:center"><div style="width:65%;aspect-ratio:1;border-radius:50%;background:#151525;display:grid;place-content:center;text-align:center"><b>50</b><small>cartes</small></div></div><div style="flex:1;min-width:0">'+["Attaque","Défense","Soutien"].map((n,i)=>'<div style="display:flex;justify-content:space-between;gap:6px;color:'+cs[i]+'"><span>'+n+'</span><b>'+q[i]+'</b></div>').join("")+'</div>';
  }
  function forgeSummary(){
-   const [a,p,f,s]=settings.priorities;
-   return (a>=70?"Deck offensif":a<=30?"Deck défensif":"Deck équilibré")+(f>=75?" · Fusions prioritaires":p>=75?" · Monstres puissants":" · Puissance et synergies")+(s>=70?" · Soutien renforcé":"")+(settings.terrainId?" · "+cards[settings.terrainId]?.name:"");
+   const [a,d,s]=settings.quotas;
+   return (a>d?"Deck offensif":d>a?"Deck défensif":"Deck équilibré")+" · "+a+" ATQ / "+d+" DEF / "+s+" soutien"+(settings.terrainId?" · "+cards[settings.terrainId]?.name:"");
  }
  function forgeSlider(i,value){
-   if(guarded()||!settings||!Number.isInteger(i)||i<0||i>3)return;
-   const n=Math.max(0,Math.min(100,Number(value)));if(!Number.isFinite(n))return;
-   settings.priorities[i]=n;settings.profile="custom";
-   const el=id=>document.getElementById(id);
-   el("autoProfile").value="custom";
-   if(i===0){el("forgeATQ").textContent=n+" %";el("forgeDEF").textContent=(100-n)+" %";el("forgeBalance").style.width=n+"%";}
-   else el("forgeValue"+i).textContent=n+" %";
-   el("forgeSummary").textContent=forgeSummary();
+   if(guarded()||!settings||!Number.isInteger(i)||i<0||i>2)return;
+   const n=Math.max(0,Math.min(50,Math.round(Number(value))));if(!Number.isFinite(n))return;
+   const q=settings.quotas;
+   if(i===0){q[0]=n;q[2]=Math.min(q[2],50-n);q[1]=50-q[0]-q[2];}
+   else if(i===1){q[1]=n;q[2]=Math.min(q[2],50-n);q[0]=50-q[1]-q[2];}
+   else{q[2]=n;q[0]=Math.min(q[0],50-n);q[1]=50-q[0]-q[2];}
+   settings.profile="custom";const el=id=>document.getElementById(id);el("autoProfile").value="custom";
+   for(let j=0;j<3;j++){el("forgeSlider"+j).value=q[j];el("forgeValue"+j).textContent=(q[j]*2)+" %";el("forgeCount"+j).textContent=q[j]+" cartes";}
+   el("forgeQuotaGraph").innerHTML=quotaGraph(q);el("forgeSummary").textContent=forgeSummary();
  }
- function forgePreset(){
-   if(guarded()||!settings)return;
-   readSettings();if(settings.profile!=="custom")settings.priorities=[...auto.presets[settings.profile]];
-   autoForm();
- }
+ function forgeFusion(value){if(guarded()||!settings||!["none","balanced","max"].includes(value))return;settings.fusionMode=value;settings.profile="custom";document.getElementById("autoProfile").value="custom";}
+ function forgeQuick(profile){if(guarded()||!settings||!auto.quotaPresets[profile])return;readSettings();settings.profile=profile;const p=auto.quotaPresets[profile];settings.quotas=p.slice(0,3);settings.fusionMode=p[3];autoForm();}
+ function forgePreset(){if(guarded()||!settings)return;const profile=document.getElementById("autoProfile").value;if(profile==="custom"){readSettings();return;}forgeQuick(profile);}
  function forgeTerrain(){
    if(guarded()||!settings)return;
    const id=document.getElementById("autoTerrain").value;
@@ -168,7 +172,7 @@
  }
  function forgeReset(){
    if(guarded()||!settings)return;
-   readSettings();settings.profile="balanced";settings.priorities=[...auto.presets.balanced];settings.terrainId="";autoForm();
+   readSettings();settings.profile="balanced";settings.quotas=[20,20,10];settings.fusionMode="none";settings.terrainId="";autoForm();
 
  }
  function readSettings(){
@@ -179,7 +183,7 @@
    if(el("autoFamily"))settings.family=el("autoFamily").value;
    if(el("autoRequired"))settings.required=Array.from(el("autoRequired").selectedOptions).map(x=>x.value);
    settings.excluded=Array.from(document.querySelectorAll('input[name="autoExclude"]:checked')).map(x=>x.value);
-   settings.attackWeight=settings.priorities[0]/100;
+   const mode=document.querySelector('input[name="forgeFusion"]:checked');if(mode)settings.fusionMode=mode.value;
  }
  function autoGenerate(regenerate=false){
    if(guarded()||!settings)return;
@@ -188,8 +192,8 @@
      if(settings.profile==="terrain"&&!settings.terrainId)throw Error("Choisis un terrain débloqué.");
      if(settings.terrainId&&(!terrainIds.includes(settings.terrainId)||!status(settings.terrainId).unlocked))throw Error("Ce terrain n’est pas débloqué.");
      if(settings.minimum!==""&&(!Number.isInteger(Number(settings.minimum))||Number(settings.minimum)<0||Number(settings.minimum)>50))throw Error("Minimum de monstres : entier entre 0 et 50.");
-     const cat=catalogue(),result=auto.generate({catalog:cat,owned:save.owned,limit:limitRC2,validate:next=>manager.validCards(next,save.owned),recipes:activeRecipes123(),...settings,minimum:settings.minimum===""?null:Number(settings.minimum),family:settings.family===""?null:settings.family});
-     draft={cards:result,name:settings.terrainId?"Deck · "+cards[settings.terrainId].name:"Deck · "+auto.profiles[settings.profile]};preview();
+     const cat=catalogue(),result=auto.generateQuota({catalog:cat,owned:save.owned,limit:limitRC2,validate:next=>manager.validCards(next,save.owned),recipes:activeRecipes123(),...settings,minimum:settings.minimum===""?null:Number(settings.minimum),family:settings.family===""?null:settings.family});
+     draft={cards:result.cards,slots:result.slots,name:settings.terrainId?"Deck · "+cards[settings.terrainId].name:"Deck · "+(auto.profiles[settings.profile]||forgeSummary().split(" · ")[0])};preview();
    }catch(e){draft=null;autoForm(e.message);}
  }
  const forgeStyle=document.createElement("style");forgeStyle.textContent=".forgeCardGrid .card{width:100%;max-width:none;min-width:0;margin:0;box-sizing:border-box}.forgeCardGrid .cardname{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,2.7vw,13px)}.forgeCardGrid .numbers{font-size:clamp(9px,2.3vw,12px);white-space:normal}.forgeCardGrid .kind{overflow-wrap:anywhere}.forgeCardGrid .art{width:100%;object-fit:cover}";document.head.appendChild(forgeStyle);
@@ -233,13 +237,13 @@
    const counts=new Map();for(const id of draft.cards)counts.set(id,(counts.get(id)||0)+1);
    const list=[...counts].sort((a,b)=>Object.keys(typeLabels).indexOf(auto.kind(cards[a[0]]))-Object.keys(typeLabels).indexOf(auto.kind(cards[b[0]]))||cards[a[0]].name.localeCompare(cards[b[0]].name,"fr")).map(([id,n])=>forgeTile(id,n,false)).join("");
    const full=book().slots.every(Boolean);
-   showModal('<div class="v131-decks"><h2>'+clean(draft.name)+'</h2><p>'+r.count+'/50 cartes · '+(r.legal?"Prêt à jouer":"Invalide")+'</p>'+(message?'<p role="status">'+clean(message)+'</p>':'')+graph(r,terrain)+'<section><h3>Cartes du deck · '+r.count+'/50</h3><small>Appuie sur une carte pour l’agrandir. Les exemplaires identiques sont regroupés.</small><div class="forgeCardGrid" style="'+forgeGridStyle+'">'+list+'</div></section><label>Nom du deck <input id="autoName" maxlength="40" value="'+clean(draft.name)+'"></label>'+(full?'<p>Les 5 emplacements sont occupés. Libère un emplacement pour enregistrer.</p>':'')+'<button class="primary" '+(full||!r.legal?"disabled ":"")+'onclick="v131AutoSave()">Enregistrer le nouveau deck</button><button onclick="v131AutoGenerate(true)">Régénérer</button><button onclick="v131AutoForm()">Modifier les critères</button><button onclick="openV131Decks()">Annuler</button></div>');
+   showModal('<div class="v131-decks"><h2>'+clean(draft.name)+'</h2><p>'+r.count+'/50 cartes · '+(r.legal?"Prêt à jouer":"Invalide")+'</p>'+(message?'<p role="status">'+clean(message)+'</p>':'')+graph(r,terrain)+'<section class="v131-deck-row"><h3>Répartition des places</h3><div style="display:flex;gap:10px;align-items:center">'+quotaGraph(settings.quotas)+'</div><small>ATQ et DEF désignent le critère de sélection, pas une famille de cartes.'+(settings.terrainId&&!draft.cards.includes(settings.terrainId)?" Terrain choisi non présent dans le deck : optimisation de ses affinités uniquement.":"")+'</small></section><section><h3>Cartes du deck · '+r.count+'/50</h3><small>Appuie sur une carte pour l’agrandir. Les exemplaires identiques sont regroupés.</small><div class="forgeCardGrid" style="'+forgeGridStyle+'">'+list+'</div></section><label>Nom du deck <input id="autoName" maxlength="40" value="'+clean(draft.name)+'"></label>'+(full?'<p>Les 5 emplacements sont occupés. Libère un emplacement pour enregistrer.</p>':'')+'<button class="primary" '+(full||!r.legal?"disabled ":"")+'onclick="v131AutoSave()">Enregistrer le nouveau deck</button><button onclick="v131AutoGenerate(true)">Régénérer</button><button onclick="v131AutoForm()">Modifier les critères</button><button onclick="openV131Decks()">Annuler</button></div>');
  }
  function swap(out){
    if(guarded()||!draft||!draft.cards.includes(out))return;
    const current=draft.cards.slice(),i=current.indexOf(out);
    if(settings.required.includes(out)&&current.filter(x=>x===out).length===1){preview("Cette carte est imposée par tes critères.");return;}
-   const cat=catalogue(),opts=Object.keys(save.owned).filter(id=>id!==out&&cat[id]&&!settings.excluded.includes(auto.kind(cat[id]))&&manager.validCards(current.map((x,j)=>j===i?id:x),save.owned)).sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
+   const cat=catalogue(),opts=Object.keys(save.owned).filter(id=>id!==out&&cat[id]&&(cat[id].type==="monster")===(cat[out].type==="monster")&&!settings.excluded.includes(auto.kind(cat[id]))&&manager.validCards(current.map((x,j)=>j===i?id:x),save.owned)).sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
    if(document.getElementById("autoName"))rememberDraft();
    forgeSwapState={out,opts,page:0};forgeReplacementPage(0);
  }
@@ -250,7 +254,7 @@
    if(i<0||!id||!cards[id])return preview("Remplacement impossible.");
    if(settings.required.includes(out)&&draft.cards.filter(x=>x===out).length===1)return preview("Carte imposée.");
    const next=draft.cards.slice();next[i]=id;
-   if(!manager.validCards(next,save.owned)||next.filter(x=>cards[x].type==="monster").length<Number(settings.minimum||0)||settings.excluded.includes(auto.kind(cards[id])))return preview("Remplacement incompatible.");
+   if((cards[id].type==="monster")!==(cards[out].type==="monster")||!manager.validCards(next,save.owned)||next.filter(x=>cards[x].type==="monster").length<Number(settings.minimum||0)||settings.excluded.includes(auto.kind(cards[id])))return preview("Remplacement incompatible.");
    draft.cards=next;forgeSwapState=null;returnPreview();
  }
  function autoSave(){
@@ -274,7 +278,7 @@
    const b=book(),a=b.slots[Number(document.getElementById("compareA")?.value)],z=b.slots[Number(document.getElementById("compareB")?.value)];if(!a||!z)return compare();
    showModal('<div class="v131-decks"><h2>Comparaison des decks</h2><h3>'+clean(a.name)+'</h3>'+graph(reportFor(a.cards))+'<h3>'+clean(z.name)+'</h3>'+graph(reportFor(z.cards))+'<button onclick="v131Compare()">Autre comparaison</button><button onclick="openV131Decks()">Retour</button></div>');
  }
- Object.assign(globalThis,{v131AutoOpen:autoOpen,v131AutoForm:()=>autoForm(),v131AutoChange:forgePreset,v131ForgeSlider:forgeSlider,v131ForgeTerrain:forgeTerrain,v131ForgeReset:forgeReset,v131AutoGenerate:autoGenerate,v131AutoPreview:preview,v131AutoSwap:swap,v131ForgeInspect:forgeInspect,v131ForgeReturn:returnPreview,v131ForgeChoose:forgeChoose,v131ForgePage:forgeReplacementPage,v131AutoApplySwap:applySwap,v131AutoSave:autoSave,v131Compare:compare,v131CompareShow:compareShow,v131TerrainUnlock:status});
+ Object.assign(globalThis,{v131AutoOpen:autoOpen,v131AutoForm:()=>autoForm(),v131AutoChange:forgePreset,v131ForgeQuick:forgeQuick,v131ForgeFusion:forgeFusion,v131ForgeSlider:forgeSlider,v131ForgeTerrain:forgeTerrain,v131ForgeReset:forgeReset,v131AutoGenerate:autoGenerate,v131AutoPreview:preview,v131AutoSwap:swap,v131ForgeInspect:forgeInspect,v131ForgeReturn:returnPreview,v131ForgeChoose:forgeChoose,v131ForgePage:forgeReplacementPage,v131AutoApplySwap:applySwap,v131AutoSave:autoSave,v131Compare:compare,v131CompareShow:compareShow,v131TerrainUnlock:status});
  function analyze(slot){
    if(guarded())return;
    try{

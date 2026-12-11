@@ -169,5 +169,87 @@
    if(deck.length!==50||!validate(deck))throw Error("Impossible de composer 50 cartes valides avec ces critères et ta collection.");
    return deck;
  }
- return Object.freeze({analyze,opening,terrainProfile,suggest,generate,unlock,profiles,kind,presets});
+ // V4: quotas are actual slots, not relative weights. No silent substitution.
+ const quotaPresets=Object.freeze({atk:[50,0,0,"none"],def:[0,50,0,"none"],offensive:[40,0,10,"none"],defensive:[0,40,10,"none"],balanced:[20,20,10,"none"],versatile:[15,15,20,"none"],fusion:[20,20,10,"max"],survival:[5,25,20,"balanced"],terrain:[20,20,10,"none"],custom:[20,20,10,"none"]});
+ function generateQuota({catalog,owned,limit,validate,recipes=[],quotas=[20,20,10],fusionMode="none",terrainId=null,minimum=null,family=null,required=[],excluded=[],variant=0}){
+   if(!Array.isArray(quotas)||quotas.length!==3||quotas.some(n=>!Number.isInteger(n)||n<0)||quotas.reduce((a,b)=>a+b,0)!==50)throw Error("La composition doit totaliser exactement 50 cartes.");
+   if(!["none","balanced","max"].includes(fusionMode))throw Error("Mode de fusion invalide.");
+   const [A,D,S]=quotas,M=A+D,terrain=terrainId?catalog[terrainId]:null;
+   if(terrainId&&(!terrain||terrain.effect!=="terrain"))throw Error("Terrain invalide.");
+   if(minimum!==null&&minimum>M)throw Error("Le minimum de monstres dépasse les "+M+" places demandées.");
+   const pool=Object.keys(owned).filter(id=>catalog[id]&&owned[id]>0&&limit(id)>0&&!excluded.includes(kind(catalog[id]))).sort();
+   const cap=id=>Math.max(0,Math.floor(Math.min(owned[id]||0,limit(id)||0)));
+   const must=new Map();for(const id of required)must.set(id,(must.get(id)||0)+1);
+   if([...must].some(([id,n])=>!pool.includes(id)||n>cap(id))||!validate(required))throw Error("Cartes imposées incompatibles avec la collection ou les exclusions.");
+   const monsters=pool.filter(id=>kind(catalog[id])==="monster"),supports=pool.filter(id=>kind(catalog[id])!=="monster");
+   const available=monsters.reduce((n,id)=>n+cap(id),0);
+   if(available<M)throw Error("Composition impossible : "+M+" monstres demandés, "+available+" exemplaires admissibles disponibles. Réduis le quota ATQ/DEF.");
+   const forcedM=required.filter(id=>kind(catalog[id])==="monster").length,forcedS=required.length-forcedM;
+   if(forcedM>M||forcedS>S)throw Error("Les cartes imposées dépassent le quota de leur catégorie.");
+   const adj=new Map();for(const [key,result] of recipes){const p=key.split("|");if(p.length!==2||!catalog[result]||!p.every(id=>pool.includes(id)))continue;for(const [x,y] of [p,[p[1],p[0]]]){if(!adj.has(x))adj.set(x,new Set());adj.get(x).add(y);}}
+   const fit=c=>terrain?.good?.includes(c.familyId)?[terrain.a||0,terrain.d||0]:terrain?.bad?.includes(c.familyId)?[-(terrain.pa||0),-(terrain.pd||0)]:[0,0];
+   const raw=(id,slot)=>{const c=catalog[id],bonus=fit(c);return (slot===0?(c.atk||0):(c.def||0))+bonus[slot]+(family!==null&&String(c.familyId)===String(family)?600:0);};
+   const noise=id=>{let n=variant*7919;for(const ch of id)n=(Math.imul(n,31)+ch.charCodeAt(0))|0;return ((n>>>0)%997)/997;};
+   // Exact joint assignment for raw power: each legal copy can occupy ATQ or DEF once.
+   // Dynamic programming also gives an exact maximum for pure ATQ/DEF.
+   const copies=monsters.flatMap(id=>Array.from({length:cap(id)},(_,i)=>({id,forced:i<(must.get(id)||0)})));
+   if(variant)copies.sort((a,b)=>noise(a.id)-noise(b.id));
+   const width=D+1,size=(A+1)*width;
+   let scores=new Float64Array(size);scores.fill(-Infinity);scores[0]=0;
+   const trace=[];
+   for(const {id,forced} of copies){
+     const next=forced?new Float64Array(size).fill(-Infinity):scores.slice(),choice=new Uint8Array(size);
+     const potential=adj.get(id)?.size||0,extra=fusionMode==="max"?potential*250:fusionMode==="balanced"?potential*35:0;
+     for(let x=0;x<=A;x++)for(let y=0;y<=D;y++){
+       const k=x*width+y,v=scores[k];if(v===-Infinity)continue;
+       if(x<A){const t=k+width,z=v+raw(id,0)+extra;if(z>next[t]){next[t]=z;choice[t]=1;}}
+       if(y<D){const t=k+1,z=v+raw(id,1)+extra;if(z>next[t]){next[t]=z;choice[t]=2;}}
+     }
+     trace.push(choice);scores=next;
+   }
+   let x=A,y=D;const selected=[];
+   if(scores[x*width+y]===-Infinity)throw Error("Impossible de respecter les quotas et les cartes imposées.");
+   for(let i=copies.length-1;i>=0;i--){const choice=trace[i][x*width+y];if(choice){selected.push({id:copies[i].id,slot:choice-1});if(choice===1)x--;else y--;}}
+   // Improve actual distinct known recipes by quota-preserving substitutions.
+   const tally=()=>{const m=new Map();for(const e of selected)m.set(e.id,(m.get(e.id)||0)+1);return m;};
+   const recipeCount=counts=>{let n=0;for(const [a,bs] of adj)if(counts.has(a))for(const b of bs)if(a<=b&&counts.has(b)&&(a!==b||counts.get(a)>1))n++;return n;};
+   if(fusionMode!=="none"){
+     for(let round=0;round<12;round++){
+       const counts=tally(),before=recipeCount(counts);let best=null;
+       for(let i=0;i<selected.length;i++){
+         const {id:out,slot}=selected[i];if(counts.get(out)<=(must.get(out)||0))continue;
+         for(const id of monsters){if(id===out||(counts.get(id)||0)>=cap(id))continue;
+           const tmp=new Map(counts);if(tmp.get(out)===1)tmp.delete(out);else tmp.set(out,tmp.get(out)-1);tmp.set(id,(tmp.get(id)||0)+1);
+           const delta=recipeCount(tmp)-before,power=raw(id,slot)-raw(out,slot),gain=power+delta*(fusionMode==="max"?3000:350);
+           if(delta>0&&gain>0&&(!best||gain>best.gain))best={i,id,gain};
+         }
+       }
+       if(!best)break;selected[best.i].id=best.id;
+     }
+   }
+   const deck=selected.map(e=>e.id),slots=selected.map(e=>e.slot===0?"atk":"def");
+   const addSupport=id=>{deck.push(id);slots.push("support");};
+   for(const id of required)if(kind(catalog[id])!=="monster")addSupport(id);
+   const count=id=>deck.filter(x=>x===id).length;
+   const can=id=>deck.length<50&&count(id)<cap(id)&&validate([...deck,id]);
+   if(terrainId&&S>0&&supports.includes(terrainId)&&!count(terrainId)&&can(terrainId))addSupport(terrainId);
+   const m=selected.map(e=>catalog[e.id]);
+   function supportScore(id){
+     const c=catalog[id],k=kind(c),n=count(id);let score=100-n*120;
+     if(k==="equip")score+=m.filter(x=>Array.isArray(c.f)&&c.f.includes(x.familyId)).length*35+(c.a||0)*.15+(c.d||0)*.15;
+     if(k==="terrain")score+=terrainId?(id===terrainId?1200:-1500):m.reduce((v,x)=>v+(c.good?.includes(x.familyId)?30:c.bad?.includes(x.familyId)?-30:0),0);
+     if(k==="magic")score+=["heal","heal2","destroy","wipe"].includes(c.effect)?160:75;
+     if(k==="trap")score+=110;if(k==="relic")score+=90;if(k==="pact")score+=50;
+     score+=([...adj.get(id)||[]].filter(x=>count(x)>0).length)*(fusionMode==="max"?300:fusionMode==="balanced"?50:0);
+     return score+(variant?noise(id)*30:0);
+   }
+   while(deck.length<50){
+     const best=supports.filter(can).sort((a,b)=>supportScore(b)-supportScore(a)||a.localeCompare(b))[0];
+     if(!best)throw Error("Composition impossible : "+S+" soutiens demandés, seulement "+(deck.length-M)+" admissibles. Réduis le quota soutien.");
+     addSupport(best);
+   }
+   if(!validate(deck))throw Error("Composition incompatible avec les règles du jeu.");
+   return {cards:deck,slots};
+ }
+ return Object.freeze({analyze,opening,terrainProfile,suggest,generate,generateQuota,quotaPresets,unlock,profiles,kind,presets});
 });
