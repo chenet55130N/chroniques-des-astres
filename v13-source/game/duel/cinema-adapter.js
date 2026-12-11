@@ -33,6 +33,7 @@ function stopFrame(){clearTimeout(timer);AstralysHarmony183.stop();AstralysCeles
 function skip(){stopFrame();queue.length=0;cinemaCurrent=null;const root=document.getElementById('cinema');root.hidden=true;root.replaceChildren();}
 function reset(){skip();serial=null;}
 function renderFrame(root,e,{title,sub,body,dur,cl,speed=1,celestial=null}){
+  ({title,sub}=AstralysHarmony183.concise(e,title,sub));
   root.hidden=false;
   root.innerHTML='<div class="cine-screen '+cl+'" style="--rate:'+(1/speed)+';--duration:'+((celestial?.baseDur||dur)/speed)+'ms"><div class="cine-top"><span>ASTRALYS</span><button type="button" data-skip-cine>Passer ▸▸</button></div><div class="cine-title">'+esc(title)+'</div>'+body+'<div class="cine-sub">'+esc(sub||'')+'</div><div class="cine-progress"></div></div>';
   if(celestial)AstralysCelestial18.start(root.firstElementChild,celestial,speed,e);
@@ -63,7 +64,7 @@ function advance(){
   const scene=celestial||AstralysHarmony183.scene(e)||premiumCinema15(e);
   if(!scene){advance();return;}
   renderFrame(root,e,{...scene,cl:scene.cl||'h18 h18fallback premium15',speed,celestial});audio(e);
-  timer=setTimeout(advance,scene.dur/speed);
+  timer=setTimeout(advance,Math.min(4000,scene.dur/speed));
 }
 function accept(trail){
   const n=trail?.at(-1)?.n||0;
