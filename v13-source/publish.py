@@ -81,7 +81,7 @@ def official(dest):
     versioned=[]
     index=dest/"index.html"
     html=index.read_text(encoding="utf-8")
-    for path in ("v13/core.js","v13/presentation/cinema/render.js","v13/presentation/cinema/harmony183.js","v13/domain/combat/history.js","v13/presentation/combat/history-ui.js","v13/presentation/campaign/route-ui.js"):
+    for path in ("v13/core.js","v13/presentation/cinema/render.js","v13/presentation/cinema/harmony183.js","v13/domain/combat/history.js","v13/presentation/combat/history-ui.js","v13/presentation/campaign/route-ui.js","v13/domain/decks/analyzer.js","v13/presentation/decks/manager.js"):
         url="./"+path
         tag='src="'+url+'"'
         require(html.count(tag)==1,"Missing official script "+url)
@@ -93,7 +93,7 @@ def official(dest):
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-celestial-home")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v14-phase6-renaissance-2","v18-official-3-auto-decks")
     files=["./assets/duel-jcj.svg","./duel/arena.css?v=2","./duel/arena-view.js?v=3","./duel/solo-cine.css?v=1",
         "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=2","./duel/touch.css?v=online1",
         "./duel/deck-source.js?v=online1","./duel/touch.js?v=online1","./duel/client.js?v=online3","./duel/guide.js?v=2"]

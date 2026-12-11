@@ -89,5 +89,73 @@
    if(monsters.length&&mean(stats("def"))<mean(stats("atk"))*.65)advice.push("Défense moyenne sensiblement inférieure à l’attaque : vérifier la protection.");
    return {count:deck.length,legal:!!isLegal&&deck.length===50,monsters:monsters.length,avgAtk:mean(stats("atk")),avgDef:mean(stats("def")),types,families,stars,openingMonsterProbability:probability,draw,terrains,distinct,diversity,pactCount,equipment,sacrificeCosts,suggestions,recipes,advice};
  }
- return Object.freeze({analyze,opening,terrainProfile,suggest});
+ const profiles=Object.freeze({atk:"ATQ maximale",def:"DEF maximale",fusion:"Fusions maximales",balanced:"Équilibre ATQ / DEF",versatile:"Polyvalent",astral:"Astral",element:"Élémentaire",survival:"Survie",custom:"Personnalisé",terrain:"Optimisé pour un terrain"});
+ function unlock(bosses,stats,completed,terrain){
+   const pair=bosses.filter(b=>b.terrain===terrain);
+   const wins=pair.reduce((n,b)=>n+Math.max(completed.includes(b.id)?1:0,Number(stats[b.id]?.wins)||0),0);
+   const losses=pair.reduce((n,b)=>n+(Number(stats[b.id]?.losses)||0),0);
+   return {wins,losses,unlocked:pair.length===2&&(wins>=1||losses>=10)};
+ }
+ const kind=c=>c.type==="monster"?"monster":c.type==="pact"?"pact":c.type==="relic"?"relic":c.type==="trap"?"trap":c.effect==="equip"?"equip":c.effect==="terrain"?"terrain":"magic";
+ function generate({catalog,owned,limit,validate,recipes=[],profile="balanced",terrainId=null,minimum=null,family=null,required=[],excluded=[],attackWeight=.5,seed=[],variant=0}){
+   if(!Object.hasOwn(profiles,profile))throw Error("Profil inconnu.");
+   const terrain=catalog[terrainId],hasTerrain=profile==="terrain";
+   if(hasTerrain&&(!terrain||terrain.effect!=="terrain"))throw Error("Terrain invalide.");
+   const pool=Object.keys(owned).filter(id=>catalog[id]&&owned[id]>0&&limit(id)>0&&!excluded.includes(kind(catalog[id]))).sort(),poolSet=new Set(pool);
+   const cap=id=>Math.min(owned[id]||0,limit(id)||0),counts=new Map(),deck=[],preferred=new Set(seed),adj=new Map();
+   for(const [key,result] of recipes){
+     const pair=key.split("|");if(pair.length!==2||!catalog[result]||!pair.every(id=>poolSet.has(id)))continue;
+     const [a,b]=pair;if(!adj.has(a))adj.set(a,new Set());adj.get(a).add(b);
+     if(!adj.has(b))adj.set(b,new Set());adj.get(b).add(a);
+   }
+   const can=id=>poolSet.has(id)&&(counts.get(id)||0)<cap(id)&&deck.length<50&&validate([...deck,id]);
+   const add=id=>{deck.push(id);counts.set(id,(counts.get(id)||0)+1);};
+   for(const id of required){if(!can(id))throw Error("Carte imposée incompatible avec le stock ou les exclusions.");add(id);}
+   const typeCount=t=>deck.filter(id=>kind(catalog[id])===t).length;
+   const fit=(c,t)=>t?.good?.includes(c.familyId)?1:t?.bad?.includes(c.familyId)?-1:0;
+   const noise=id=>{let n=variant*7919;for(const x of id)n=(Math.imul(n,31)+x.charCodeAt(0))|0;return ((n>>>0)%997)/997;};
+   function score(id,m){
+     const c=catalog[id],k=kind(c),a=c.atk||0,d=c.def||0;
+     const links=[...(adj.get(id)||[])].filter(x=>x===id?(counts.get(x)||0)>=1:counts.has(x)).length;
+     const newLinks=(counts.get(id)||0)===0?links:(counts.get(id)||0)===1&&adj.get(id)?.has(id)?1:0;
+     const potential=adj.get(id)?.size||0;
+     const familyCount=m.filter(x=>x.familyId===c.familyId).length;
+     if(k==="monster"){
+       let s=(a+d)/2-Math.abs(a-d)*.10;
+       if(profile==="atk")s=a+d*.02;
+       else if(profile==="def")s=d+a*.02;
+       else if(profile==="fusion")s=600*newLinks+45*potential+(a+d)*.12-100*(counts.get(id)||0);
+       else if(profile==="astral"){const distinct=new Set(m.flatMap(x=>x.stars||[]));s=(a+d)*.35+220*(c.stars||[]).filter(x=>!distinct.has(x)).length;}
+       else if(profile==="element")s+=familyCount*45+newLinks*60;
+       else if(profile==="survival")s=d*.75+a*.25;
+       else if(profile==="custom")s=a*attackWeight+d*(1-attackWeight);
+       if(hasTerrain)s=(a+d)/2+fit(c,terrain)*1700+newLinks*50;
+       if(family!==null&&String(c.familyId)===String(family))s+=600;
+       return s+(preferred.has(id)?35:0)+noise(id)*(variant?120:0);
+     }
+     let s=200+noise(id)*(variant?100:0)+newLinks*(profile==="fusion"?600:20);
+     if(k==="equip")s+=m.filter(x=>c.f?.includes(x.familyId)).length*35+(c.a||0)*.15+(c.d||0)*.15;
+     if(k==="terrain")s+=hasTerrain?(id===terrainId?2500:-2500):m.reduce((v,x)=>v+fit(x,c)*35,0);
+     if(k==="magic")s+=["heal","heal2","destroy","wipe"].includes(c.effect)?160:75;
+     if(k==="trap")s+=110;if(k==="relic")s+=90;if(k==="pact")s+=50;
+     if(profile==="survival"&&(k==="trap"||["heal","heal2"].includes(c.effect)))s+=300;
+     return s-(counts.get(id)||0)*80+(preferred.has(id)?35:0);
+   }
+   function pick(predicate){
+     const m=deck.map(id=>catalog[id]).filter(c=>c.type==="monster");
+     const ranked=pool.filter(id=>predicate(catalog[id],id)&&(counts.get(id)||0)<cap(id)).map(id=>[id,score(id,m)]).sort((a,b)=>b[1]-a[1]);
+     const best=ranked.find(([id])=>can(id));if(!best)return false;add(best[0]);return true;
+   }
+   const target=minimum===null?({atk:36,def:34,fusion:40,balanced:32,versatile:28,astral:34,element:34,survival:32,custom:32,terrain:34}[profile]):Math.max(0,Math.min(50,Math.trunc(minimum)));
+   while(deck.length<50&&typeCount("monster")<target&&pick(c=>kind(c)==="monster")){}
+   if(minimum!==null&&typeCount("monster")<target)throw Error("Pas assez de monstres possédés pour ce minimum.");
+   if(hasTerrain&&!excluded.includes("terrain"))while(deck.length<50&&(counts.get(terrainId)||0)<2&&pick((c,id)=>id===terrainId)){}
+   const quotas=profile==="survival"?{magic:7,trap:6,equip:2,terrain:1,pact:1,relic:1}:{magic:4,trap:3,equip:3,terrain:2,pact:2,relic:1};
+   for(const [t,n] of Object.entries(quotas))while(deck.length<50&&typeCount(t)<n&&pick(c=>kind(c)===t&&(!hasTerrain||t!=="terrain"||c===terrain))){}
+   while(deck.length<50&&pick(c=>!hasTerrain||kind(c)!=="terrain"||c===terrain)){}
+   while(deck.length<50&&pick(()=>true)){}
+   if(deck.length!==50||!validate(deck))throw Error("Impossible de composer 50 cartes valides avec ces critères et ta collection.");
+   return deck;
+ }
+ return Object.freeze({analyze,opening,terrainProfile,suggest,generate,unlock,profiles,kind});
 });

@@ -66,6 +66,18 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
    await p.locator(".ui12hero>button.primary").click();await p.getByRole("heading",{name:"Parcours de campagne"}).waitFor({state:"visible"});
    await p.getByRole("button",{name:"Accueil",exact:true}).click();
    console.log("PASS celestial home "+name+": real crown background, dynamic stats, responsive layout and functional controls.");
+   const gen=await p.evaluate(()=>{
+     const before=JSON.stringify(save.deck),api=AstralysDeckAnalyzer;
+     const cat=Object.fromEntries(Object.entries(cards).map(([id,c])=>[id,{...c,familyId:c.f}]));
+     const result=[];
+     for(const profile of Object.keys(api.profiles)){
+       const deck=api.generate({catalog:cat,owned:save.owned,limit:limitRC2,validate:d=>v131DeckManager.validCards(d,save.owned),recipes:activeRecipes123(),profile,terrainId:"T0"});
+       result.push(deck.length===50&&v131DeckManager.validCards(deck,save.owned));
+     }
+     const pair=celBosses.filter(x=>x.terrain==="T0"),stats={[pair[0].id]:{losses:7},[pair[1].id]:{losses:3}};
+     return result.every(Boolean)&&api.unlock(pair,stats,[],"T0").unlocked&&!api.unlock(pair,{[pair[0].id]:{losses:9}},[],"T0").unlocked&&api.unlock(pair,{},[pair[1].id],"T0").unlocked&&before===JSON.stringify(save.deck);
+   });
+   assert.ok(gen,"Deck generator, unlock thresholds and active-deck preservation");
    const raw=fixtures.at(-1);
    await p.evaluate(()=>{save.stars+=7;save.c11.stars+=7;persist();});
    const upgraded=await p.evaluate(k=>localStorage.getItem(k),next);
@@ -110,7 +122,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-celestial-home";
+  const releaseCache="astralys-beta-local-v18-official-3-auto-decks";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");

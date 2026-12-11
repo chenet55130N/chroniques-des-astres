@@ -46,11 +46,11 @@
    const rows=b.slots.map((slot,i)=>slot?
     '<article class="v131-deck-row"><strong>'+clean(slot.name)+'</strong><small>'+slot.cards.length+'/50 cartes · '+(slot.cards.length===50&&manager.validCards(slot.cards,save.owned)?"Prêt à jouer":"Incomplet ou invalide")+(b.active===i?" · ACTIF":"")+'</small>'+
     '<div class="v131-deck-actions">'+(b.active===i?'<button onclick="closeModal();go(\'collection\');setViewRC2(\'deck\')">Modifier</button>':'<button onclick="v131DeckAction(\'activate\','+i+')">Activer</button>')+
-    '<button onclick="v131Analyze('+i+')">Analyser</button><button onclick="v131DeckAction(\'rename\','+i+')">Renommer</button><button '+(occupied===5?'disabled ':'')+'onclick="v131DeckAction(\'duplicate\','+i+')">Dupliquer</button><button onclick="v131ExportDeck('+i+')">Exporter</button><button '+(b.active===i?'disabled ':'')+'onclick="v131DeckAction(\'delete\','+i+')">Supprimer</button></div></article>':
+    '<button onclick="v131Analyze('+i+')">Analyser</button><button onclick="v131AutoOpen('+i+')">Optimiser</button><button onclick="v131DeckAction(\'rename\','+i+')">Renommer</button><button '+(occupied===5?'disabled ':'')+'onclick="v131DeckAction(\'duplicate\','+i+')">Dupliquer</button><button onclick="v131ExportDeck('+i+')">Exporter</button><button '+(b.active===i?'disabled ':'')+'onclick="v131DeckAction(\'delete\','+i+')">Supprimer</button></div></article>':
     '<article class="v131-deck-row"><small>Emplacement '+(i+1)+' disponible</small></article>').join("");
    showModal('<div class="v131-decks"><h2>Mes decks · '+occupied+'/5</h2><p>Un seul deck actif. Les exemplaires peuvent être réutilisés dans les autres decks.</p>'+
     (message?'<p role="status">'+clean(message)+'</p>':'')+rows+
-    '<div class="v131-deck-actions"><button '+(occupied===5?'disabled ':'')+'onclick="v131DeckAction(\'create\')">Nouveau deck</button><button '+(occupied===5?'disabled ':'')+'onclick="document.getElementById(\'v131-deck-import\').click()">Importer un deck</button><button onclick="closeModal()">Fermer</button></div>'+
+    '<div class="v131-deck-actions"><button '+(occupied===5?'disabled ':'')+'onclick="v131DeckAction(\'create\')">Nouveau deck</button><button class="primary" onclick="v131AutoOpen()">Création automatique</button><button onclick="v131Compare()">Comparer deux decks</button><button '+(occupied===5?'disabled ':'')+'onclick="document.getElementById(\'v131-deck-import\').click()">Importer un deck</button><button onclick="closeModal()">Fermer</button></div>'+
     '<input id="v131-deck-import" type="file" accept=".json,application/json" hidden onchange="v131ImportDeck(this.files[0])"></div>');
  }
  function commit(action){
@@ -107,6 +107,103 @@
    if(!file||guarded())return;
    try{if(file.size>100000)throw Error("Fichier trop volumineux");const data=JSON.parse(await file.text());commit({type:"import",data});open("Deck importé.");}catch(e){open("Import refusé : "+e.message);}
  }
+ const auto=AstralysDeckAnalyzer,terrainIds=["T0","T1","T2","T3"];
+ const typeLabels={monster:"Monstres",magic:"Magies",trap:"Pièges",equip:"Équipements",terrain:"Terrains",pact:"Pactes",relic:"Reliques"};
+ let draft=null,settings=null;
+ function catalogue(){return Object.fromEntries(Object.entries(cards).map(([id,c])=>[id,{...c,familyId:c.f,family:FAMILIES[c.f]?.[0]}]));}
+ function status(id){const c=celState();return auto.unlock(celBosses,c.stats,c.completed,id);}
+ function reportFor(deck,cat=catalogue()){return auto.analyze(deck,cat,activeRecipes123(),manager.validCards(deck,save.owned));}
+ function graph(r,terrain=null){
+   const palette=["#d9b66d","#659bdc","#b481d5","#67bca4","#83ad6b","#d68a74","#c6b6ed"],types=["Monstre","Magie","Piège","Équipement","Terrain","Pacte","Relique"];
+   let pos=0;const sectors=types.map((t,i)=>{const end=pos+(r.types[t]||0)/(r.count||1)*100,part=palette[i]+" "+pos+"% "+end+"%";pos=end;return part;}).join(",");
+   const legend=types.map((t,i)=>'<div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:3px;background:'+palette[i]+'"></span><span style="flex:1">'+t+'</span><b>'+(r.types[t]||0)+'</b></div>').join("");
+   const stat=(label,value,color,max)=>'<div style="margin:7px 0"><div style="display:flex;justify-content:space-between"><span>'+label+'</span><b>'+value+'</b></div><div style="height:8px;background:#39354a;border-radius:9px"><div style="height:100%;width:'+Math.min(100,value/max*100)+'%;background:'+color+';border-radius:9px"></div></div></div>';
+   const max=Math.max(3500,r.avgAtk,r.avgDef);
+   const t=terrain?'<p><b>'+clean(terrain.name)+'</b> · '+terrain.positive+' favorisés / '+terrain.neutral+' neutres / '+terrain.negative+' pénalisés</p><p>ATQ '+(terrain.avgAtk>=0?"+":"")+terrain.avgAtk+' · DEF '+(terrain.avgDef>=0?"+":"")+terrain.avgDef+' en moyenne par monstre (effet de base).</p>':"";
+   return '<section class="v131-deck-row"><h3>Composition du deck</h3><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div role="img" aria-label="Répartition des '+r.count+' cartes" style="width:clamp(92px,28vw,150px);aspect-ratio:1;border-radius:50%;background:conic-gradient('+sectors+');display:grid;place-items:center"><div style="width:65%;aspect-ratio:1;border-radius:50%;background:#151525;display:grid;place-content:center;text-align:center"><b style="font-size:23px">'+r.count+'</b><small>cartes</small></div></div><div style="flex:1;min-width:125px;font-size:13px">'+legend+'</div></div>'+stat("ATQ moyenne",r.avgAtk,"#e89977",max)+stat("DEF moyenne",r.avgDef,"#8bbaf0",max)+'<p><b>'+r.recipes.length+'</b> fusions connues réalisables · '+r.openingMonsterProbability+' % de chances de tirer au moins un monstre en main initiale.</p>'+t+'</section>';
+ }
+ function autoOpen(seedSlot=null){
+   if(guarded())return;
+   const b=book(),seed=Number.isInteger(seedSlot)&&b.slots[seedSlot]?b.slots[seedSlot]:null;
+   draft=null;settings={profile:"balanced",terrainId:"",minimum:"",family:"",required:[],excluded:[],attackWeight:.5,seed:seed?seed.cards.slice():[],variant:0,seedName:seed?.name||""};autoForm();
+ }
+ function autoForm(message=""){
+   if(guarded()||!settings)return;
+   const opts=Object.entries(auto.profiles).map(([k,v])=>'<option value="'+k+'" '+(settings.profile===k?"selected":"")+'>'+clean(v)+'</option>').join("");
+   const terrains=terrainIds.map(id=>{const s=status(id);return '<option value="'+id+'" '+(!s.unlocked?"disabled ":"")+(settings.terrainId===id?"selected":"")+'>'+clean(cards[id].name)+' — '+(s.unlocked?"Débloqué":"Verrouillé : "+s.losses+"/10 défaites")+'</option>';}).join("");
+   const progress=terrainIds.map(id=>{const s=status(id);return '<div style="margin:5px 0"><b>'+clean(cards[id].name)+'</b><small style="display:block">'+(s.unlocked?"Débloqué":Math.min(10,s.losses)+"/10 défaites ou 1 victoire")+'</small><progress style="width:100%" max="10" value="'+(s.unlocked?10:Math.min(10,s.losses))+'"></progress></div>';}).join("");
+   const ownedIds=Object.keys(save.owned).filter(id=>save.owned[id]>0&&cards[id]).sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
+   const req=ownedIds.map(id=>'<option value="'+clean(id)+'" '+(settings.required.includes(id)?"selected":"")+'>'+clean(cards[id].name)+'</option>').join("");
+   const families=FAMILIES.map((f,i)=>'<option value="'+i+'" '+(String(settings.family)===String(i)?"selected":"")+'>'+clean(f[0])+'</option>').join("");
+   const excludes=Object.entries(typeLabels).map(([k,v])=>'<label style="display:inline-block;margin:4px 8px 4px 0"><input type="checkbox" name="autoExclude" value="'+k+'" '+(settings.excluded.includes(k)?"checked":"")+'> '+v+'</label>').join("");
+   showModal('<div class="v131-decks"><h2>'+(settings.seedName?"Optimiser · "+clean(settings.seedName):"Création automatique")+'</h2><p>50 cartes possédées, sans modifier le deck actif.</p>'+(message?'<p role="alert">'+clean(message)+'</p>':'')+'<label>Stratégie <select id="autoProfile" style="width:100%" onchange="v131AutoChange()">'+opts+'</select></label>'+(settings.profile==="terrain"?'<section class="v131-deck-row"><label>Terrain <select id="autoTerrain" style="width:100%"><option value="">Choisir un terrain débloqué</option>'+terrains+'</select></label>'+progress+'<small>1 victoire ou 10 défaites cumulées contre l’apprenti et le maître, campagne ou duel libre.</small></section>':"")+'<details><summary>Paramètres avancés</summary><label>Minimum de monstres (vide = profil) <input id="autoMinimum" type="number" min="0" max="50" value="'+clean(settings.minimum)+'"></label><label>Famille privilégiée <select id="autoFamily"><option value="">Toutes</option>'+families+'</select></label><label>Cartes imposées (1 exemplaire par sélection) <select id="autoRequired" multiple size="5" style="width:100%">'+req+'</select></label><div>Exclure : '+excludes+'</div><label>Poids ATQ pour le profil personnalisé <input id="autoWeight" type="range" min="0" max="100" value="'+Math.round(settings.attackWeight*100)+'" oninput="this.nextElementSibling.textContent=this.value+\'% ATQ\'"><span>'+Math.round(settings.attackWeight*100)+'% ATQ</span></label></details><button class="primary" onclick="v131AutoGenerate()">Générer le deck</button><button onclick="openV131Decks()">Retour</button></div>');
+ }
+ function readSettings(){
+   if(!settings)return;const el=id=>document.getElementById(id);
+   if(el("autoProfile"))settings.profile=el("autoProfile").value;
+   if(el("autoTerrain"))settings.terrainId=el("autoTerrain").value;
+   if(el("autoMinimum"))settings.minimum=el("autoMinimum").value;
+   if(el("autoFamily"))settings.family=el("autoFamily").value;
+   if(el("autoRequired"))settings.required=Array.from(el("autoRequired").selectedOptions).map(x=>x.value);
+   settings.excluded=Array.from(document.querySelectorAll('input[name="autoExclude"]:checked')).map(x=>x.value);
+   if(el("autoWeight"))settings.attackWeight=Number(el("autoWeight").value)/100;
+ }
+ function autoGenerate(regenerate=false){
+   if(guarded()||!settings)return;
+   try{
+     if(!regenerate){readSettings();settings.variant=0;}else settings.variant++;
+     if(settings.profile==="terrain"&&(!terrainIds.includes(settings.terrainId)||!status(settings.terrainId).unlocked))throw Error("Ce terrain n’est pas débloqué.");
+     if(settings.minimum!==""&&(!Number.isInteger(Number(settings.minimum))||Number(settings.minimum)<0||Number(settings.minimum)>50))throw Error("Minimum de monstres : entier entre 0 et 50.");
+     const cat=catalogue(),result=auto.generate({catalog:cat,owned:save.owned,limit:limitRC2,validate:next=>manager.validCards(next,save.owned),recipes:activeRecipes123(),...settings,minimum:settings.minimum===""?null:Number(settings.minimum),family:settings.family===""?null:settings.family});
+     draft={cards:result,name:settings.profile==="terrain"?"Deck · "+cards[settings.terrainId].name:"Deck · "+auto.profiles[settings.profile]};preview();
+   }catch(e){draft=null;autoForm(e.message);}
+ }
+ function preview(message=""){
+   if(guarded()||!draft)return;
+   const cat=catalogue(),r=reportFor(draft.cards,cat),terrain=settings.profile==="terrain"?{name:cat[settings.terrainId].name,...auto.terrainProfile(cat[settings.terrainId],draft.cards.map(id=>cat[id]).filter(c=>c.type==="monster"))}:null;
+   const counts=new Map();for(const id of draft.cards)counts.set(id,(counts.get(id)||0)+1);
+   const list=[...counts].map(([id,n])=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0"><span>'+clean(cards[id].name)+' ×'+n+'</span><button onclick="v131AutoSwap(\''+clean(id)+'\')">Remplacer</button></div>').join("");
+   const full=book().slots.every(Boolean);
+   showModal('<div class="v131-decks"><h2>'+clean(draft.name)+'</h2><p>'+r.count+'/50 cartes · '+(r.legal?"Prêt à jouer":"Invalide")+'</p>'+(message?'<p role="status">'+clean(message)+'</p>':'')+graph(r,terrain)+'<details><summary>Voir / modifier les cartes</summary>'+list+'</details><label>Nom du deck <input id="autoName" maxlength="40" value="'+clean(draft.name)+'"></label>'+(full?'<p>Les 5 emplacements sont occupés. Libère un emplacement pour enregistrer.</p>':'')+'<button class="primary" '+(full||!r.legal?"disabled ":"")+'onclick="v131AutoSave()">Enregistrer le nouveau deck</button><button onclick="v131AutoGenerate(true)">Régénérer</button><button onclick="v131AutoForm()">Modifier les critères</button><button onclick="openV131Decks()">Annuler</button></div>');
+ }
+ function swap(out){
+   if(guarded()||!draft||!draft.cards.includes(out))return;
+   const current=draft.cards.slice(),i=current.indexOf(out);
+   if(settings.required.includes(out)&&current.filter(x=>x===out).length===1){preview("Cette carte est imposée par tes critères.");return;}
+   const cat=catalogue(),opts=Object.keys(save.owned).filter(id=>id!==out&&cat[id]&&!settings.excluded.includes(auto.kind(cat[id]))&&manager.validCards(current.map((x,j)=>j===i?id:x),save.owned)).sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
+   showModal('<div class="v131-decks"><h2>Remplacer '+clean(cards[out].name)+'</h2><select id="autoSwapTo" style="width:100%">'+opts.map(id=>'<option value="'+clean(id)+'">'+clean(cards[id].name)+'</option>').join("")+'</select><button '+(!opts.length?"disabled ":"")+'onclick="v131AutoApplySwap(\''+clean(out)+'\')">Confirmer</button><button onclick="v131AutoPreview()">Retour</button></div>');
+ }
+ function applySwap(out){
+   if(guarded()||!draft)return;
+   const id=document.getElementById("autoSwapTo")?.value,i=draft.cards.indexOf(out);
+   if(i<0||!id||!cards[id])return preview("Remplacement impossible.");
+   if(settings.required.includes(out)&&draft.cards.filter(x=>x===out).length===1)return preview("Carte imposée.");
+   const next=draft.cards.slice();next[i]=id;
+   if(!manager.validCards(next,save.owned)||next.filter(x=>cards[x].type==="monster").length<Number(settings.minimum||0)||settings.excluded.includes(auto.kind(cards[id])))return preview("Remplacement incompatible.");
+   draft.cards=next;preview();
+ }
+ function autoSave(){
+   if(guarded()||!draft||!settings)return;
+   try{
+     if(settings.profile==="terrain"&&!status(settings.terrainId).unlocked)throw Error("Terrain verrouillé.");
+     if(draft.cards.length!==50||!manager.validCards(draft.cards,save.owned))throw Error("Deck invalide.");
+     const name=document.getElementById("autoName")?.value.trim()||draft.name;
+     commit({type:"import",data:{format:"astralys-deck-v1",name,cards:draft.cards}});draft=null;settings=null;open("Nouveau deck enregistré. Le deck actif reste inchangé.");
+   }catch(e){preview(e.message);}
+ }
+ function compare(){
+   if(guarded())return;
+   const b=book(),slots=b.slots.map((x,i)=>x?'<option value="'+i+'">'+clean(x.name)+'</option>':"").join("");
+   if(b.slots.filter(Boolean).length<2){open("Crée au moins deux decks pour les comparer.");return;}
+   showModal('<div class="v131-decks"><h2>Comparer deux decks</h2><label>Deck A <select id="compareA">'+slots+'</select></label><label>Deck B <select id="compareB">'+slots+'</select></label><button onclick="v131CompareShow()">Comparer</button><button onclick="openV131Decks()">Retour</button></div>');
+   document.getElementById("compareB").selectedIndex=1;
+ }
+ function compareShow(){
+   if(guarded())return;
+   const b=book(),a=b.slots[Number(document.getElementById("compareA")?.value)],z=b.slots[Number(document.getElementById("compareB")?.value)];if(!a||!z)return compare();
+   showModal('<div class="v131-decks"><h2>Comparaison des decks</h2><h3>'+clean(a.name)+'</h3>'+graph(reportFor(a.cards))+'<h3>'+clean(z.name)+'</h3>'+graph(reportFor(z.cards))+'<button onclick="v131Compare()">Autre comparaison</button><button onclick="openV131Decks()">Retour</button></div>');
+ }
+ Object.assign(globalThis,{v131AutoOpen:autoOpen,v131AutoForm:()=>autoForm(),v131AutoChange:()=>{readSettings();autoForm();},v131AutoGenerate:autoGenerate,v131AutoPreview:preview,v131AutoSwap:swap,v131AutoApplySwap:applySwap,v131AutoSave:autoSave,v131Compare:compare,v131CompareShow:compareShow,v131TerrainUnlock:status});
  function analyze(slot){
    if(guarded())return;
    try{
@@ -120,7 +217,7 @@
      const report=AstralysDeckAnalyzer.analyze(d.cards,publicCatalog,recipes,manager.validCards(d.cards,save.owned),{owned:save.owned,validate:next=>manager.validCards(next,save.owned),rituals:Object.values({...RITUALS,...NEW_RITUALS10})});
      const list=obj=>Object.entries(obj).map(([k,v])=>'<li>'+clean(k)+' : '+v+'</li>').join("");
      showModal('<div class="v131-decks"><h2>Analyse · '+clean(d.name)+'</h2><p>'+report.count+'/50 cartes · '+(report.legal?"Prêt à jouer":"Incomplet ou invalide")+'</p>'+
-      '<div class="v131-deck-row"><strong>Monstres : '+report.monsters+'</strong><p>ATK moyenne : '+report.avgAtk+' · DEF moyenne : '+report.avgDef+'</p><p>Probabilité d’au moins un monstre dans les cinq premières cartes : '+report.openingMonsterProbability+' %</p></div>'+
+      graph(report)+'<div class="v131-deck-row"><strong>Monstres : '+report.monsters+'</strong><p>ATK moyenne : '+report.avgAtk+' · DEF moyenne : '+report.avgDef+'</p><p>Probabilité d’au moins un monstre dans les cinq premières cartes : '+report.openingMonsterProbability+' %</p></div>'+
       '<h3>Régularité des tirages</h3><p>Sur '+report.draw.draw+' cartes : aucun monstre '+report.draw.zero+' % · un monstre '+report.draw.one+' % · au moins deux '+report.draw.twoPlus+' %.</p><small>Probabilités exactes sans remise, arrondies. Ne prédit pas les cartes en jeu.</small>'+
       '<h3>Composition et polyvalence</h3><p>'+report.distinct+' références distinctes · '+report.diversity+' familles · '+report.pactCount+'/5 Pactes · '+report.equipment+' équipements.</p><ul>'+list(report.types)+'</ul><h3>Familles</h3><ul>'+list(report.families)+'</ul>'+
       '<h3>Affinités des terrains du deck</h3>'+(report.terrains.map(t=>'<div class="v131-deck-row"><strong>'+clean(t.name)+' · '+t.copies+' exemplaire(s)</strong><small>Favorisés : '+t.positive+' · pénalisés : '+t.negative+' · neutres : '+t.neutral+'</small><small>Bonus moyen théorique sur tes monstres : ATK '+t.avgAtk+' / DEF '+t.avgDef+'</small></div>').join("")||'<p>Aucune carte Terrain.</p>')+
