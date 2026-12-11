@@ -17,5 +17,6 @@ const AstralysOnlineDeck=(()=>{
       return {cards:saved.deck.slice(),source:'active'};
     }catch{return {cards:null,source:'starter'};}
   }
-  return {active};
+  function forMatch(storage=localStorage){const current=active(storage);return current.cards?current:{cards:AstralysStarterDeck.generate(),source:'starter'};}
+  return {active,forMatch};
 })();

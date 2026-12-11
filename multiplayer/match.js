@@ -24,7 +24,7 @@
       ['magic','trap'].includes(c.type) && ordinaryEffects.has(c.effect);
   }
   function deckFor(ids) {
-    if (ids === null || ids === undefined) ids = starter();
+    if (ids === null || ids === undefined) ids = AstralysStarterDeck.generate();
     requireMove(Array.isArray(ids) && ids.length === DECK_SIZE, 'Le deck doit contenir 50 cartes.');
     requireMove(ids.every(ordinary), 'Ce deck contient une carte spéciale hors du format amical. Tu peux choisir le deck de prêt.');
     const counts = new Map();

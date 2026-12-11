@@ -161,7 +161,8 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-compact-cinema";
+  const releaseCache="astralys-beta-local-v18-official-3-random-starter";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-compact-cinema"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-sticky-back"), "Clean up previous release cache");
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
@@ -169,10 +170,12 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-crown-fragments-effects"), "Clean up the previous crown release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
-   return Promise.all(["index.html","client.js?v=online3","deck-source.js?v=online1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3","cinematics.js?v=3"]
+   return Promise.all(["index.html","client.js?v=online4","deck-source.js?v=online2","../v13/domain/ai/deck-balance.js?v=starter1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3","cinematics.js?v=3"]
     .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
   },releaseCache);
   for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);
+  const starterReport=await p.evaluate(()=>{const seen=new Set(),power=deck=>deck.filter(id=>cards[id].type==="monster").reduce((v,id)=>[v[0]+cards[id].atk,v[1]+cards[id].def],[0,0]);const base=power(starter());let max=0;for(let i=0;i<300;i++){const s=fresh(),d=s.deck;seen.add(d.slice().sort().join("|"));if(d.length!==50||!d.every(id=>cards[id]&&s.owned[id]===d.filter(x=>x===id).length&&s.owned[id]<=3)||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===0).length!==27||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===1).length!==13)return false;const v=power(d);max=Math.max(max,Math.abs(v[0]/base[0]-1),Math.abs(v[1]/base[1]-1));}return seen.size===300&&max<.04;});
+  assert.ok(starterReport,"Random starter deck diversity, quotas, ownership and comparable ATK/DEF");
   const tile = p.getByRole('button',{name:'Duel libre',exact:true}).first();
   await tile.click();
   const link=p.getByRole('button',{name:'Multijoueur en ligne',exact:true});

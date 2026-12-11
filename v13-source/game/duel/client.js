@@ -103,7 +103,7 @@ async function launch(intent, retry = false) {
   working = true; feedback('Connexion à la table…');
   try {
     if (!retry) {
-      deck=AstralysOnlineDeck.active();
+      deck=AstralysOnlineDeck.forMatch();
       storeSession({token:randomKey(32),intent,invite:intent==='join'?code:'',deck:deck.cards});
     }
     paint();
@@ -137,7 +137,7 @@ async function voteRematch(acceptVote) {
   working=true; feedback(); paint();
   try {
     const payload={round,accept:acceptVote};
-    if (acceptVote && rematch.needsDeck) payload.deck=AstralysOnlineDeck.active().cards;
+    if (acceptVote && rematch.needsDeck) payload.deck=AstralysOnlineDeck.forMatch().cards;
     const next=await request('/'+code+'/rematch','POST',payload);
     if (identity===session) accept(next);
   } catch (e) {
@@ -393,7 +393,7 @@ $('code').oninput = () => { $('code').value = $('code').value.toUpperCase(); };
 $('code').value = codePattern.test(location.hash.slice(1).toUpperCase()) ? location.hash.slice(1).toUpperCase() : '';
 try {
   deck=AstralysOnlineDeck.active();
-  $('deckStatus').textContent=deck.cards?'Ton deck actif · 50 cartes':'Deck de base · fourni automatiquement';
+  $('deckStatus').textContent=deck.cards?'Ton deck actif · 50 cartes':'Deck de base aléatoire · fourni automatiquement';
   session = JSON.parse(localStorage.getItem(storageKey) || 'null');
   if (session && (!/^[a-f0-9]{64}$/.test(session.token || '') || !(codePattern.test(session.code || '') || ['create','join'].includes(session.intent)))) storeSession(null);
 } catch { feedback('Le stockage de ce navigateur est indisponible.'); session = null; }
