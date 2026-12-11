@@ -97,9 +97,12 @@
    return {wins,losses,unlocked:pair.length===2&&(wins>=1||losses>=10)};
  }
  const kind=c=>c.type==="monster"?"monster":c.type==="pact"?"pact":c.type==="relic"?"relic":c.type==="trap"?"trap":c.effect==="equip"?"equip":c.effect==="terrain"?"terrain":"magic";
- function generate({catalog,owned,limit,validate,recipes=[],profile="balanced",terrainId=null,minimum=null,family=null,required=[],excluded=[],attackWeight=.5,seed=[],variant=0}){
+ const presets=Object.freeze({balanced:[50,80,60,40],atk:[90,95,40,25],def:[10,95,40,65],fusion:[50,40,100,30],survival:[25,60,30,100],custom:[50,80,60,40],versatile:[50,70,65,75],astral:[55,75,70,45],element:[50,75,75,50],terrain:[50,80,60,40]});
+ function generate({catalog,owned,limit,validate,recipes=[],profile="balanced",terrainId=null,minimum=null,family=null,required=[],excluded=[],attackWeight=.5,priorities=null,seed=[],variant=0}){
+   const custom=Array.isArray(priorities)&&priorities.length===4&&priorities.every(x=>Number.isFinite(x)&&x>=0&&x<=100);
+   const [orientation,power,fusion,support]=(custom?priorities:presets[profile]||presets.balanced).map(x=>x/100);
    if(!Object.hasOwn(profiles,profile))throw Error("Profil inconnu.");
-   const terrain=catalog[terrainId],hasTerrain=profile==="terrain";
+   const terrain=catalog[terrainId],hasTerrain=profile==="terrain"||(custom&&!!terrainId);
    if(hasTerrain&&(!terrain||terrain.effect!=="terrain"))throw Error("Terrain invalide.");
    const pool=Object.keys(owned).filter(id=>catalog[id]&&owned[id]>0&&limit(id)>0&&!excluded.includes(kind(catalog[id]))).sort(),poolSet=new Set(pool);
    const cap=id=>Math.min(owned[id]||0,limit(id)||0),counts=new Map(),deck=[],preferred=new Set(seed),adj=new Map();
@@ -129,16 +132,23 @@
        else if(profile==="element")s+=familyCount*45+newLinks*60;
        else if(profile==="survival")s=d*.75+a*.25;
        else if(profile==="custom")s=a*attackWeight+d*(1-attackWeight);
-       if(hasTerrain)s=(a+d)/2+fit(c,terrain)*1700+newLinks*50;
+       if(custom){
+         const raw=a*orientation+d*(1-orientation);
+         s=raw*(.05+power*.95)+fusion*(newLinks*1300+potential*400-120*(counts.get(id)||0));
+         if(profile==="astral"){const distinct=new Set(m.flatMap(x=>x.stars||[]));s+=180*(c.stars||[]).filter(x=>!distinct.has(x)).length;}
+         if(profile==="element")s+=familyCount*45;
+       }
+       if(hasTerrain)s=custom?s+fit(c,terrain)*1700:(a+d)/2+fit(c,terrain)*1700+newLinks*50;
        if(family!==null&&String(c.familyId)===String(family))s+=600;
        return s+(preferred.has(id)?35:0)+noise(id)*(variant?120:0);
      }
-     let s=200+noise(id)*(variant?100:0)+newLinks*(profile==="fusion"?600:20);
-     if(k==="equip")s+=m.filter(x=>c.f?.includes(x.familyId)).length*35+(c.a||0)*.15+(c.d||0)*.15;
+     let s=200+noise(id)*(variant?100:0)+newLinks*(custom?fusion*1000:profile==="fusion"?600:20);
+     if(k==="equip")s+=m.filter(x=>Array.isArray(c.f)&&c.f.includes(x.familyId)).length*35+(c.a||0)*.15+(c.d||0)*.15;
      if(k==="terrain")s+=hasTerrain?(id===terrainId?2500:-2500):m.reduce((v,x)=>v+fit(x,c)*35,0);
      if(k==="magic")s+=["heal","heal2","destroy","wipe"].includes(c.effect)?160:75;
      if(k==="trap")s+=110;if(k==="relic")s+=90;if(k==="pact")s+=50;
      if(profile==="survival"&&(k==="trap"||["heal","heal2"].includes(c.effect)))s+=300;
+     if(custom)s+=support*(k==="trap"?350:k==="magic"?260:k==="equip"?180:80);
      return s-(counts.get(id)||0)*80+(preferred.has(id)?35:0);
    }
    function pick(predicate){
@@ -146,16 +156,18 @@
      const ranked=pool.filter(id=>predicate(catalog[id],id)&&(counts.get(id)||0)<cap(id)).map(id=>[id,score(id,m)]).sort((a,b)=>b[1]-a[1]);
      const best=ranked.find(([id])=>can(id));if(!best)return false;add(best[0]);return true;
    }
-   const target=minimum===null?({atk:36,def:34,fusion:40,balanced:32,versatile:28,astral:34,element:34,survival:32,custom:32,terrain:34}[profile]):Math.max(0,Math.min(50,Math.trunc(minimum)));
+   const desired=custom?Math.max(24,Math.min(41,Math.round(34+4*(power-.5)+4*(fusion-.5)-15*(support-.4)))):({atk:36,def:34,fusion:40,balanced:32,versatile:28,astral:34,element:34,survival:32,custom:32,terrain:34}[profile]);
+   const target=minimum===null?desired:Math.max(desired,Math.max(0,Math.min(50,Math.trunc(minimum))));
    while(deck.length<50&&typeCount("monster")<target&&pick(c=>kind(c)==="monster")){}
-   if(minimum!==null&&typeCount("monster")<target)throw Error("Pas assez de monstres possédés pour ce minimum.");
+   if(minimum!==null&&typeCount("monster")<minimum)throw Error("Pas assez de monstres possédés pour ce minimum.");
    if(hasTerrain&&!excluded.includes("terrain"))while(deck.length<50&&(counts.get(terrainId)||0)<2&&pick((c,id)=>id===terrainId)){}
-   const quotas=profile==="survival"?{magic:7,trap:6,equip:2,terrain:1,pact:1,relic:1}:{magic:4,trap:3,equip:3,terrain:2,pact:2,relic:1};
+   const quotas=custom?{magic:Math.round(2+5*support),trap:Math.round(1+5*support),equip:Math.round(2+2*support),terrain:hasTerrain?2:1,pact:1,relic:1}:profile==="survival"?{magic:7,trap:6,equip:2,terrain:1,pact:1,relic:1}:{magic:4,trap:3,equip:3,terrain:2,pact:2,relic:1};
    for(const [t,n] of Object.entries(quotas))while(deck.length<50&&typeCount(t)<n&&pick(c=>kind(c)===t&&(!hasTerrain||t!=="terrain"||c===terrain))){}
+   if(custom&&support>=.5)while(deck.length<50&&pick(c=>kind(c)!=="monster"&&(!hasTerrain||kind(c)!=="terrain"||c===terrain))){}
    while(deck.length<50&&pick(c=>!hasTerrain||kind(c)!=="terrain"||c===terrain)){}
    while(deck.length<50&&pick(()=>true)){}
    if(deck.length!==50||!validate(deck))throw Error("Impossible de composer 50 cartes valides avec ces critères et ta collection.");
    return deck;
  }
- return Object.freeze({analyze,opening,terrainProfile,suggest,generate,unlock,profiles,kind});
+ return Object.freeze({analyze,opening,terrainProfile,suggest,generate,unlock,profiles,kind,presets});
 });

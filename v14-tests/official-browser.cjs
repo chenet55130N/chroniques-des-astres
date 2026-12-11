@@ -78,6 +78,18 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
      return result.every(Boolean)&&api.unlock(pair,stats,[],"T0").unlocked&&!api.unlock(pair,{[pair[0].id]:{losses:9}},[],"T0").unlocked&&api.unlock(pair,{},[pair[1].id],"T0").unlocked&&before===JSON.stringify(save.deck);
    });
    assert.ok(gen,"Deck generator, unlock thresholds and active-deck preservation");
+   await p.evaluate(()=>openV131Decks());
+   await p.getByRole("button",{name:"Création automatique",exact:true}).click();
+   await p.locator("#forgeDecks").waitFor({state:"visible"});
+   assert.equal(await p.locator("#forgeDecks input[type=range]").count(),4);
+   await p.evaluate(()=>{const el=document.getElementById("forgeSlider0");el.value="80";el.dispatchEvent(new Event("input",{bubbles:true}));});
+   assert.equal(await p.locator("#forgeATQ").textContent(),"80 %");
+   assert.equal(await p.locator("#forgeDEF").textContent(),"20 %");
+   assert.equal(await p.locator("#autoProfile").inputValue(),"custom");
+   await p.getByRole("button",{name:"Générer mon deck",exact:true}).click();
+   await p.getByRole("heading",{name:"Composition du deck"}).waitFor({state:"visible"});
+   await p.getByRole("button",{name:"Annuler",exact:true}).click();
+   await p.evaluate(()=>closeModal());
    const raw=fixtures.at(-1);
    await p.evaluate(()=>{save.stars+=7;save.c11.stars+=7;persist();});
    const upgraded=await p.evaluate(k=>localStorage.getItem(k),next);
@@ -122,7 +134,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-auto-decks";
+  const releaseCache="astralys-beta-local-v18-official-3-forge-v3";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");
