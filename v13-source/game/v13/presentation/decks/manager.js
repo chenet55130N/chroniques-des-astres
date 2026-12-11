@@ -192,29 +192,66 @@
      draft={cards:result,name:settings.terrainId?"Deck · "+cards[settings.terrainId].name:"Deck · "+auto.profiles[settings.profile]};preview();
    }catch(e){draft=null;autoForm(e.message);}
  }
+ const forgeStyle=document.createElement("style");forgeStyle.textContent=".forgeCardGrid .card{width:100%;max-width:none;min-width:0;margin:0;box-sizing:border-box}.forgeCardGrid .cardname{white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,2.7vw,13px)}.forgeCardGrid .numbers{font-size:clamp(9px,2.3vw,12px);white-space:normal}.forgeCardGrid .kind{overflow-wrap:anywhere}.forgeCardGrid .art{width:100%;object-fit:cover}";document.head.appendChild(forgeStyle);
+ const forgeGridStyle="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:9px;margin:9px 0;align-items:start";
+ function forgeTile(id,n,replacement){
+   const c=cards[id];if(!c)return "";
+   const safe=clean(id),action=replacement?"v131ForgeChoose":"v131ForgeInspect";
+   return '<article data-forge-card="'+safe+'" style="min-width:0;display:grid;gap:4px;padding:4px;border:1px solid #756344;border-radius:8px;background:#151525"><button type="button" aria-label="'+clean((replacement?"Choisir ":"Agrandir ")+c.name)+'" onclick="'+action+'(\''+safe+'\')" style="width:100%;min-width:0;display:block;padding:0;border:0;background:none;box-shadow:none;text-align:center">'+cardHTML(c)+'</button><small style="text-align:center;display:block;color:#ffdf9a">'+(replacement?"En réserve : "+n:"×"+n+" dans le deck")+'</small>'+(replacement?'':'<button type="button" aria-label="'+clean("Remplacer "+c.name)+'" onclick="v131AutoSwap(\''+safe+'\')" style="font-size:12px;padding:7px 2px;min-height:38px">Remplacer</button>')+'</article>';
+ }
+ let forgeSwapState=null,forgeScroll=0;
+ function rememberDraft(){
+   const name=document.getElementById("autoName");
+   if(name&&draft&&name.value.trim())draft.name=name.value.trim().slice(0,40);
+   forgeScroll=document.querySelector("#overlay .modal")?.scrollTop||0;
+ }
+ function returnPreview(){
+   preview();
+   const modal=document.querySelector("#overlay .modal");
+   if(modal)modal.scrollTop=forgeScroll;
+ }
+ function forgeInspect(id){
+   if(guarded()||!draft||!draft.cards.includes(id)||!cards[id])return;
+   rememberDraft();
+   const c=cards[id];
+   showModal('<div class="v131-decks"><h2>'+clean(c.name)+'</h2><div style="width:min(100%,210px);margin:auto">'+cardHTML(c)+'</div><div class="details">'+describe(id)+'</div><button onclick="v131AutoSwap(\''+clean(id)+'\')">Remplacer cette carte</button><button onclick="v131ForgeReturn()">Retour au deck</button></div>');
+ }
+ function forgeReplacementPage(page=0){
+   if(guarded()||!draft||!forgeSwapState)return;
+   const {out,opts}=forgeSwapState,c=cards[out],size=18,pages=Math.max(1,Math.ceil(opts.length/size));page=Math.max(0,Math.min(pages-1,page));forgeSwapState.page=page;
+   const list=opts.slice(page*size,(page+1)*size).map(id=>forgeTile(id,Math.max(0,(save.owned[id]||0)-draft.cards.filter(x=>x===id).length),true)).join("");
+   showModal('<div class="v131-decks"><h2>Remplacer '+clean(c.name)+'</h2><div style="width:min(100%,150px);margin:auto">'+cardHTML(c)+'</div><h3>Cartes compatibles</h3><small>'+opts.length+' choix · Appuie sur une carte pour voir sa fiche avant confirmation.</small><div style="display:flex;align-items:center;justify-content:space-between;gap:5px"><button '+(page===0?'disabled ':'')+'onclick="v131ForgePage('+(page-1)+')">Précédent</button><small>'+(page+1)+'/'+pages+'</small><button '+(page+1>=pages?'disabled ':'')+'onclick="v131ForgePage('+(page+1)+')">Suivant</button></div><div class="forgeCardGrid" style="'+forgeGridStyle+'">'+list+'</div>'+(!opts.length?'<p>Aucun remplacement compatible.</p>':'')+'<button onclick="v131ForgeReturn()">Retour au deck</button></div>');
+ }
+ function forgeChoose(id){
+   if(guarded()||!draft||!forgeSwapState?.opts.includes(id)||!cards[id])return;
+   const out=forgeSwapState.out,c=cards[id];
+   showModal('<div class="v131-decks"><h2>'+clean(c.name)+'</h2><div style="width:min(100%,210px);margin:auto">'+cardHTML(c)+'</div><div class="details">'+describe(id)+'</div><p>Remplacer '+clean(cards[out].name)+' par cette carte ?</p><button class="primary" onclick="v131AutoApplySwap(\''+clean(out)+'\',\''+clean(id)+'\')">Confirmer le remplacement</button><button onclick="v131ForgePage('+forgeSwapState.page+')">Retour aux cartes compatibles</button></div>');
+ }
  function preview(message=""){
    if(guarded()||!draft)return;
    const cat=catalogue(),r=reportFor(draft.cards,cat),terrain=settings.terrainId?{name:cat[settings.terrainId].name,...auto.terrainProfile(cat[settings.terrainId],draft.cards.map(id=>cat[id]).filter(c=>c.type==="monster"))}:null;
    const counts=new Map();for(const id of draft.cards)counts.set(id,(counts.get(id)||0)+1);
-   const list=[...counts].map(([id,n])=>'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0"><span>'+clean(cards[id].name)+' ×'+n+'</span><button onclick="v131AutoSwap(\''+clean(id)+'\')">Remplacer</button></div>').join("");
+   const list=[...counts].sort((a,b)=>Object.keys(typeLabels).indexOf(auto.kind(cards[a[0]]))-Object.keys(typeLabels).indexOf(auto.kind(cards[b[0]]))||cards[a[0]].name.localeCompare(cards[b[0]].name,"fr")).map(([id,n])=>forgeTile(id,n,false)).join("");
    const full=book().slots.every(Boolean);
-   showModal('<div class="v131-decks"><h2>'+clean(draft.name)+'</h2><p>'+r.count+'/50 cartes · '+(r.legal?"Prêt à jouer":"Invalide")+'</p>'+(message?'<p role="status">'+clean(message)+'</p>':'')+graph(r,terrain)+'<details><summary>Voir / modifier les cartes</summary>'+list+'</details><label>Nom du deck <input id="autoName" maxlength="40" value="'+clean(draft.name)+'"></label>'+(full?'<p>Les 5 emplacements sont occupés. Libère un emplacement pour enregistrer.</p>':'')+'<button class="primary" '+(full||!r.legal?"disabled ":"")+'onclick="v131AutoSave()">Enregistrer le nouveau deck</button><button onclick="v131AutoGenerate(true)">Régénérer</button><button onclick="v131AutoForm()">Modifier les critères</button><button onclick="openV131Decks()">Annuler</button></div>');
+   showModal('<div class="v131-decks"><h2>'+clean(draft.name)+'</h2><p>'+r.count+'/50 cartes · '+(r.legal?"Prêt à jouer":"Invalide")+'</p>'+(message?'<p role="status">'+clean(message)+'</p>':'')+graph(r,terrain)+'<section><h3>Cartes du deck · '+r.count+'/50</h3><small>Appuie sur une carte pour l’agrandir. Les exemplaires identiques sont regroupés.</small><div class="forgeCardGrid" style="'+forgeGridStyle+'">'+list+'</div></section><label>Nom du deck <input id="autoName" maxlength="40" value="'+clean(draft.name)+'"></label>'+(full?'<p>Les 5 emplacements sont occupés. Libère un emplacement pour enregistrer.</p>':'')+'<button class="primary" '+(full||!r.legal?"disabled ":"")+'onclick="v131AutoSave()">Enregistrer le nouveau deck</button><button onclick="v131AutoGenerate(true)">Régénérer</button><button onclick="v131AutoForm()">Modifier les critères</button><button onclick="openV131Decks()">Annuler</button></div>');
  }
  function swap(out){
    if(guarded()||!draft||!draft.cards.includes(out))return;
    const current=draft.cards.slice(),i=current.indexOf(out);
    if(settings.required.includes(out)&&current.filter(x=>x===out).length===1){preview("Cette carte est imposée par tes critères.");return;}
    const cat=catalogue(),opts=Object.keys(save.owned).filter(id=>id!==out&&cat[id]&&!settings.excluded.includes(auto.kind(cat[id]))&&manager.validCards(current.map((x,j)=>j===i?id:x),save.owned)).sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
-   showModal('<div class="v131-decks"><h2>Remplacer '+clean(cards[out].name)+'</h2><select id="autoSwapTo" style="width:100%">'+opts.map(id=>'<option value="'+clean(id)+'">'+clean(cards[id].name)+'</option>').join("")+'</select><button '+(!opts.length?"disabled ":"")+'onclick="v131AutoApplySwap(\''+clean(out)+'\')">Confirmer</button><button onclick="v131AutoPreview()">Retour</button></div>');
+   if(document.getElementById("autoName"))rememberDraft();
+   forgeSwapState={out,opts,page:0};forgeReplacementPage(0);
  }
- function applySwap(out){
+ function applySwap(out,chosen){
    if(guarded()||!draft)return;
-   const id=document.getElementById("autoSwapTo")?.value,i=draft.cards.indexOf(out);
+   const id=chosen,i=draft.cards.indexOf(out);
+   if(!forgeSwapState||forgeSwapState.out!==out||!forgeSwapState.opts.includes(id))return;
    if(i<0||!id||!cards[id])return preview("Remplacement impossible.");
    if(settings.required.includes(out)&&draft.cards.filter(x=>x===out).length===1)return preview("Carte imposée.");
    const next=draft.cards.slice();next[i]=id;
    if(!manager.validCards(next,save.owned)||next.filter(x=>cards[x].type==="monster").length<Number(settings.minimum||0)||settings.excluded.includes(auto.kind(cards[id])))return preview("Remplacement incompatible.");
-   draft.cards=next;preview();
+   draft.cards=next;forgeSwapState=null;returnPreview();
  }
  function autoSave(){
    if(guarded()||!draft||!settings)return;
@@ -237,7 +274,7 @@
    const b=book(),a=b.slots[Number(document.getElementById("compareA")?.value)],z=b.slots[Number(document.getElementById("compareB")?.value)];if(!a||!z)return compare();
    showModal('<div class="v131-decks"><h2>Comparaison des decks</h2><h3>'+clean(a.name)+'</h3>'+graph(reportFor(a.cards))+'<h3>'+clean(z.name)+'</h3>'+graph(reportFor(z.cards))+'<button onclick="v131Compare()">Autre comparaison</button><button onclick="openV131Decks()">Retour</button></div>');
  }
- Object.assign(globalThis,{v131AutoOpen:autoOpen,v131AutoForm:()=>autoForm(),v131AutoChange:forgePreset,v131ForgeSlider:forgeSlider,v131ForgeTerrain:forgeTerrain,v131ForgeReset:forgeReset,v131AutoGenerate:autoGenerate,v131AutoPreview:preview,v131AutoSwap:swap,v131AutoApplySwap:applySwap,v131AutoSave:autoSave,v131Compare:compare,v131CompareShow:compareShow,v131TerrainUnlock:status});
+ Object.assign(globalThis,{v131AutoOpen:autoOpen,v131AutoForm:()=>autoForm(),v131AutoChange:forgePreset,v131ForgeSlider:forgeSlider,v131ForgeTerrain:forgeTerrain,v131ForgeReset:forgeReset,v131AutoGenerate:autoGenerate,v131AutoPreview:preview,v131AutoSwap:swap,v131ForgeInspect:forgeInspect,v131ForgeReturn:returnPreview,v131ForgeChoose:forgeChoose,v131ForgePage:forgeReplacementPage,v131AutoApplySwap:applySwap,v131AutoSave:autoSave,v131Compare:compare,v131CompareShow:compareShow,v131TerrainUnlock:status});
  function analyze(slot){
    if(guarded())return;
    try{

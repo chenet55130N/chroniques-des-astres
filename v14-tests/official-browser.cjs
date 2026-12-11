@@ -88,6 +88,14 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
    assert.equal(await p.locator("#autoProfile").inputValue(),"custom");
    await p.getByRole("button",{name:"Générer mon deck",exact:true}).click();
    await p.getByRole("heading",{name:"Composition du deck"}).waitFor({state:"visible"});
+   const tiles=p.locator(".forgeCardGrid [data-forge-card]");
+   assert.ok(await tiles.count()>0);
+   assert.ok(await tiles.first().locator("img.art").isVisible());
+   await tiles.first().getByRole("button",{name:/^Agrandir /}).click();
+   await p.getByRole("button",{name:"Retour au deck",exact:true}).click();
+   await p.locator(".forgeCardGrid [data-forge-card]").first().getByRole("button",{name:/^Remplacer /}).click();
+   await p.getByRole("heading",{name:"Cartes compatibles"}).waitFor({state:"visible"});
+   await p.getByRole("button",{name:"Retour au deck",exact:true}).click();
    await p.getByRole("button",{name:"Annuler",exact:true}).click();
    await p.evaluate(()=>closeModal());
    const raw=fixtures.at(-1);
@@ -134,7 +142,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-forge-v3";
+  const releaseCache="astralys-beta-local-v18-official-3-forge-cards";
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");
