@@ -27,11 +27,7 @@
     if (ids === null || ids === undefined) ids = AstralysStarterDeck.generate();
     requireMove(Array.isArray(ids) && ids.length === DECK_SIZE, 'Le deck doit contenir 50 cartes.');
     requireMove(ids.every(ordinary), 'Ce deck contient une carte spéciale hors du format amical. Tu peux choisir le deck de prêt.');
-    const counts = new Map();
-    for (const id of ids) {
-      counts.set(id, (counts.get(id) || 0) + 1);
-      requireMove(counts.get(id) <= limitRC2(id), 'Trop d’exemplaires de la même carte.');
-    }
+    // Any number of identical ordinary cards is legal within the 50-card deck.
     return ids.slice();
   }
   function describeCard(id) {
