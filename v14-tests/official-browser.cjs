@@ -101,6 +101,17 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
      return result.every(Boolean)&&api.unlock(pair,stats,[],"T0").unlocked&&!api.unlock(pair,{[pair[0].id]:{losses:9}},[],"T0").unlocked&&api.unlock(pair,{},[pair[1].id],"T0").unlocked&&before===JSON.stringify(save.deck);
    });
    assert.ok(gen,"Deck generator, unlock thresholds and active-deck preservation");
+   const armory=await p.evaluate(()=>{
+     const eq=C11.cards.filter(c=>c.effect==='equip');
+     const profiles=FAMILIES.map((_,i)=>eq.filter(c=>c.f.includes(i)));
+     const balance=profiles.every(a=>a.length===8&&a.reduce((n,c)=>n+c.a,0)===3500&&a.reduce((n,c)=>n+c.d,0)===3500);
+     const recipes=equipment30Defs.every(([id,n,f,a,d,rarity,shape,ingredients])=>fusePair(...ingredients).id===id&&art(cards[id]).startsWith('data:image/svg+xml'));
+     const owned={...save.owned,E0:100,K01:100,EQ29:100};
+     const decks=['E0','K01','EQ29'].every(id=>v131DeckManager.validCards(Array(50).fill(id),owned));
+     const terrain=C11.cards.filter(c=>c.effect==='terrain').every(c=>c.rarity==='Commune'&&E11.price(c)===5&&E11.available({completed:[]},c));
+     return eq.length===30&&balance&&recipes&&decks&&terrain&&!v131DeckManager.validCards(Array(51).fill('E0'),owned);
+   });
+   assert.ok(armory,"Balanced armory, free deck composition, recipes and terrain access");
    // Shared modal navigation: sticky at top, calls the real return action.
    await p.evaluate(()=>{window.modalBackTest=0;showModal('<h2>Test retour</h2><div style="height:1500px"></div><button onclick="window.modalBackTest++;closeModal()">Retour</button>');});
    const topBack=p.getByRole("button",{name:"Retour en haut",exact:true});
@@ -184,7 +195,8 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-campaign-reveal";
+  const releaseCache="astralys-beta-local-v18-official-3-armurerie-30";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-campaign-reveal"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-random-starter"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-compact-cinema"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-sticky-back"), "Clean up previous release cache");
