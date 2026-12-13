@@ -7,6 +7,12 @@ const headings=["I — Les Hérétiques de la Couronne","II — Les Souverains c
 const realmNames=["Domaine de la Vie","Domaine de la Forge","Domaine des Océans","Domaine des Cieux"];
 const safe=()=>!pendingMigrationB1&&pr12State().stage===12&&!(game&&!game.over);
 const route=()=>{const s=state11();return api.project({won:id=>celWon(id,s),canPlay:id=>A11.canPlay(s,id,false)});};
+// Display only the reached chapters and the immediate next opponent; the full route remains internal.
+const reachedChapter=p=>p.next===null?2:celChapter(p.next);
+const showSeals=()=>state11().fragments===255&&reachedChapter(route())>=1;
+const visibleStages=(r,p)=>r.stages.filter(stage=>stage.id===p.next&&stage.available);
+const oldCampaignIds=campaignIds125;
+campaignIds125=function(s,free,chapter){if(free)return oldCampaignIds(s,true,chapter);const next=celNext(s);return next&&celChapter(next.id)===chapter?[next.id]:[];};
 const label=r=>r.chapter===0?A11.chapters[r.index].place:r.chapter===1?realmNames[r.index]:"Nécropole lunaire";
 const subtitle=r=>r.chapter===0?A11.chapters[r.index].title:r.chapter===1?"Souverains célestes":"Le dernier royaume";
 const stateLabel=r=>r.status==="complete"?"Traversée":r.status==="current"?"Étape actuelle":"À venir";
@@ -19,13 +25,12 @@ function tile(r){
 }
 function region(regionKey){
  if(!safe()||screen!=="campaign")return false;
- const r=route().regions.find(x=>x.key===regionKey);if(!r||!r.stages.length)return false;
- const rows=r.stages.map(stage=>{
-  if(!stage.available)return '<div class="v134-route-stage locked" data-route-stage="'+stage.id+'"><strong>Étape '+stage.position+'</strong><small>À débloquer · détails voilés</small></div>';
+ const p=route(),r=p.regions.find(x=>x.key===regionKey);if(!r||!visibleStages(r,p).length)return false;
+ const rows=visibleStages(r,p).map(stage=>{
   const d=celById.get(stage.id)||A11.duels[stage.id];
   return '<div class="v134-route-stage current" data-route-stage="'+stage.id+'">'+portrait11(d)+'<strong>'+esc(d.name)+'</strong><small>'+esc(d.title)+'</small><button class="primary" data-route-fight="'+stage.id+'" onclick="v134RouteFight('+stage.id+')">Affronter</button></div>';
  }).join("");
- showModal('<section class="v134-route-detail"><h2>'+esc(label(r))+'</h2><p>'+esc(subtitle(r))+' · '+r.done+'/'+r.total+' étapes franchies</p><div class="v134-route-stages">'+rows+'</div><button onclick="closeModal()">Retour à la carte</button></section>');
+ showModal('<section class="v134-route-detail"><h2>'+esc(label(r))+'</h2><p>'+esc(subtitle(r))+'</p><div class="v134-route-stages">'+rows+'</div><button onclick="closeModal()">Retour à la carte</button></section>');
  return true;
 }
 function fight(id){
@@ -57,9 +62,12 @@ function fragmentDetail(id){
 const oldSealsHTML=celSealsHTML;
 celSealsHTML=function(...args){
  const seals=oldSealsHTML.apply(this,args);
- return screen==="campaign"?fragmentsHTML()+'<h3 style="margin:4px 0 8px;font-size:1.05rem">Sceaux d’union astrale</h3>'+seals:seals;
+ return screen==="campaign"?fragmentsHTML()+(showSeals()?'<h3 style="margin:4px 0 8px;font-size:1.05rem">Sceaux d’union astrale</h3>'+seals:""):seals;
 };
 globalThis.v134FragmentDetail=fragmentDetail;
+const oldStatus=celStatus;
+function progressText(){const count=R11.fragments.filter(f=>!!(state11().fragments&f.bit)).length;return count+"/8 fragments"+(showSeals()?" · "+celSeals().length+"/4 sceaux":"");}
+celStatus=function(){if(screen!=="campaign")return oldStatus();const n=celNext(state11());return '<section class="panel"><h2>La Couronne brisée</h2><p>'+progressText()+'</p>'+celSealsHTML()+(showSeals()&&celUnion()?'<p>Couronne réunifiée</p>':"")+(n?'<h3>Prochain adversaire : '+esc(n.name)+'</h3><button class="primary" onclick="dialogue11(\''+n.id+'\',false)">Affronter</button>':'<h3>Campagne terminée</h3>')+'</section>';};
 const oldCampaign=campaign;
 campaign=function(){
  if(screen!=="campaign"||!safe())return oldCampaign();
@@ -67,13 +75,15 @@ campaign=function(){
  const toggle='<section class="panel v134-route-switch"><h2>Parcours de campagne</h2><div class="choices"><button aria-pressed="'+(view==="map")+'" class="'+(view==="map"?"primary":"")+'" onclick="v134RouteView(\'map\')">Carte interactive</button><button aria-pressed="'+(view==="list")+'" class="'+(view==="list"?"primary":"")+'" onclick="v134RouteView(\'list\')">Liste classique</button></div></section>';
  if(view==="list")return toggle+oldCampaign();
  const chapters=headings.map((title,i)=>{
-   const rs=p.regions.filter(r=>r.chapter===i),left=rs.reduce((n,r)=>n+r.stages.length,0);
+   if(i>reachedChapter(p))return "";
+   const all=p.regions.filter(r=>r.chapter===i),left=all.reduce((n,r)=>n+r.stages.length,0);
+   const rs=all.filter(r=>r.status==="complete"||visibleStages(r,p).length);
    if(!left)return '<section class="panel v134-route-complete"><h3>Chapitre '+title+'</h3><small>Chapitre terminé</small></section>';
    const map=i===0?'<div class="v134-world-map"><img src="./assets/carte-monde.svg" alt="Carte des huit régions d’Astralys">'+rs.map(pin).join("")+'</div>':'';
-   return '<section class="panel v134-route-chapter"><h3>Chapitre '+title+'</h3><small>'+left+' étape(s) restante(s)</small>'+map+'<div class="v134-route-regions">'+rs.map(tile).join("")+'</div></section>';
+   return '<section class="panel v134-route-chapter"><h3>Chapitre '+title+'</h3>'+map+'<div class="v134-route-regions">'+rs.map(tile).join("")+'</div></section>';
  }).join("");
- return '<div class="stack v134-route">'+toggle+'<section class="panel"><h2>La Couronne brisée</h2><p>'+p.completed+' / '+p.total+' duels · '+state11().fragments.toString(2).replace(/0/g,"").length+'/8 fragments · '+celSeals().length+'/4 sceaux</p><progress max="35" value="'+p.completed+'"></progress>'+celSealsHTML()+
- (p.next!==null?'<button class="primary" data-route-next="'+p.next+'" '+(!A11.canPlay(state11(),p.next,false)?'disabled ':'')+'onclick="v134RouteFight('+p.next+')">Affronter le prochain adversaire</button>':'<h3>Campagne terminée</h3><p>Les adversaires vaincus restent disponibles en duel libre.</p><button onclick="go(\'free\')">Duel libre</button>')+
+ return '<div class="stack v134-route">'+toggle+'<section class="panel"><h2>La Couronne brisée</h2><p>'+progressText()+'</p>'+celSealsHTML()+
+ (p.next!==null?'<div class="v134-route-stage current" data-campaign-next="'+p.next+'">'+portrait11(celNext(state11()))+'<strong>Prochain adversaire : '+esc(celNext(state11()).name)+'</strong></div><button class="primary" data-route-next="'+p.next+'" '+(!A11.canPlay(state11(),p.next,false)?'disabled ':'')+'onclick="v134RouteFight('+p.next+')">Affronter le prochain adversaire</button>':'<h3>Campagne terminée</h3><p>Les adversaires vaincus restent disponibles en duel libre.</p><button onclick="go(\'free\')">Duel libre</button>')+
  '<button onclick="pr12Sanctuary()">Sanctuaire d’Orévan</button></section>'+chapters+'<small>Les lieux franchis restent repérés sur la carte. Les adversaires vaincus ne sont plus affichés ni accessibles depuis la campagne.</small></div>';
 };
 Object.assign(globalThis,{v134RouteRegion:region,v134RouteFight:fight,v134RouteView:setView,v134RouteProjection:route});
