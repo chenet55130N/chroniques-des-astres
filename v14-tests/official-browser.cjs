@@ -51,6 +51,29 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
        return {title:document.title,label:document.querySelector('[aria-label="Version officielle"]').textContent};
      },{raw:fixtures[i],old,next,settings});
      assert.equal(result.label,"V18.3 · OFFICIELLE");assert.ok(!result.title.includes("TEST"));
+     // Verify the actual campaign UI at every progression state, without changing the saved game.
+     await p.evaluate(()=>{
+       const previous=screen,stage=pr12State().stage;
+       try {
+         pr12State().stage=12;screen="campaign";closeModal();
+         const model=v134RouteProjection(),n=model.next,chapter=n===null?2:celChapter(n),seals=chapter>=1&&state11().fragments===255;
+         for(const mode of ["map","list"]){
+           if(!v134RouteView(mode))throw Error("Campaign view inaccessible");
+           const tpl=document.createElement("template");tpl.innerHTML=campaign();const dom=tpl.content;
+           if(dom.querySelectorAll("[data-campaign-fragment]").length!==8)throw Error("Eight fragments must stay visible");
+           if(Boolean(dom.querySelector(".celestialSeals"))!==seals)throw Error("Seal disclosure "+model.completed);
+           if(dom.textContent.includes("Les Souverains célestes")&&chapter<1||dom.textContent.includes("Le Règne du Néant")&&chapter<2)throw Error("Future chapter disclosed");
+           if(!seals&&/sceaux|union astrale/i.test(dom.textContent))throw Error("Premature seal reference");
+           if(mode==="list"&&dom.querySelectorAll(".celestialChapter .rival").length!==(n===null?0:1))throw Error("Future opponent in classic list");
+           if(mode==="map"){
+             if(dom.querySelectorAll("[data-campaign-next]").length!==(n===null?0:1))throw Error("Incorrect next opponent");
+             for(const r of model.regions){const active=r.stages.some(t=>t.id===n&&t.available);if(v134RouteRegion(r.key)!==active)throw Error("Future region detail accessible");if(active){const ids=[...document.querySelectorAll("[data-route-stage]")].map(e=>Number(e.dataset.routeStage));if(ids.length!==1||ids[0]!==n)throw Error("Future opponent in map");closeModal();}}
+           }
+         }
+         v134RouteView("map");
+         screen="free";const free=document.createElement("template");free.innerHTML=campaign();if(free.content.querySelectorAll(".celestialChapters .rival").length!==model.completed+1)throw Error("Free mode changed");
+       } finally {pr12State().stage=stage;screen=previous;closeModal();render();}
+     });
    }
    // Home remains interactive; use real saved progress and the original crown artwork.
    await p.getByRole("button",{name:"Accueil",exact:true}).click();
@@ -161,7 +184,8 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-random-starter";
+  const releaseCache="astralys-beta-local-v18-official-3-campaign-reveal";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-random-starter"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-compact-cinema"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-sticky-back"), "Clean up previous release cache");
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
