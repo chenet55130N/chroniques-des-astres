@@ -82,7 +82,7 @@ for(let t=0;t<1500;t++){
  if(id==="K10"){assert.equal(p.hp,100);assert.equal(p.hand.length,0);assert.ok(o.mon.every(m=>!m));}
  const after=sideState(s);
  assert.equal(applyPact10(s,another),false,"second pact accepted");assert.equal(sideState(s),after);
- assert.ok(deckValid10(pacts.slice(0,5)));assert.ok(!deckValid10(pacts.slice(0,6)));assert.ok(!deckValid10([id,id]));
+ assert.ok(deckValid10(pacts.slice(0,5)));assert.ok(deckValid10(pacts.slice(0,6)));assert.ok(deckValid10([id,id]));assert.ok(deckValid10(Array(50).fill(id)));assert.ok(!deckValid10(Array(51).fill(id)));
  counts.pact[id]=(counts.pact[id]||0)+1;
 }
 // Renaissance collective: boundary cases, both sides, no mutation on refusal.
