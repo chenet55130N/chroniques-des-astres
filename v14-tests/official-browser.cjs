@@ -112,6 +112,30 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
      return eq.length===30&&balance&&recipes&&decks&&terrain&&!v131DeckManager.validCards(Array(51).fill('E0'),owned);
    });
    assert.ok(armory,"Balanced armory, free deck composition, recipes and terrain access");
+   // Real fusion modal: compare effective power before and after the equipment,
+   // including the same terrain modifier on both cards.
+   await p.evaluate(()=>{
+     const previous={game,screen,selected,fieldTarget,busy};
+     try{
+       const c=Object.values(cards).find(c=>c.name==='Chevalier d’acier'&&c.type==='monster');
+       const gear=cards.E3;
+       if(!c||!gear?.f.includes(c.f))throw Error("Equipment preview fixture");
+       for(const terrain of [null,'T0','T1']){
+         game={p:player([]),e:player([]),turn:1,side:'p',played:false,over:false,terrain};
+         game.p.hand=[c.id,gear.id];busy=false;selected=[0,1];fieldTarget='placing';
+         const t=terrainStats(c),before=[Math.max(0,c.atk+t.atk),Math.max(0,c.def+t.def)];
+         const after=[Math.max(0,c.atk+t.atk+gear.a),Math.max(0,c.def+t.def+gear.d)];
+         pickSlot('mon',0);
+         const row=document.querySelectorAll('#overlay .fusionanim .card');
+         const values=el=>Array.from(el.querySelectorAll('.numbers span'),s=>Number(s.textContent.trim().slice(2)));
+         if(row.length!==3||values(row[0]).join()!==before.join()||values(row[2]).join()!==after.join())throw Error("Wrong fusion thumbnail powers on "+terrain);
+         if(!document.querySelector('#overlay .details').textContent.includes('ATK '+after[0]+' / DEF '+after[1]))throw Error("Wrong fusion description");
+         if(game.p.mon[0]!==null||game.p.hand.length!==2)throw Error("Preview changed duel state");
+         closeModal();
+       }
+     }finally{game=previous.game;screen=previous.screen;selected=previous.selected;fieldTarget=previous.fieldTarget;busy=previous.busy;closeModal();}
+   });
+   console.log("PASS effective equipment fusion thumbnails on neutral, adverse and favorable terrain.");
    // Shared modal navigation: sticky at top, calls the real return action.
    await p.evaluate(()=>{window.modalBackTest=0;showModal('<h2>Test retour</h2><div style="height:1500px"></div><button onclick="window.modalBackTest++;closeModal()">Retour</button>');});
    const topBack=p.getByRole("button",{name:"Retour en haut",exact:true});
