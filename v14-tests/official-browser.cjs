@@ -219,7 +219,8 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-armurerie-30";
+  const releaseCache="astralys-beta-local-v18-official-3-fusion-power-31";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-30"), "Clean up previous armory release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-campaign-reveal"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-random-starter"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-compact-cinema"));
