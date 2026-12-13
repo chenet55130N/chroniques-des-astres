@@ -12,7 +12,7 @@ function pack124FusionOutputs(){
 function pack124Pools(){
  const known=new Set(activeRecipes123().map(([,id])=>id)),fusion=pack124FusionOutputs();
  const unlocked={completed:Array.from({length:27},(_,i)=>i)};
- return pack124Rarities.map(r=>C11.cards.filter(c=>c.rarity===r&&c.type!=='relic'&&!/^CEL_|^PR12|^R_/.test(c.id)&&E11.available(unlocked,c)&&(!fusion.has(c.id)||known.has(c.id))));
+ return pack124Rarities.map(r=>C11.cards.filter(c=>c.rarity===r&&c.type!=='relic'&&!/^CEL_|^PR12|^R_/.test(c.id)&&E11.available(unlocked,c)&&(c.effect==='terrain'||!fusion.has(c.id)||known.has(c.id))));
 }
 
 function pack124Ready(g,pools){return !!g&&g.normal.every((w,i)=>!(w||g.bonus[i])||pools[i].length>=2);}
