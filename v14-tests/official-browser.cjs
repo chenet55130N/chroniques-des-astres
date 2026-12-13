@@ -198,6 +198,34 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
     .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
   },releaseCache);
   for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);
+  // Hand values use active terrain, without altering collection values or support cards.
+  await p.evaluate(()=>{
+   const prior={game,detail,duelInspected};
+   const monsters=Object.values(cards).filter(c=>c.type==='monster'&&c.id!=='CEL_X01');
+   const terrains=Object.values(cards).filter(c=>c.effect==='terrain'&&Array.isArray(c.good)&&Array.isArray(c.bad));
+   try{
+    game={turn:1,terrain:null,p:{hand:[],mon:[]},e:{mon:[]}};
+    duelInspected=null;
+    for(const terrain of [null,...terrains]){
+     game.terrain=terrain?.id??null;
+     const sample=terrain?[monsters.find(c=>terrain.good.includes(c.f)),monsters.find(c=>terrain.bad.includes(c.f)),monsters.find(c=>!terrain.good.includes(c.f)&&!terrain.bad.includes(c.f))]:[monsters[0]];
+     for(const c of sample.filter(Boolean)){
+      const a=c.atk,d=c.def;game.p.hand=[c.id];detail=c.id;
+      const bonus=terrain?.good.includes(c.f)?terrain.a:terrain?.bad.includes(c.f)?-terrain.pa:0;
+      const defense=terrain?.good.includes(c.f)?terrain.d:terrain?.bad.includes(c.f)?-terrain.pd:0;
+      const expected={atk:Math.max(0,a+bonus),def:Math.max(0,d+defense)};
+      const shown=handCardPower(c),inspected=inspectedPower();
+      const tpl=document.createElement('template');tpl.innerHTML=cardHTML(c,shown);
+      const values=[...tpl.content.querySelectorAll('.numbers span')].map(e=>e.textContent);
+      if(shown.atk!==expected.atk||shown.def!==expected.def||inspected.atk!==expected.atk||inspected.def!==expected.def||values.join('|')!=='A '+expected.atk+'|D '+expected.def||c.atk!==a||c.def!==d)throw Error('Incorrect hand power '+c.id+' '+game.terrain);
+      tpl.innerHTML=cardHTML(c);
+      if([...tpl.content.querySelectorAll('.numbers span')].map(e=>e.textContent).join('|')!=='A '+a+'|D '+d)throw Error('Collection stats changed');
+     }
+    }
+    const support=terrains[0];if(Object.keys(handCardPower(support)).length)throw Error('Support power changed');
+   }finally{game=prior.game;detail=prior.detail;duelInspected=prior.duelInspected;}
+  });
+  console.log("PASS hand terrain values: favorable, unfavorable, neutral, inspection, catalogue and supports.");
   const starterReport=await p.evaluate(()=>{const seen=new Set(),power=deck=>deck.filter(id=>cards[id].type==="monster").reduce((v,id)=>[v[0]+cards[id].atk,v[1]+cards[id].def],[0,0]);const base=power(starter());let max=0;for(let i=0;i<300;i++){const s=fresh(),d=s.deck;seen.add(d.slice().sort().join("|"));if(d.length!==50||!d.every(id=>cards[id]&&s.owned[id]===d.filter(x=>x===id).length&&s.owned[id]<=3)||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===0).length!==27||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===1).length!==13)return false;const v=power(d);max=Math.max(max,Math.abs(v[0]/base[0]-1),Math.abs(v[1]/base[1]-1));}return seen.size===300&&max<.04;});
   assert.ok(starterReport,"Random starter deck diversity, quotas, ownership and comparable ATK/DEF");
   const tile = p.getByRole('button',{name:'Duel libre',exact:true}).first();
