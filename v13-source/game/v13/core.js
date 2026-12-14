@@ -703,17 +703,17 @@ const oldDuel11=duelHTML;duelHTML=function(){let h=oldDuel11();if(game?.final11)
 
 
 let qd19Tab='quest',qd19Filter='all',qd19History=false,qd19Claiming=false;
-function qd19Rows(items, claimed, progress) {
+function qd19Rows(items, claimed, progress, state) {
   return items.map(q=>{
     const value=Math.max(0,Number(progress(q))||0);
-    return {...q,value:Math.min(value,q.target),status:claimed.includes(q.id)?'archive':value>=q.target?'ready':'active'};
+    return {...q,value:Math.min(value,q.target),status:claimed.includes(q.id)?'archive':value>=q.target?'ready':'active',...(q.metric==='collectionAll'?{campaignDone:E11.done(state),missingCards:C11.cards.filter(c=>c.type!=='relic'&&!(state.economy.owned[c.id]>0)).length}:{})};
   });
 }
 function qd19Model(s){
   const unlocked=Math.min(8,Math.floor(s.completed.length/3));
   return {
-    quest:qd19Rows(A11.quests.filter(q=>q.chapter<=unlocked),s.claimed,q=>A11.progress(s,q)),
-    challenge:qd19Rows(E11.challenges,s.economy.claims,q=>E11.progress(s,q))
+    quest:qd19Rows(A11.quests.filter(q=>q.chapter<=unlocked),s.claimed,q=>A11.progress(s,q),s),
+    challenge:qd19Rows(E11.challenges,s.economy.claims,q=>E11.progress(s,q),s)
   };
 }
 function qd19Set(tab,filter){
@@ -722,12 +722,65 @@ function qd19Set(tab,filter){
   qd19Filter=['all','ready','active'].includes(filter)?filter:'all';
   openQuests11('',true);
 }
+function qd19Objective(q){
+  const n=Math.max(0,q.target-q.value), fmt=v=>Number(v).toLocaleString('fr-FR');
+  const count=(v,one,many)=>fmt(v)+' '+(v===1?one:many);
+  const c=(one,many)=>count(q.target,one,many);
+  const left=(one,many)=>'Encore '+count(n,one,many);
+  const pair=(goal,one,many)=>({goal,left:left(one,many)});
+  switch(q.metric){
+    case 'wins':return pair('Remporter '+c('duel','duels')+'.','duel à gagner','duels à gagner');
+    case 'rankS':return pair('Remporter '+c('duel','duels')+' avec le rang S.','victoire de rang S','victoires de rang S');
+    case 'rankA':return pair('Remporter '+c('duel','duels')+' avec le rang A ou S.','victoire de rang A ou S','victoires de rang A ou S');
+    case 'perfectWins':return pair('Remporter '+c('duel','duels')+' en terminant avec exactement 8 000 PV.','victoire à 8 000 PV','victoires à 8 000 PV');
+    case 'highHpWins':return pair('Remporter '+c('duel','duels')+' en terminant avec au moins 6 000 PV.','victoire à 6 000 PV ou plus','victoires à 6 000 PV ou plus');
+    case 'lowHpWins':return pair('Remporter '+c('duel','duels')+' en terminant avec moins de 1 000 PV.','victoire sous 1 000 PV','victoires sous 1 000 PV');
+    case 'fusions':return pair('Réussir '+c('fusion','fusions')+' au total.','fusion à réussir','fusions à réussir');
+    case 'chain':return {goal:'Réussir '+c('étape','étapes')+' de fusion dans une seule chaîne.',left:'Record à atteindre : '+fmt(q.target)+' étapes dans une même chaîne (record actuel : '+fmt(q.value)+').'};
+    case 'recipes':return pair('Découvrir '+c('recette de fusion différente','recettes de fusion différentes')+'.','recette à découvrir','recettes à découvrir');
+    case 'supportFusions':return pair('Réussir '+c('étape de fusion','étapes de fusion')+' dans des chaînes dont le résultat est une carte de soutien (pas un monstre).','étape de fusion de soutien','étapes de fusion de soutien');
+    case 'equips':return pair('Appliquer '+c('équipement','équipements')+' à des monstres.','équipement à appliquer','équipements à appliquer');
+    case 'maxEquips':return {goal:'Cumuler '+c('équipement','équipements')+' simultanément sur un même monstre.',left:'Record à atteindre : '+fmt(q.target)+' sur un monstre (record actuel : '+fmt(q.value)+').'};
+    case 'traps':return pair('Déclencher '+c('piège','pièges')+' contre les attaques adverses.','piège à déclencher','pièges à déclencher');
+    case 'healing':return pair('Restaurer '+fmt(q.target)+' PV réellement récupérés grâce aux cartes de soin.','PV à restaurer','PV à restaurer');
+    case 'astralWins':return pair('Détruire '+c('monstre adverse','monstres adverses')+' en attaquant avec un bonus de domination astrale.','combat astral à gagner','combats astraux à gagner');
+    case 'defenseWins':return pair('Contrer '+c('attaque adverse','attaques adverses')+' avec un monstre en défense qui survit et inflige des dégâts aux PV adverses.','contre défensif à réussir','contres défensifs à réussir');
+    case 'flora':return pair('Invoquer '+c('monstre Flore','monstres Flore')+'.','monstre Flore à invoquer','monstres Flore à invoquer');
+    case 'aqua':return pair('Invoquer '+c('monstre Aqua','monstres Aqua')+'.','monstre Aqua à invoquer','monstres Aqua à invoquer');
+    case 'dragons':return pair('Invoquer '+c('Dragon','Dragons')+'.','Dragon à invoquer','Dragons à invoquer');
+    case 'machineWins':return pair('Remporter '+c('duel','duels')+' avec au moins un monstre Machine encore sur ton terrain à la fin.','victoire avec une Machine','victoires avec une Machine');
+    case 'archons':return pair('Invoquer '+c('Archonte','Archontes')+' au total (les mêmes peuvent compter plusieurs fois).','Archonte à invoquer','Archontes à invoquer');
+    case 'sacrifices':return pair('Réussir '+c('sacrifice astral','sacrifices astraux')+'.','sacrifice à réaliser','sacrifices à réaliser');
+    case 'pacts':return pair('Activer '+c('pacte','pactes')+'.','pacte à activer','pactes à activer');
+    case 'mirrorWins':return pair('Vaincre Le Miroir '+c('fois','fois')+'.','victoire contre Le Miroir','victoires contre Le Miroir');
+    case 'freeWins':return pair('Remporter '+c('duel libre','duels libres')+'.','duel libre à gagner','duels libres à gagner');
+    case 'purchases':return pair('Acheter '+c('carte','cartes')+' au marché.','carte à acheter','cartes à acheter');
+    case 'collection':return pair('Posséder '+c('carte différente','cartes différentes')+' dans ta collection (hors Reliques).','nouvelle carte à obtenir','nouvelles cartes à obtenir');
+    case 'collectionAll':{
+      const todo=[];
+      if(!q.campaignDone)todo.push('terminer la campagne');
+      if(q.missingCards>0)todo.push('obtenir '+count(q.missingCards,'carte manquante','cartes manquantes'));
+      return {goal:'Terminer la campagne et posséder toutes les cartes du catalogue hors Reliques.',left:todo.length?'Reste à '+todo.join(' et ')+'.':'Objectif atteint'};
+    }
+    case 'quests':return pair('Récupérer les récompenses de '+c('quête','quêtes')+'.','récompense de quête à récupérer','récompenses de quête à récupérer');
+    case 'relics':return pair('Rassembler '+c('Relique','Reliques')+' en vainquant les gardiens de la campagne.','Relique à obtenir','Reliques à obtenir');
+    case 'finalWins':return {goal:'Vaincre Néantor lors du duel final de la campagne.',left:'Reste à vaincre Néantor.'};
+    case 'crownActivations':return {goal:'Activer la Couronne astrale pendant le duel final contre Néantor.',left:'Reste à activer la Couronne astrale.'};
+    case 'primordials':return pair('Vaincre '+c('adversaire primordial différent','adversaires primordiaux différents')+' dans les épreuves après la campagne.','adversaire primordial à vaincre','adversaires primordiaux à vaincre');
+    case 'experts':return pair('Vaincre '+c('gardien expert différent','gardiens experts différents')+' après la campagne.','gardien expert à vaincre','gardiens experts à vaincre');
+    case 'towerRecord':return pair('Atteindre l’étage '+fmt(q.target)+' de la Tour des étoiles en remportant son duel.','étage à franchir au-delà du record','étages à franchir au-delà du record');
+    default:return {goal:q.description||'Atteindre '+fmt(q.target)+' pour cet objectif.',left:'Encore '+fmt(n)+' à accomplir'};
+  }
+}
 function qd19RenderRow(q,status,challenge){
-  const progress=status==='archive'?'Récompense récupérée':status==='ready'?'Objectif atteint':q.value+' / '+q.target;
-  const desc=q.description?'<small>'+esc(q.description)+'</small>':'';
+  const fmt=v=>Number(v).toLocaleString('fr-FR');
+  const progress=status==='archive'?'Récompense récupérée':status==='ready'?'Objectif atteint':fmt(q.value)+' / '+fmt(q.target);
+  const objective=qd19Objective(q);
+  const desc='<small class="qd19-goal">'+esc(objective.goal)+'</small>';
   const pct=Math.max(0,Math.min(100,Math.round(100*q.value/q.target)));
-  return '<article class="qd19-row" data-qd-status="'+status+'" data-qd-id="'+q.id+'"><div class="qd19-info"><b>'+esc(q.name)+'</b>'+desc+'<small>'+progress+'</small>'+
+  return '<article class="qd19-row" data-qd-status="'+status+'" data-qd-id="'+q.id+'"><div class="qd19-info"><b>'+esc(q.name)+'</b>'+desc+'<div class="qd19-progress"><small>'+progress+'</small>'+(status==='active'?'<small class="qd19-percent">'+pct+' %</small>':'')+'</div>'+
     (status==='active'?'<div class="qd19-bar" role="progressbar" aria-label="'+esc(q.name)+'" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>':'')+
+    (status==='active'?'<small class="qd19-remaining">'+esc(objective.left)+'</small>':'')+
     '</div><div class="qd19-side"><span class="qd19-stars">+'+q.stars+' ★</span>'+(status==='ready'?'<button type="button" class="qd19-claim" onclick="claim11('+q.id+','+challenge+')">Récupérer</button>':'')+'</div></article>';
 }
 function openQuests11(message="",keep=false){
@@ -746,7 +799,7 @@ function openQuests11(message="",keep=false){
   const section=(title,items,status)=>items.length?'<section class="qd19-section '+(status==='ready'?'qd19-ready':'')+'"><h3>'+title+'</h3>'+items.map(q=>qd19RenderRow(q,status,challenge)).join('')+'</section>':'';
   const showReady=qd19Filter!=='active',showActive=qd19Filter!=='ready';
   const empty=!(showReady&&ready.length)&&!(showActive&&active.length);
-  showModal('<style id="qd19-style"> #overlay .modal:has(>.qd19){display:flex;flex-direction:column;gap:0;overflow:hidden;padding:0;width:min(100%,570px);height:min(88vh,780px);height:min(88dvh,780px);max-height:90dvh;background:radial-gradient(ellipse at 50% 0,#302343,#121323 50%,#090f1c);border:1px solid #b69a67} .qd19{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;color:#f5efe7} .qd19-head{flex:none;padding:12px 12px 8px;display:grid;gap:9px;border-bottom:1px solid #9a7a4b60;background:#171627} .qd19-top{display:flex;align-items:center;gap:8px;justify-content:space-between} .qd19-top button{padding:7px 10px;min-height:40px;white-space:nowrap;margin:0} .qd19-top span{color:#ffdc91;font-weight:700;font-size:13px;text-align:right} .qd19 h2{font-size:clamp(22px,6vw,29px);text-align:center;line-height:1.15;color:#ffe4ad;margin:0;text-shadow:0 0 15px #e8ba6540} .qd19-tabs,.qd19-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0} .qd19-filters{grid-template-columns:repeat(3,minmax(0,1fr))} .qd19 button{min-width:0;white-space:normal;margin:0;font:600 13px system-ui} .qd19-tabs button,.qd19-filters button{padding:8px 4px;min-height:38px;border-color:#85704f} .qd19-filters button{font-size:12px;border-radius:20px;min-height:34px} .qd19 button[aria-pressed=true]{color:#fff0c4;border-color:#ffcf77;background:linear-gradient(145deg,#65462d,#292039);box-shadow:0 0 10px #e7b54938} .qd19-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:12px} .qd19-section{display:grid;gap:8px;min-width:0} .qd19-section h3{font-size:18px;color:#ffe4ad;line-height:1.2} .qd19-ready{border:1px solid #d5ab61;border-radius:13px;background:linear-gradient(140deg,#342538,#161a2b);padding:10px;box-shadow:0 0 14px #f4bc4a28} .qd19-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #8d744c85;border-radius:10px;background:linear-gradient(140deg,#252139,#101625);min-width:0} .qd19-info{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere} .qd19-info b{font-size:14px;line-height:1.25;color:#faf3e6} .qd19-info small{font-size:12px;line-height:1.25;color:#c9c3d6} .qd19-side{display:grid;gap:4px;justify-items:end;align-items:center} .qd19-stars{font-weight:750;color:#ffdc91;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums} .qd19 button.qd19-claim{background:linear-gradient(180deg,#ffe6a4,#c28d3d);color:#17111c;border:1px solid #ffe2a1;border-radius:9px;padding:7px 9px;min-height:36px;font-weight:800} .qd19-bar{height:6px;border-radius:10px;background:#51435f;overflow:hidden;margin-top:3px} .qd19-bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#7954bd,#c48cff)} .qd19-history{border:1px solid #9a8057;border-radius:10px;padding:9px;background:#191829} .qd19-history summary{cursor:pointer;color:#ecd3a1;font-size:13px;font-weight:700;padding:5px 0} .qd19-history[open] .qd19-row{margin-top:7px} .qd19-empty,.qd19-note{color:#d0c8da;font-size:13px;line-height:1.4;padding:8px;text-align:center} .qd19-feedback{color:#c3efc8;font-size:13px;text-align:center} .qd19-bulk{width:100%;min-height:40px} @media(max-width:360px){.qd19-body{padding:8px}.qd19-head{padding:9px 8px 7px}.qd19-ready,.qd19-row{padding:8px}.qd19-info b{font-size:13px}.qd19 button.qd19-claim{font-size:12px;padding:6px}.qd19-filters button{font-size:11px}} </style><section class="qd19"><header class="qd19-head" style="position:static;box-shadow:none"><div class="qd19-top"><button type="button" aria-label="Retour en haut" onclick="closeModal()">← Retour</button><span>'+s.stars+' ★</span></div><h2>Quêtes &amp; Défis</h2><div class="qd19-tabs">'+tabButton('quest','Quêtes')+tabButton('challenge','Défis')+'</div><div class="qd19-filters">'+filterButton('all','Tout')+filterButton('ready','À récupérer ('+ready.length+')')+filterButton('active','En cours')+'</div></header><div class="qd19-body">'+
+  showModal('<style id="qd19-style"> #overlay .modal:has(>.qd19){display:flex;flex-direction:column;gap:0;overflow:hidden;padding:0;width:min(100%,570px);height:min(88vh,780px);height:min(88dvh,780px);max-height:90dvh;background:radial-gradient(ellipse at 50% 0,#302343,#121323 50%,#090f1c);border:1px solid #b69a67} .qd19{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;color:#f5efe7} .qd19-head{flex:none;padding:12px 12px 8px;display:grid;gap:9px;border-bottom:1px solid #9a7a4b60;background:#171627} .qd19-top{display:flex;align-items:center;gap:8px;justify-content:space-between} .qd19-top button{padding:7px 10px;min-height:40px;white-space:nowrap;margin:0} .qd19-top span{color:#ffdc91;font-weight:700;font-size:13px;text-align:right} .qd19 h2{font-size:clamp(22px,6vw,29px);text-align:center;line-height:1.15;color:#ffe4ad;margin:0;text-shadow:0 0 15px #e8ba6540} .qd19-tabs,.qd19-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0} .qd19-filters{grid-template-columns:repeat(3,minmax(0,1fr))} .qd19 button{min-width:0;white-space:normal;margin:0;font:600 13px system-ui} .qd19-tabs button,.qd19-filters button{padding:8px 4px;min-height:38px;border-color:#85704f} .qd19-filters button{font-size:12px;border-radius:20px;min-height:34px} .qd19 button[aria-pressed=true]{color:#fff0c4;border-color:#ffcf77;background:linear-gradient(145deg,#65462d,#292039);box-shadow:0 0 10px #e7b54938} .qd19-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:12px} .qd19-section{display:grid;gap:8px;min-width:0} .qd19-section h3{font-size:18px;color:#ffe4ad;line-height:1.2} .qd19-ready{border:1px solid #d5ab61;border-radius:13px;background:linear-gradient(140deg,#342538,#161a2b);padding:10px;box-shadow:0 0 14px #f4bc4a28} .qd19-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #8d744c85;border-radius:10px;background:linear-gradient(140deg,#252139,#101625);min-width:0} .qd19-info{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere} .qd19-info b{font-size:14px;line-height:1.25;color:#faf3e6} .qd19-info small{font-size:12px;line-height:1.4;color:#c9c3d6} .qd19-info .qd19-goal{color:#e0dbea} .qd19-progress{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums} .qd19-info .qd19-percent{color:#d5a9ff;font-weight:650} .qd19-info .qd19-remaining{color:#f0d496;margin-top:3px} .qd19-side{display:grid;gap:4px;justify-items:end;align-items:center} .qd19-stars{font-weight:750;color:#ffdc91;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums} .qd19 button.qd19-claim{background:linear-gradient(180deg,#ffe6a4,#c28d3d);color:#17111c;border:1px solid #ffe2a1;border-radius:9px;padding:7px 9px;min-height:36px;font-weight:800} .qd19-bar{height:6px;border-radius:10px;background:#51435f;overflow:hidden;margin-top:3px} .qd19-bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#7954bd,#c48cff)} .qd19-history{border:1px solid #9a8057;border-radius:10px;padding:9px;background:#191829} .qd19-history summary{cursor:pointer;color:#ecd3a1;font-size:13px;font-weight:700;padding:5px 0} .qd19-history[open] .qd19-row{margin-top:7px} .qd19-empty,.qd19-note{color:#d0c8da;font-size:13px;line-height:1.4;padding:8px;text-align:center} .qd19-feedback{color:#c3efc8;font-size:13px;text-align:center} .qd19-bulk{width:100%;min-height:40px} @media(max-width:360px){.qd19-body{padding:8px}.qd19-head{padding:9px 8px 7px}.qd19-ready,.qd19-row{padding:8px}.qd19-info b{font-size:13px}.qd19 button.qd19-claim{font-size:12px;padding:6px}.qd19-filters button{font-size:11px}} </style><section class="qd19"><header class="qd19-head" style="position:static;box-shadow:none"><div class="qd19-top"><button type="button" aria-label="Retour en haut" onclick="closeModal()">← Retour</button><span>'+s.stars+' ★</span></div><h2>Quêtes &amp; Défis</h2><div class="qd19-tabs">'+tabButton('quest','Quêtes')+tabButton('challenge','Défis')+'</div><div class="qd19-filters">'+filterButton('all','Tout')+filterButton('ready','À récupérer ('+ready.length+')')+filterButton('active','En cours')+'</div></header><div class="qd19-body">'+
     (message?'<p role="status" class="qd19-feedback">'+esc(message)+'</p>':'')+
     (showReady&&allReady.length?'<button type="button" class="qd19-claim qd19-bulk" onclick="qd19ClaimAll()">Tout récupérer · '+allReady.reduce((a,q)=>a+q.stars,0)+' ★</button>':'')+
     (showReady?section('Récompenses à récupérer',ready,'ready'):'')+
