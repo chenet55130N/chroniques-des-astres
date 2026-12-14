@@ -3,6 +3,96 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
 const http=require("node:http");
 const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_astralys_alpha5_v1";
 
+function duelState(){return {duel:JSON.parse(JSON.stringify(game)),history:v133HistoryRows(),wins:save.wins,losses:save.losses};}
+
+async function checkDuelResume(browser){
+  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+  const first=await context.newPage(),errors=[];
+  first.on("pageerror",error=>errors.push(String(error)));
+  const url=origin+"/astralys-beta/";
+  const key=next+":duel";
+  const overscroll=page=>page.evaluate(()=>getComputedStyle(document.documentElement).overscrollBehaviorY);
+  try{
+    await first.goto(url,{waitUntil:"domcontentloaded"});
+    assert.equal(await overscroll(first),"auto");
+    await first.evaluate(()=>{
+      save.sound=false;
+      localStorage.setItem("v14official_astralys_fx_speed","0");
+      fxSpeed=0;
+      pr12State().stage=3;
+      persist();
+      if(!pr12StartLesson(0))throw Error("Prologue lesson unavailable");
+      selectHand(0);
+    });
+    const lesson=await first.evaluate(duelState);
+    assert.deepEqual(lesson.duel.pr12.done,[0]);
+    await first.reload({waitUntil:"domcontentloaded"});
+    assert.deepEqual(await first.evaluate(duelState),lesson);
+    await first.evaluate(()=>pr12Leave());
+    assert.equal(await first.evaluate(k=>localStorage.getItem(k),key),null);
+    await first.evaluate(()=>{
+      pr12State().stage=12;
+      persist();
+      start(0);
+      const index=game.p.hand.findIndex(id=>cards[id].type==="monster");
+      selectHand(index);
+      commit("mon",0,cards[game.p.hand[index]].stars[0],"atk",false);
+      if(!game.p.mon[0]||!game.played)throw Error("Legal placement failed");
+    });
+    const saved=await first.evaluate(duelState);
+    assert.equal(await overscroll(first),"contain");
+    assert.ok(await first.evaluate(k=>localStorage.getItem(k),key));
+    await first.reload({waitUntil:"domcontentloaded"});
+    await first.locator(".stage3").waitFor();
+    assert.deepEqual(await first.evaluate(duelState),saved);
+    assert.equal(await overscroll(first),"contain");
+
+    // A second tab takes over the same match without adding another result.
+    const resumed=await context.newPage();
+    resumed.on("pageerror",error=>errors.push(String(error)));
+    await resumed.goto(url,{waitUntil:"domcontentloaded"});
+    await first.getByRole("heading",{name:"Duel repris dans un autre onglet"}).waitFor();
+    assert.deepEqual(await resumed.evaluate(duelState),saved);
+    await first.close();
+    await resumed.clock.install({time:new Date("2026-01-01T00:00:00Z")});
+    await resumed.clock.pauseAt(new Date("2026-01-01T00:00:02Z"));
+    await resumed.evaluate(()=>endTurn());
+    const waiting=await resumed.evaluate(duelState);
+    assert.equal(waiting.duel.side,"e");
+    await resumed.reload({waitUntil:"domcontentloaded"});
+    assert.deepEqual(await resumed.evaluate(duelState),waiting);
+    await resumed.clock.runFor(350);
+    const returned=await resumed.evaluate(duelState);
+    assert.equal(returned.duel.side,"p");
+    assert.equal(returned.duel.turn,waiting.duel.turn+1);
+    assert.equal(returned.wins,saved.wins);
+    assert.equal(returned.losses,saved.losses);
+    await resumed.clock.runFor(350);
+    assert.equal(await resumed.evaluate(()=>game.turn),returned.duel.turn);
+
+    await resumed.evaluate(()=>finish("p","Fin du duel de contrôle"));
+    const complete=await resumed.evaluate(duelState);
+    assert.equal(complete.wins,saved.wins+1);
+    assert.equal(await resumed.evaluate(k=>localStorage.getItem(k),key),null);
+    await resumed.reload({waitUntil:"domcontentloaded"});
+    assert.deepEqual(await resumed.evaluate(()=>({game,wins:save.wins,losses:save.losses})),{
+      game:null,wins:saved.wins+1,losses:saved.losses,
+    });
+    assert.equal(await overscroll(resumed),"auto");
+    await resumed.evaluate(()=>start(0,true));
+    assert.ok(await resumed.evaluate(k=>localStorage.getItem(k),key));
+    await resumed.evaluate(()=>abandon("home"));
+    assert.equal(await resumed.evaluate(k=>localStorage.getItem(k),key),null);
+    await resumed.evaluate(k=>localStorage.setItem(k,"{"),key);
+    await resumed.reload({waitUntil:"domcontentloaded"});
+    assert.equal(await resumed.evaluate(()=>game),null);
+    assert.equal(await resumed.evaluate(k=>localStorage.getItem(k),key),null);
+    assert.equal(await resumed.evaluate(()=>save.losses),saved.losses+1);
+    assert.deepEqual(errors,[]);
+    console.log("PASS mobile duel reload: prologue, exact state and journal, a single resumed AI turn, tab transfer, victory, abandonment and invalid checkpoint.");
+  }finally{await context.close();}
+}
+
 async function checkFinalDeckPreparation(page){
   const active=await page.evaluate(()=>{
     screen="campaign";render();
@@ -44,6 +134,9 @@ async function checkFinalDeckPreparation(page){
   assert.equal(battle.terrain,"T4");
   assert.deepEqual(battle.active,active);
   assert.deepEqual(battle.cards.sort(),active.filter((_,i)=>!excluded.includes(i)).concat(battle.fragments).sort());
+  const checkpoint=await page.evaluate(duelState);
+  await page.reload({waitUntil:"domcontentloaded"});
+  assert.deepEqual(await page.evaluate(duelState),checkpoint);
   await page.evaluate(()=>{game=null;busy=false;screen="home";closeModal();render();});
 }
 
@@ -258,6 +351,15 @@ async function checkFinalDeckPreparation(page){
   assert.ok(await guide.evaluate(el=>el.getBoundingClientRect().height<=innerHeight));
   await guidePage.locator("#duelGuideSkip").click();
   await guide.waitFor({state:"hidden"});
+  const pullRefresh=await guidePage.evaluate(()=>{
+   const style=()=>getComputedStyle(document.documentElement).overscrollBehaviorY;
+   const lobby=style();
+   document.body.classList.add("duel-live");
+   const arena=style();
+   document.body.classList.remove("duel-live");
+   return {lobby,arena};
+  });
+  assert.deepEqual(pullRefresh,{lobby:"auto",arena:"contain"});
   assert.deepEqual(guideErrors,[]);
   await guest.close();
   console.log("PASS invited-player quick guide, navigation, opt-out, manual replay and landscape.");
@@ -266,7 +368,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-campagne-courbe-1";
+  const releaseCache="astralys-beta-local-v18-official-3-duel-reprise-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-campagne-courbe-1"), "Clean up previous campaign balance cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-art-1"), "Clean up previous armory illustration cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-fusion-power-31"), "Clean up previous fusion release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-30"), "Clean up previous armory release cache");
@@ -280,7 +383,7 @@ async function checkFinalDeckPreparation(page){
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-crown-fragments-effects"), "Clean up the previous crown release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
-   return Promise.all(["index.html","client.js?v=armurerie1","deck-source.js?v=online2","../v13/domain/ai/deck-balance.js?v=starter1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3","cinematics.js?v=3"]
+   return Promise.all(["index.html","client.js?v=armurerie1","deck-source.js?v=online2","../v13/domain/ai/deck-balance.js?v=starter1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3","arena.css?v=3","cinematics.js?v=3"]
     .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
   },releaseCache);
   for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);
@@ -328,12 +431,17 @@ async function checkFinalDeckPreparation(page){
    assert.ok(report.cardVisible&&report.separated&&report.inside&&report.overflow,JSON.stringify({viewport,report}));
   }
   console.log("PASS recycling modal: card and controls separated at six viewport sizes.");
+  await p.evaluate(()=>{pr12State().stage=12;persist();start(0);});
+  const offlineDuel=await p.evaluate(duelState);
+  assert.equal(offlineDuel.duel.d11.id,0);
   await offline.setOffline(true);
   await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof v14StartTrial==="function");
   assert.equal(await p.locator('[aria-label="Version officielle"]').textContent(),"V18.3 · OFFICIELLE");
+  assert.deepEqual(await p.evaluate(duelState),offlineDuel);
   assert.deepEqual(errors,[]);
-  console.log("PASS official PWA: correct cache, full offline shell with all modules.");
+  console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
+  await checkDuelResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.
   // Keep an old worker controlling the page to prove it cannot serve its stale core.
   const worker='self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(u.pathname.endsWith("/v13/core.js")&&!u.search)e.respondWith(new Response("stale-core",{headers:{"X-Old-Cache":"1"}}));});';

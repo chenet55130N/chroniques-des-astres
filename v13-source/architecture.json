@@ -65,6 +65,10 @@
       "responsibility": "Épreuves / génération des decks de prêt et adverses"
     },
     {
+      "path": "infrastructure/storage/duel-checkpoint.js",
+      "responsibility": "Persistance / reprise du duel solo après rechargement"
+    },
+    {
       "path": "core.js",
       "responsibility": "Noyau historique / orchestration et état partagé"
     },

@@ -1,4 +1,5 @@
 /* Duel libre: same Astralys arena, floor and rift art, scoped to the online board. */
+html:has(body.duel-live),body.duel-live{overscroll-behavior-y:contain}
 body.duel-live {background:#080913;overflow:hidden}
 body.duel-live header{display:none}
 body.duel-live main{max-width:none;padding:0;width:100%;margin:0}

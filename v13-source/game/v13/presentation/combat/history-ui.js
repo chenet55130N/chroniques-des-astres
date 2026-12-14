@@ -124,5 +124,12 @@
    return true;
  }
  function close(){const m=resultGame===game?resultMarkup:null;resultMarkup=null;resultGame=null;if(m){showModal(m);const b=document.querySelector("#overlay [data-v133-history]");if(b)b.onclick=()=>open("all",true,document.querySelector("#overlay .modal").innerHTML);}else closeModal();}
- Object.assign(globalThis,{openV133History:()=>open(),filterV133History:k=>open(k),closeV133History:close,v133HistoryRows:(k="all")=>game?get(game).list(k):[]});
+ function restoreHistory(rows){
+   if(!game||!Array.isArray(rows))return;
+   const book=get(game);
+   for(const event of rows){
+     try{book.add(event);}catch(_){}
+   }
+ }
+ Object.assign(globalThis,{openV133History:()=>open(),filterV133History:k=>open(k),closeV133History:close,v133HistoryRows:(k="all")=>game?get(game).list(k):[],restoreV133History:restoreHistory});
 })();
