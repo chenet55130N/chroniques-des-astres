@@ -368,7 +368,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-duel-reprise-1";
+  const releaseCache="astralys-beta-local-v18-official-3-market-cart-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-reprise-1"), "Clean up previous duel recovery cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-campagne-courbe-1"), "Clean up previous campaign balance cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-art-1"), "Clean up previous armory illustration cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-fusion-power-31"), "Clean up previous fusion release cache");
