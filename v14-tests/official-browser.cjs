@@ -2,6 +2,51 @@
 const {chromium}=require("playwright"),assert=require("node:assert/strict");
 const http=require("node:http");
 const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_astralys_alpha5_v1";
+
+async function checkFinalDeckPreparation(page){
+  const active=await page.evaluate(()=>{
+    screen="campaign";render();
+    const alreadyPrepared=save.deck.slice(0,42).concat(relicIds11);
+    if(!finalBattleDeck11(finalDeckPool11(alreadyPrepared),[]))throw Error("Fragments already in the active deck");
+    if(finalBattleDeck11(save.deck,[0,0,1,2,3,4,5,6]))throw Error("Duplicate exclusion accepted");
+    return save.deck.slice();
+  });
+  await page.locator('[data-route-next="26"]').click();
+  const prepare=page.getByRole("button",{name:"Préparer mon deck",exact:true});
+  await prepare.click();
+  const form=page.locator("#finalDeckForm11");
+  const boxes=form.getByRole("checkbox");
+  const fight=form.getByRole("button",{name:"Affronter Néantor",exact:true});
+  assert.equal(await boxes.count(),50);
+  assert.ok(await form.locator("img.art").first().isVisible());
+  assert.ok(await fight.isDisabled());
+  await boxes.first().check();
+  await page.getByRole("button",{name:"Retour en haut",exact:true}).click();
+  await prepare.click();
+  assert.equal(await form.locator('input:checked').count(),0);
+  assert.ok(await form.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+
+  const excluded=[0,5,11,17,23,29,35,41];
+  for(const index of excluded)await boxes.nth(index).check();
+  assert.ok(await fight.isEnabled());
+  assert.ok(await boxes.nth(1).isDisabled());
+  assert.match(await form.locator("output").innerText(),/8 \/ 8/);
+  await boxes.nth(41).uncheck();
+  assert.ok(await fight.isDisabled());
+  await boxes.nth(43).check();
+  excluded[7]=43;
+  await fight.click();
+  const battle=await page.evaluate(()=>({
+    id:game?.d11.id,terrain:game?.terrain,active:save.deck,fragments:relicIds11,
+    cards:game?.p.deck.concat(game.p.hand),
+  }));
+  assert.equal(battle.id,26);
+  assert.equal(battle.terrain,"T4");
+  assert.deepEqual(battle.active,active);
+  assert.deepEqual(battle.cards.sort(),active.filter((_,i)=>!excluded.includes(i)).concat(battle.fragments).sort());
+  await page.evaluate(()=>{game=null;busy=false;screen="home";closeModal();render();});
+}
+
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try {
@@ -74,6 +119,7 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
          screen="free";const free=document.createElement("template");free.innerHTML=campaign();if(free.content.querySelectorAll(".celestialChapters .rival").length!==model.completed+1)throw Error("Free mode changed");
        } finally {pr12State().stage=stage;screen=previous;closeModal();render();}
      });
+     if(i===34)await checkFinalDeckPreparation(p);
    }
    // Home remains interactive; use real saved progress and the original crown artwork.
    await p.getByRole("button",{name:"Accueil",exact:true}).click();
@@ -220,7 +266,8 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-armurerie-art-1";
+  const releaseCache="astralys-beta-local-v18-official-3-campagne-courbe-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-art-1"), "Clean up previous armory illustration cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-fusion-power-31"), "Clean up previous fusion release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-30"), "Clean up previous armory release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-campaign-reveal"));

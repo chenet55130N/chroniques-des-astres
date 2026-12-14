@@ -428,8 +428,8 @@ const chapters=[
 ['Le trône des constellations','Le palais céleste','Éternité',[32,25],'Le dernier gardien conserve la vérité : la Couronne fut brisée pour empêcher son porteur de dominer toutes les familles.','Les huit fragments sont réunis. Les quatre unions astrales permettront de les stabiliser.',[
 ['Aelion','Le chevalier du firmament','Ailes et guerriers',[11,3,1],4,'Le palais ne s’ouvre qu’aux maîtres des alliances.','Les constellations reconnaissent ton nom.'],['Lysandre','Le juge des étoiles','Mages et ombres',[9,8,0],4,'La Couronne n’est pas une arme de conquête. Pourquoi la recherches-tu ?','Ta réponse est digne du gardien.'],['Vael','Le Gardien du Firmament','Maîtrise des fusions et Pactes',[0,8,9,11],4,'J’ai brisé la Couronne pour sauver le monde. Prouve que tu sauras la restaurer sans trahir son serment.','Voici l’Éternité. Les huit fragments sont à toi. Mais sans les quatre unions astrales, la Couronne dévorerait son porteur. Cherche les Souverains.']]],
 ['L’éclipse éternelle','Le royaume de Néantor',null,[50,8],'L’éclipse dévore les constellations. Deux derniers obstacles séparent le duelliste de Néantor.','L’éclipse s’efface. Les douze familles retrouvent leur liberté. La Couronne appartient désormais à leur alliance, non à un seul maître.',[
-['Érèbe','Le héraut de l’Éclipse','Ombres et machines',[8,10,9],4,'Les étoiles ont cessé de te regarder. Abandonne.','Le maître te verra lui-même.'],['Astre-Fendu','L’ancien écho de la Couronne','Dragons et magie',[0,9,11],4,'Je suis la mémoire des erreurs du premier porteur. Ne les répète pas.','Seule la Couronne restaurée peut défaire son immortalité.'],['Néantor','Le Dévoreur d’Astres','Primordiaux et Pactes',[0,8,9,1],4,'Tu crois réunir les étoiles ? Elles m’appartiennent depuis toujours.','La Couronne ne se soumet plus à ma volonté… Les astres sont libres.']]]
-].map((c,i)=>({id:i,title:c[0],place:c[1],fragment:c[2],pos:c[3],intro:c[4],outro:c[5],duels:c[6].map((d,j)=>({id:i*3+j,chapter:i,name:d[0],title:d[1],style:d[2],families:d[3],tier:d[4],before:d[5],after:d[6],guardian:i<8&&j===2,final:i===8&&j===2,aiLevel:Math.min(4,Math.floor((i*3+j)/5))}))}));
+['Érèbe','Le héraut de l’Éclipse','Ombres et machines',[8,10,9],4,'Les étoiles ont cessé de te regarder. Abandonne.','Le maître te verra lui-même.','T4'],['Astre-Fendu','L’ancien écho de la Couronne','Dragons et magie',[0,9,11],4,'Je suis la mémoire des erreurs du premier porteur. Ne les répète pas.','Seule la Couronne restaurée peut défaire son immortalité.','T2'],['Néantor','Le Dévoreur d’Astres','Primordiaux et Pactes',[0,8,9,1],4,'Tu crois réunir les étoiles ? Elles m’appartiennent depuis toujours.','La Couronne ne se soumet plus à ma volonté… Les astres sont libres.']]]
+].map((c,i)=>({id:i,title:c[0],place:c[1],fragment:c[2],pos:c[3],intro:c[4],outro:c[5],duels:c[6].map((d,j)=>({id:i*3+j,chapter:i,name:d[0],title:d[1],style:d[2],families:d[3],tier:d[4],before:d[5],after:d[6],guardian:i<8&&j===2,final:i===8&&j===2,...(d[7]?{terrain:d[7]}:{}),aiLevel:i===0&&j===2?1:Math.min(4,Math.floor((i*3+j)/5))}))}));
 const duels=chapters.flatMap(c=>c.duels); const mirror={id:'mirror',name:'Le Miroir',title:'L’Écho de ton âme',style:'Copie exacte de ton deck',aiLevel:4};
 // 30 objectifs facultatifs, données de conception à raccorder aux événements réels.
 const questRows=[
@@ -565,11 +565,106 @@ const oldHome11=home;home=function(){let s=state11(),n=A11.next(s);return oldHom
 const portraits11={'Lior':'lior','Maëlys':'maelys','Néra':'nera','Sahir':'sahir','Zahra':'zahra','Tarek':'tarek','Sylve':'sylve','Élyne':'elyne','Sélène':'selene','Brann':'brann','Varka':'varka','Kaor':'kaor','Naïm':'naim','Isara':'isara','Mordren':'mordren','Azrak':'azrak','Vael':'vael','Néantor':'neantor','Le Miroir':'mirror','Coralya':'coralya','Vesper':'vesper','Nyxara':'nyxara','Orkan':'orkan','Dravik':'dravik','Aelion':'aelion','Lysandre':'lysandre','Érèbe':'erebe','Astre-Fendu':'astre-fendu'};
 function portrait11(d){return portraits11[d.name]?`<img class="portrait11" src="./assets/${portraits11[d.name]}.jpg" alt="" onerror="this.style.display='none'">`:''}
 campaign=function(){let s=state11(),free=screen==='free',list=free?A11.freeList(s):A11.duels,next=A11.next(s);return `<div class="stack"><section class="panel"><h2>${free?'Duel libre':'La Couronne brisée'}</h2><p>${free?'Le Miroir et les adversaires vaincus uniquement.':`${s.completed.length}/27 duels · ${save.unlocked}/8 fragments`}</p>${free?'':`${map7(s)}<p>${next?esc(A11.chapters[next.chapter].intro):'Campagne terminée'}</p><button onclick="openQuests11()">Quêtes & défis</button>`}</section><div class="grid">${list.map(d=>{let lock=!free&&!A11.canPlay(s,d.id),won=s.completed.includes(d.id);return `<article class="panel rival ${lock?'locked':''}">${portrait11(d)}<h3>${esc(d.name)}</h3><small>${esc(d.title)}</small><p>${esc(d.style)}</p>${opponentStatsB2(d,s)}${d.guardian?`<p>Fragment : ${esc(A11.chapters[d.chapter].fragment)}</p>`:''}<button ${lock?'disabled':''} onclick="dialogue11('${d.id}',${free})">${won&&!free?'Vaincu':lock?'Verrouillé':'Défier'}</button></article>`}).join('')}</div></div>`};
-function dialogue11(id,free=false){id=id==='mirror'?id:Number(id);if(!A11.canPlay(state11(),id,free))return;let d=id==='mirror'?A11.mirror:A11.duels[id];showModal(`<h2>${esc(d.name)}</h2>${portrait11(d)}<p>${esc(d.before||'Je connais chacune de tes cartes.')}</p>${opponentStatsB2(d)}${d.final&&!free?'<p>Le deck final doit contenir les huit fragments. Si besoin, la préparation remplace les huit dernières cartes ordinaires du deck de duel seulement (le deck sauvegardé ne change pas).</p>':''}<button class="primary" onclick="closeModal();start('${id}',${free})">Commencer</button><button onclick="closeModal()">Retour</button>`)}
+function dialogue11(id,free=false){
+ id=id==='mirror'?id:Number(id);
+ if(!A11.canPlay(state11(),id,free))return;
+ const d=id==='mirror'?A11.mirror:A11.duels[id],prepare=d.final&&!free;
+ const intro=prepare?'<p>Prépare les 42 cartes qui accompagneront les huit fragments de la Couronne.</p>'
+  :d.terrain?`<p>Le duel commence sur ${esc(cards[d.terrain].name)}.</p>`:'';
+ const action=prepare
+  ?'<button class="primary" onclick="openFinalDeck11()">Préparer mon deck</button>'
+  :`<button class="primary" onclick="closeModal();start('${id}',${free})">Commencer</button>`;
+ showModal(`<h2>${esc(d.name)}</h2>${portrait11(d)}<p>${esc(d.before||'Je connais chacune de tes cartes.')}</p>${opponentStatsB2(d)}${intro}${action}<button onclick="closeModal()">Retour</button>`);
+}
 function legalDeck11(d){return d.length===50&&d.every(id=>cards[id])&&deckValid10(d)&&d.every(id=>d.filter(x=>x===id).length<=Math.min(limitRC2(id),save.owned[id]||0))}
 const oldName11=name;name=function(s){return s==='p'?'Toi':game?.d11?.name||oldName11(s)};
 function begin11(d,deck,enemy,free,post=null){game={...(d.trialV14?{trialV14:d.trialV14}:{}),i:Math.min(7,d.aiLevel??4),d11:d,free,post11:post,p:player(deck),e:player(enemy),turn:1,side:'p',played:false,terrain:null,log:[],fusions:0,attacks:0,over:false,won:false,metrics11:{},final11:!!(d.final&&!free&&!post),altar11:0,crown11:false,searchTurn11:0};selected=[];attackFrom=null;fieldTarget=null;detail=null;busy=false;screen='duel';draw('p');log('Le duel commence. Tu joues en premier.');render()}
-start=function(id,free=false){id=id==='mirror'?id:Number(id);let s=state11();if(!A11.canPlay(s,id,free))return;if(!legalDeck11(save.deck)){showModal('<h2>Deck invalide</h2><p>Il faut 50 cartes possédées ; les reliques narratives restent uniques.</p><button onclick="closeModal();go(\'collection\')">Modifier</button>');return;}let d=id==='mirror'?A11.mirror:A11.duels[id],deck=[...save.deck];if(d.final&&!free){if(s.fragments!==255)return;deck=deck.filter(x=>!relicIds11.includes(x)&&!crownIds7.includes(x));for(const id of C11.starter){if(deck.length>=42)break;if(deck.filter(x=>x===id).length<Math.min(limitRC2(id),save.owned[id]||0))deck.push(id)}deck=deck.slice(0,42).concat(relicIds11);if(!R11.validateDeck(deck))return;}let enemy=A11.deckFor(id,C11,rand(2147483647),save.deck);begin11(d,deck,enemy,free)};
+const finalCardSlots11=DECK_SIZE-relicIds11.length;
+function finalDeckPool11(active){
+ const pool=active.filter(id=>cards[id].type!=='relic');
+ if(pool.length>=finalCardSlots11)return pool;
+
+ // Old saves may contain more relics than slots reserved for the fragments.
+ const copies={};
+ for(const id of pool)copies[id]=(copies[id]||0)+1;
+ for(const id of new Set([...C11.starter,...Object.keys(save.owned)])){
+  if(!cards[id]||cards[id].type==='relic')continue;
+  const limit=Math.min(limitRC2(id),save.owned[id]||0);
+  for(let n=copies[id]||0;n<limit&&pool.length<finalCardSlots11;n++)pool.push(id);
+  if(pool.length===finalCardSlots11)break;
+ }
+ return pool;
+}
+function finalBattleDeck11(pool,excluded){
+ const count=pool.length-finalCardSlots11;
+ if(count<0)return null;
+ const choices=excluded??Array.from({length:count},(_,i)=>finalCardSlots11+i);
+ if(!Array.isArray(choices)||choices.length!==count||new Set(choices).size!==count
+   ||!choices.every(i=>Number.isInteger(i)&&i>=0&&i<pool.length))return null;
+
+ const omitted=new Set(choices);
+ const deck=pool.filter((_,i)=>!omitted.has(i)).concat(relicIds11);
+ return R11.validateDeck(deck)&&legalDeck11(deck)?deck:null;
+}
+function openFinalDeck11(){
+ const id=26,s=state11();
+ if(!A11.canPlay(s,id,false)||s.fragments!==R11.FULL||(game&&!game.over))return;
+ if(!legalDeck11(save.deck))return start(id,false);
+ const active=save.deck.slice(),pool=finalDeckPool11(active);
+ const count=pool.length-finalCardSlots11;
+ if(count<0)return start(id,false);
+
+ const summary=count
+  ?`Écarte ${count} carte${count===1?'':'s'} pour faire place aux fragments. Ce choix s’applique à ce duel.`
+  :'Les 42 cartes de combat sont prêtes. Les huit fragments complètent le deck pour ce duel.';
+ const grid=count?`<div class="finalDeckGrid11">${pool.map((card,i)=>
+  `<label class="finalDeckChoice11"><input type="checkbox" value="${i}" aria-label="Écarter ${esc(cards[card].name)}">${cardHTML(cards[card])}</label>`).join('')}</div>`:'';
+ showModal(`<form id="finalDeckForm11"><h2>Préparer le duel contre Néantor</h2><p>${summary}</p>
+  <div class="finalDeckControls11"><output id="finalDeckCount11" aria-live="polite"></output>
+  <button type="submit" class="primary"${count?' disabled':''}>Affronter Néantor</button></div>
+  ${grid}<button type="button" onclick="dialogue11(26,false)">Retour</button></form>`);
+
+ const form=$('finalDeckForm11'),choices=[...form.querySelectorAll('input[type="checkbox"]')];
+ const submit=form.querySelector('button[type="submit"]');
+ const chosen=()=>choices.filter(choice=>choice.checked);
+ const refresh=()=>{
+  const length=chosen().length;
+  $('finalDeckCount11').textContent=count?`${length} / ${count} cartes écartées`:'42 cartes · 8 fragments';
+  submit.disabled=length!==count;
+  for(const choice of choices)choice.disabled=length===count&&!choice.checked;
+ };
+ form.addEventListener('change',refresh);
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const excluded=chosen().map(choice=>Number(choice.value));
+  if(excluded.length!==count)return;
+  if(save.deck.length!==active.length||save.deck.some((card,i)=>card!==active[i]))return openFinalDeck11();
+  closeModal();
+  start(id,false,excluded);
+ });
+ refresh();
+}
+start=function(id,free=false,excluded){
+ id=id==='mirror'?id:Number(id);
+ const s=state11();
+ if(!A11.canPlay(s,id,free))return;
+ if(!legalDeck11(save.deck)){
+  showModal('<h2>Deck invalide</h2><p>Il faut 50 cartes possédées ; les reliques narratives restent uniques.</p><button onclick="closeModal();go(\'collection\')">Modifier</button>');
+  return;
+ }
+ const d=id==='mirror'?A11.mirror:A11.duels[id];
+ let deck=save.deck.slice();
+ if(d.final&&!free){
+  if(s.fragments!==R11.FULL)return;
+  deck=finalBattleDeck11(finalDeckPool11(deck),excluded);
+  if(!deck){
+   showModal('<h2>Deck du duel final</h2><p>Prépare 42 cartes possédées qui pourront rejoindre les huit fragments.</p><button onclick="closeModal();go(\'collection\')">Modifier mon deck</button><button onclick="closeModal()">Retour</button>');
+   return;
+  }
+ }
+ const enemy=A11.deckFor(id,C11,rand(2147483647),save.deck);
+ begin11(d,deck,enemy,free);
+};
 function metric11(k,n=1){if(game)game.metrics11[k]=(game.metrics11[k]||0)+n;}
 function equipPeak6(){if(game)game.metrics11.maxEquips=Math.max(game.metrics11.maxEquips||0,...game.p.mon.map(m=>m?.equips?.length||0));}
 function result11(winner,why){if(!game||game.over)return;if(game.trialV14)return globalThis.AstralysTrialRuntime.finish(winner,why);if(winner==='p'&&game.final11&&!game.crown11){game.e.hp=Math.max(1,game.e.hp);log('Néantor reste immortel.');return;}equipPeak6();let g=game;g.over=true;g.won=winner==='p';busy=false;let won=g.won,s=push11(),rank=A11.grade(g.turn,g.p.hp),loot=[],stars=s.stars;let metrics={...g.metrics11,fusions:g.fusions||0,highHpWins:+(won&&g.p.hp>=6000),lowHpWins:+(won&&g.p.hp<1000),perfectWins:+(won&&g.p.hp===8000),machineWins:+(won&&g.p.mon.some(m=>m&&cards[m.id].f===10)),recipes:Object.keys(save.discovered||{}).length};if(g.post11){let r=E11.post(s,C11,g.post11.mode,g.post11.id,won,rank);s=r.state;loot=r.cards;for(const [k,v] of Object.entries(metrics))if(Number.isFinite(v)&&v>=0)s.metrics[k]=['chain','collection','recipes','maxEquips'].includes(k)?Math.max(s.metrics[k]||0,v):(s.metrics[k]||0)+v;if(won){if(rank==='S')s.metrics.rankS=(s.metrics.rankS||0)+1;if(['A','S'].includes(rank))s.metrics.rankA=(s.metrics.rankA||0)+1;}}else{let r=A11.record(s,{id:g.d11.id,won,rank,free:g.free,crownActivated:g.crown11,metrics});let a=E11.award(r.state,C11,r.reward,g.d11,rank);s=a.state;loot=a.cards;}if(won&&g.final11&&g.crown11)loot=[...loot,...crownIds7];mirrorRecord124(g,won);save.c11=s;save[won?'wins':'losses']++;if(won)save.fusionTrialsV134=AstralysFusionLab.credit(save.fusionTrialsV134);sync11();persist();log((won?'Victoire':'Défaite')+' : '+why);sound(won?850:160,.45);render();showModal(`<h2>${won?'Victoire !':'Défaite'}</h2><p>${esc(why)} · ${g.turn} tours</p>${portrait11(g.d11)}${won?`<p>Rang ${rank} · +${s.stars-stars} étoiles</p><div class="fusionanim">${loot.map(id=>cardHTML(cards[id])).join('')}</div><p>${esc(!g.free&&!g.post11?g.d11.after||'':'')}</p>${g.d11.guardian&&!g.free?`<div class="relicReveal7"><h3>Fragment obtenu</h3>${cardHTML(cards[relicIds11[g.d11.chapter]])}<img src="${crownArt7(s.fragments)}" alt="Couronne reconstruite"></div>`:g.final11?`<div class="relicReveal7"><h3>La fin de l’éclipse</h3><img src="./assets/R_COURONNE.svg" alt="Couronne restaurée"><p>Les douze familles retrouvent leur liberté. Les épreuves primordiales sont ouvertes.</p></div>`:''}`:''}<button class="primary" onclick="closeModal();go('${g.post11?'home':g.free?'free':'campaign'}');${g.post11?'openPost11()':''}">Continuer</button>`)}
@@ -1262,10 +1357,10 @@ function celSealsHTML(){return '<div class="celestialSeals">'+sealNames.map((n,i
 function celChapter(id){return id<24?0:id>=27?1:2;}
 function celStatus(){let s=state11(),n=celNext(s),count=celOrder.filter(id=>celWon(id,s)).length;return `<section class="panel"><h2>La Couronne brisée</h2><p>${count}/35 duels · ${s.fragments.toString(2).replace(/0/g,'').length}/8 fragments · ${celSeals().length}/4 unions</p><progress max="35" value="${count}" style="width:100%"></progress>${celSealsHTML()}<p>${celUnion()?'Couronne réunifiée':'Couronne à réunifier'}</p>${n?`<h3>Prochain adversaire : ${esc(n.name)}</h3><button class="primary" onclick="dialogue11('${n.id}',false)">Affronter</button>`:'<h3>Campagne terminée</h3>'}</section>`;}
 const celHome=home;home=function(){let s=state11();return `<div class="stack"><section class="panel hero"><div class="eyebrow">V11.0 RC12.4 TEST R2 · Prologue</div><h1 class="brandLogoB2"><img src="./assets/logo.svg" alt="Astralys — La Couronne brisée"></h1><p>Les Hérétiques de la Couronne · Les Souverains célestes · Le Règne du Néant</p><button class="primary" onclick="go('campaign')">Entrer dans l’aventure</button> <button onclick="go('free')">Duel libre</button></section>${celStatus()}<section class="panel"><p>${save.wins} victoires · ${save.losses} défaites · ${save.stars} étoiles</p><button onclick="openQuests11()">Quêtes & défis</button> <button onclick="openMarket11()">Marché</button>${E11.done(s)?' <button onclick="openPost11()">Après la campagne</button>':''}<p><button onclick="exportSave()">Exporter la sauvegarde</button> <button onclick="$('importFile').click()">Importer</button><input id="importFile" type="file" accept="application/json,.json" hidden onchange="importSave(this.files[0])"> <button class="danger" onclick="resetAsk()">Réinitialiser</button></p></section></div>`};
-function celTile(d,free){let won=d.id>=27?celState().completed.includes(d.id):state11().completed.includes(d.id),lock=!A11.canPlay(state11(),d.id,free);return `<article class="panel rival ${lock?'locked':''}">${portrait11(d)}<h3>${esc(d.name)}</h3><small>${esc(d.title)}</small><p>${esc(d.style)}</p>${d.terrain?`<small>${esc(cards[d.terrain].name)} · ${d.master?'Souverain':'Apprenti'}</small>`:''}${d.final?'<small>Nécropole lunaire</small>':''}${opponentStatsB2(d,d.id>=27?{stats:celState().stats}:state11())}<p><button ${lock?'disabled':''} onclick="dialogue11('${d.id}',${free})">${lock?'Verrouillé':'Défier'}</button></p></article>`}
+function celTile(d,free){let won=d.id>=27?celState().completed.includes(d.id):state11().completed.includes(d.id),lock=!A11.canPlay(state11(),d.id,free);return `<article class="panel rival ${lock?'locked':''}">${portrait11(d)}<h3>${esc(d.name)}</h3><small>${esc(d.title)}</small><p>${esc(d.style)}</p>${d.terrain?`<small>${esc(cards[d.terrain].name)}${celById.has(d.id)?(d.master?' · Souverain':' · Apprenti'):''}</small>`:''}${d.final?'<small>Nécropole lunaire</small>':''}${opponentStatsB2(d,d.id>=27?{stats:celState().stats}:state11())}<p><button ${lock?'disabled':''} onclick="dialogue11('${d.id}',${free})">${lock?'Verrouillé':'Défier'}</button></p></article>`}
 campaign=function(){let free=screen==='free',s=state11(),titles=['I — Les Hérétiques de la Couronne','II — Les Souverains célestes','III — Le Règne du Néant'];return `<div class="stack celestialChapters">${free?'':celStatus()}${free?`<section class="panel"><h2>Duel libre</h2><button class="duel-online-tile" type="button" onclick="openFriendlyDuel()" aria-label="Multijoueur en ligne"><img src="./assets/duel-jcj.svg" alt="" width="1000" height="300"><span class="duel-online-caption"><strong>Multijoueur en ligne</strong><small>Joueur contre joueur · Invitation par code</small></span></button>${celTile(A11.mirror,true)}</section>`:''}${titles.map((t,i)=>campaignIds125(s,free,i).length?`<section class="celestialChapter"><h2>Chapitre ${t}</h2><div class="celestialGrid">${campaignIds125(s,free,i).map(id=>celTile(celById.get(id)||A11.duels[id],free)).join('')}</div></section>`:'').join('')}</div>`};
 const celDialogue=dialogue11;dialogue11=function(id,free=false){id=id==='mirror'?id:Number(id);if(!A11.canPlay(state11(),id,free))return;let d=celById.get(id);if(!d)return celDialogue(id,free);showModal(`<h2>${esc(d.name)}</h2>${portrait11(d)}<p>${esc(d.before)}</p><p>Le duel commence sur ${esc(cards[d.terrain].name)}.</p><button class="primary" onclick="closeModal();start('${id}',${free})">Commencer</button><button onclick="closeModal()">Retour</button>`)};
-const celStart=start;start=function(id,free=false){id=id==='mirror'?id:Number(id);if(!A11.canPlay(state11(),id,free))return;let d=celById.get(id);if(!d)return celStart(id,free);if(!legalDeck11(save.deck)){showModal('<h2>Deck invalide</h2><p>Il faut exactement 50 cartes possédées.</p><button onclick="closeModal();go(\'collection\')">Modifier</button>');return;}begin11(d,[...save.deck],[...d.deck],free)};
+const celStart=start;start=function(id,free=false,excluded){id=id==='mirror'?id:Number(id);if(!A11.canPlay(state11(),id,free))return;let d=celById.get(id);if(!d)return celStart(id,free,excluded);if(!legalDeck11(save.deck)){showModal('<h2>Deck invalide</h2><p>Il faut exactement 50 cartes possédées.</p><button onclick="closeModal();go(\'collection\')">Modifier</button>');return;}begin11(d,[...save.deck],[...d.deck],free)};
 const celBegin=begin11;begin11=function(d,deck,enemy,free,post=null){celBegin(d,deck,enemy,free,post);if(d.terrain||d.final){game.terrain=d.terrain||'T4';game.terrainOwner='e';log('Domaine initial : '+cards[game.terrain].name);render()}};
 function celScene(file,title,body){return `<section class="panel celestialNarration ${fxSpeed===0?'no-motion':''}"><h3>${title}</h3><img class="celestialScene" src="./celestial/cinematics/${file}.webp" alt=""><p>${body}</p>${file==='union'?'<img class="celestialCrown" src="./assets/astralis-9.webp" alt="Couronne réunifiée">':''}</section>`}
 const celResult=result11;function celResultNew(winner,why){if(!game||game.over)return;let g=game,id=g.d11.id,won=winner==='p',c=celState(),d=celById.get(id);if(g.final11&&won&&!g.crown11)return celResult(winner,why);let replay=id===26&&!g.free&&state11().completed.includes(26);if(!d&&!replay){let v=celResult(winner,why);if(id===26&&!g.free&&g.over&&g.won&&g.crown11){c.final=true;persist();render();}return v;}
@@ -1347,7 +1442,7 @@ function pr12Panel(){let p=pr12State(),s=p.stage;let btn=Object.hasOwn(PR12_VIDE
 function pr12Sanctuary(){if(game&&!game.over)return;showModal(`<h2>Sanctuaire des mémoires astrales</h2><img class="pr12scene" src="./prologue/sanctuaire.webp" alt="Sanctuaire"><p>« Les portes de ce sanctuaire te resteront ouvertes. »</p><h3>Cinématiques</h3>${Object.keys(PR12_VIDEOS).filter(s=>Number(s)<12||pr12ChapterReached(Number(s))).map(s=>`<button onclick="pr12OpenVideo(${s},true)">${esc(PR12_STAGES[s])}</button>`).join('')}<h3>Enseignements</h3>${PR12_ORACLE.map((_,i)=>`<button onclick="pr12StartLesson(${i},true)">${esc(PR12_STAGES[i+3])}</button>`).join('')}<h3>Épreuve initiatique</h3><button class="primary" onclick="pr12StartExam(true)">Défier Orévan</button><p class="muted">Entraînement sans perte, sans étoiles ni récompenses répétables.</p><button onclick="closeModal()">Retour</button>`);}
 const pr12CampaignOld=campaign;campaign=function(){if(screen==='free')return pr12CampaignOld();return pr12State().stage<12&&!pendingMigrationB1?pr12Panel():`<section class="panel"><button onclick="pr12Sanctuary()">Sanctuaire d’Orévan</button> · Cœur céleste</section>`+pr12CampaignOld();};
 const pr12HomeOld=home;home=function(){let h=pr12HomeOld().replace('V11.0 RC11.5','V11.0 RC12.4 TEST R2 · Prologue');if(pr12State().stage<12&&!pendingMigrationB1)return h.replace(celStatus(),pr12Panel());return h.replace('</section>','<p><button onclick="pr12Sanctuary()">Sanctuaire d’Orévan</button></p></section>');};
-const pr12StartOld=start,pr12DialogueOld=dialogue11;start=function(id,free=false){if(!free&&pr12State().stage<12&&!pendingMigrationB1){screen='campaign';render();return;}return pr12StartOld(id,free);};dialogue11=function(id,free=false){if(!free&&pr12State().stage<12&&!pendingMigrationB1){screen='campaign';render();return;}return pr12DialogueOld(id,free);};
+const pr12StartOld=start,pr12DialogueOld=dialogue11;start=function(id,free=false,excluded){if(!free&&pr12State().stage<12&&!pendingMigrationB1){screen='campaign';render();return;}return pr12StartOld(id,free,excluded);};dialogue11=function(id,free=false){if(!free&&pr12State().stage<12&&!pendingMigrationB1){screen='campaign';render();return;}return pr12DialogueOld(id,free);};
 function pr12Deck(monsters,magic,traps,pacts){let d=[...monsters,...magic,...traps,...pacts];if(d.length!==50||!deckValid10(d)||!d.every(id=>cards[id]&&d.filter(x=>x===id).length<=limitRC2(id)))throw Error('Deck initiatique invalide');return d;}
 // Sacrifices are actions, not cards. 32 monsters + 12 magic (including terrains/equipment) + 3 traps + 3 pacts.
 const PR12_ENEMY=pr12Deck([...Array.from({length:12},(_,i)=>'M'+i+'_0'),...Array.from({length:12},(_,i)=>'M'+i+'_1'),...Array.from({length:4},(_,i)=>'M'+i+'_2'),...Array.from({length:4},(_,i)=>'M'+(i+8)+'_0')],['P0','P0','P1','P1','P2','E0','E1','E2','E3','E4','T0','T3'],['X1','X1','X2'],['K02','K06','K08']);

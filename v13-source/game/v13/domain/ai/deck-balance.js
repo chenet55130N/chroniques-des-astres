@@ -1,14 +1,98 @@
 /* V13.2: campaign-only enemy composition; no catalogue mutation. */
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.AstralysEnemyBalance=api;})(globalThis,function(){
  "use strict";
- // Calibrated against the reward-aware policy; preserve all boss powers.
- const settings=Object.freeze({21:6,25:3,26:-4,28:20,30:20,32:20,34:20});
- const masterIds=new Set([28,30,32,34]);
+ const settings=Object.freeze({21:6,22:18,24:-1,25:2,26:-3,28:20,30:32,32:20,34:27});
+ const tierTwoRelief=new Set([22,28,30,32,34]);
+ const controlCards=new Map([[24,["P2","X0"]],[25,["P2","X0"]]]);
+ const reliefCards=new Map([[22,1],[30,2],[34,1]]);
+ const exchangeOrder=["burn","burn2","trapBurn","heal","heal2","equip"];
+ const controlPower={judgmentTrap:4000,trapDestroy:3200,destroy:3000,wipe:2800};
+ // Shift the average base ATK/DEF of eligible monsters within their family.
+ const powerOffsets=Object.freeze({
+   // Les Hérétiques de la Couronne
+   0:1135,1:1405,2:1025,3:1140,4:1500,5:690,
+   6:635,7:680,8:975,9:388,10:143,11:275,
+   12:177,13:224,14:470,15:-125,16:-72,17:-163,
+   18:75,19:55,20:164,21:-322,22:60,23:-260,
+   // Les Souverains célestes
+   27:74,28:-120,29:-80,30:-30,31:287,32:78,33:215,34:380,
+   // Le Règne du Néant
+   24:485,25:280,26:270,
+ });
+ const monstersByCatalog=new WeakMap();
+ const power=c=>(c.atk+c.def)/2;
+
+ function monsterFamilies(catalog){
+   if(monstersByCatalog.has(catalog))return monstersByCatalog.get(catalog);
+   const families=new Map();
+   for(const c of catalog){
+     if(c.type!=="monster"||c.exclusive)continue;
+     if(!families.has(c.f))families.set(c.f,[]);
+     families.get(c.f).push(c);
+   }
+   monstersByCatalog.set(catalog,families);
+   return families;
+ }
+
+ function adjustPower(id,deck,catalog,lookup,protectedSet,limit,offset){
+   if(!offset)return;
+   const families=monsterFamilies(catalog),counts=new Map();
+   const slots=[];
+   for(const [i,key] of deck.entries()){
+     counts.set(key,(counts.get(key)||0)+1);
+     const c=lookup(key);
+     if(c.type==="monster"&&!protectedSet.has(key))slots.push({i,c});
+   }
+   const direction=Math.sign(offset),maxTier=id<9?3:4;
+   slots.sort((a,b)=>direction*(power(b.c)-power(a.c))||a.i-b.i);
+   for(const {i,c} of slots){
+     const before=power(c),desired=before+offset;
+     const posture=c.atk-c.def;
+     let best=c,distance=Math.abs(offset);
+     for(const candidate of families.get(c.f)||[]){
+       const value=power(candidate);
+       if(candidate.tier>maxTier||protectedSet.has(candidate.id)||(value-before)*direction<=0
+         ||(counts.get(candidate.id)||0)>=limit(candidate.id))continue;
+       const nextDistance=Math.abs(value-desired)+Math.abs(candidate.atk-candidate.def-posture)*.12;
+       if(nextDistance<distance){best=candidate;distance=nextDistance;}
+     }
+     if(best===c)continue;
+     deck[i]=best.id;
+     counts.set(c.id,counts.get(c.id)-1);
+     counts.set(best.id,(counts.get(best.id)||0)+1);
+   }
+ }
+
+ function adjustSupport(id,deck,lookup,protectedSet,limit){
+   const incoming=controlCards.get(id);
+   if(incoming){
+     for(const card of incoming){
+       if(deck.includes(card))continue;
+       const slots=exchangeOrder.map(effect=>deck.findIndex(key=>!protectedSet.has(key)&&lookup(key).effect===effect));
+       const slot=slots.find(i=>i>=0);
+       if(slot!==undefined)deck[slot]=card;
+     }
+   }
+   const relief=reliefCards.get(id);
+   if(!relief)return;
+
+   const score=c=>controlPower[c.effect]??(c.effect==="equip"?2*c.a+c.d:0);
+   const strongest=deck.map((key,i)=>({key,i,score:score(lookup(key))}))
+     .filter(x=>x.score>0&&!protectedSet.has(x.key))
+     .sort((a,b)=>b.score-a.score||a.i-b.i)
+     .slice(0,relief);
+   for(const {i} of strongest){
+     const replacement=["X1","NH2","X2"].find(key=>deck.filter(x=>x===key).length<limit(key));
+     if(replacement)deck[i]=replacement;
+   }
+ }
+
  function adjust(id,deck,catalog,lookup,protectedIds,limit,validate,options={}){
    const signedCount=options.count??settings[id]??0, strengthen=signedCount<0;
-   const count=Math.abs(signedCount),tier=options.tier??(strengthen?4:masterIds.has(id)?2:3);
+   const count=Math.abs(signedCount),tier=options.tier??(strengthen?4:tierTwoRelief.has(id)?2:3);
+   const offset=options.power??powerOffsets[id]??0;
    const next=deck.slice();
-   if(!count)return next;
+   if(!count&&!offset&&!controlCards.has(id)&&!reliefCards.has(id))return next;
    const protectedSet=new Set(protectedIds);
    const candidates=next.map((id,i)=>({id,i,c:lookup(id)}))
      .filter(x=>x.c?.type==="monster"&&!protectedSet.has(x.id)&&(strengthen?x.c.tier<4:x.c.tier>=4))
@@ -21,8 +105,10 @@
        .sort((a,b)=>(b.atk+b.def)-(a.atk+a.def)||a.id.localeCompare(b.id));
      if(pool.length){next[x.i]=pool[0].id;changed++;}
    }
+   adjustPower(id,next,catalog,lookup,protectedSet,limit,offset);
+   adjustSupport(id,next,lookup,protectedSet,limit);
    if(next.length!==50||!validate(next)||!next.every(id=>lookup(id)&&next.filter(x=>x===id).length<=limit(id)))throw Error("Invalid enemy balance");
-   if(deck.filter(id=>lookup(id).type!=="monster").join("|")!==next.filter(id=>lookup(id).type!=="monster").join("|"))throw Error("Support deck altered");
+   if(deck.filter(id=>lookup(id).type!=="monster").length!==next.filter(id=>lookup(id).type!=="monster").length)throw Error("Support count changed");
    for(const id of protectedSet)if(deck.filter(x=>x===id).length!==next.filter(x=>x===id).length)throw Error("Protected card altered");
    return next;
  }
