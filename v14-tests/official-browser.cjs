@@ -101,15 +101,16 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
      return result.every(Boolean)&&api.unlock(pair,stats,[],"T0").unlocked&&!api.unlock(pair,{[pair[0].id]:{losses:9}},[],"T0").unlocked&&api.unlock(pair,{},[pair[1].id],"T0").unlocked&&before===JSON.stringify(save.deck);
    });
    assert.ok(gen,"Deck generator, unlock thresholds and active-deck preservation");
-   const armory=await p.evaluate(()=>{
+   const armory=await p.evaluate(async()=>{
      const eq=C11.cards.filter(c=>c.effect==='equip');
      const profiles=FAMILIES.map((_,i)=>eq.filter(c=>c.f.includes(i)));
      const balance=profiles.every(a=>a.length===8&&a.reduce((n,c)=>n+c.a,0)===3500&&a.reduce((n,c)=>n+c.d,0)===3500);
-     const recipes=equipment30Defs.every(([id,n,f,a,d,rarity,shape,ingredients])=>fusePair(...ingredients).id===id&&art(cards[id]).startsWith('data:image/svg+xml'));
+     const recipes=equipment30Defs.every(([id,n,f,a,d,rarity,shape,ingredients])=>fusePair(...ingredients).id===id&&art(cards[id])===`./art/equipment-${id.toLowerCase()}.webp`);
      const owned={...save.owned,E0:100,K01:100,EQ29:100};
      const decks=['E0','K01','EQ29'].every(id=>v131DeckManager.validCards(Array(50).fill(id),owned));
      const terrain=C11.cards.filter(c=>c.effect==='terrain').every(c=>c.rarity==='Commune'&&E11.price(c)===5&&E11.available({completed:[]},c));
-     return eq.length===30&&balance&&recipes&&decks&&terrain&&!v131DeckManager.validCards(Array(51).fill('E0'),owned);
+     const images=await Promise.all(equipment30Defs.map(([id])=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===576&&img.naturalHeight===576);img.onerror=()=>resolve(false);img.src=art(cards[id]);})));
+     return eq.length===30&&balance&&recipes&&decks&&terrain&&images.every(Boolean)&&!v131DeckManager.validCards(Array(51).fill('E0'),owned);
    });
    assert.ok(armory,"Balanced armory, free deck composition, recipes and terrain access");
    // Real fusion modal: compare effective power before and after the equipment,
@@ -219,7 +220,8 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-fusion-power-31";
+  const releaseCache="astralys-beta-local-v18-official-3-armurerie-art-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-fusion-power-31"), "Clean up previous fusion release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-30"), "Clean up previous armory release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-campaign-reveal"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-random-starter"), "Clean up the previous release cache");
@@ -231,10 +233,12 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-crown-fragments-effects"), "Clean up the previous crown release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
-   return Promise.all(["index.html","client.js?v=online4","deck-source.js?v=online2","../v13/domain/ai/deck-balance.js?v=starter1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3","cinematics.js?v=3"]
+   return Promise.all(["index.html","client.js?v=armurerie1","deck-source.js?v=online2","../v13/domain/ai/deck-balance.js?v=starter1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3","cinematics.js?v=3"]
     .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
   },releaseCache);
   for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);
+  const gearAssets=await p.evaluate(async(name)=>{const cache=await caches.open(name);return Promise.all(Array.from({length:11},(_,i)=>`./art/equipment-eq${20+i}.webp`).map(async(file)=>[file,Boolean(await cache.match(new URL(file,location.href)))]));},releaseCache);
+  for(const [file,present] of gearAssets) assert.ok(present,"Equipment illustration missing from precache: "+file);
   const starterReport=await p.evaluate(()=>{const seen=new Set(),power=deck=>deck.filter(id=>cards[id].type==="monster").reduce((v,id)=>[v[0]+cards[id].atk,v[1]+cards[id].def],[0,0]);const base=power(starter());let max=0;for(let i=0;i<300;i++){const s=fresh(),d=s.deck;seen.add(d.slice().sort().join("|"));if(d.length!==50||!d.every(id=>cards[id]&&s.owned[id]===d.filter(x=>x===id).length&&s.owned[id]<=3)||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===0).length!==27||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===1).length!==13)return false;const v=power(d);max=Math.max(max,Math.abs(v[0]/base[0]-1),Math.abs(v[1]/base[1]-1));}return seen.size===300&&max<.04;});
   assert.ok(starterReport,"Random starter deck diversity, quotas, ownership and comparable ATK/DEF");
   const tile = p.getByRole('button',{name:'Duel libre',exact:true}).first();

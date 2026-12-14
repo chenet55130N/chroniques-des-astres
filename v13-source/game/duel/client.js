@@ -7,8 +7,10 @@ const codePattern = /^[A-HJ-NP-Z2-9]{7}$/;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const randomKey = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2,'0')).join('');
 const imageTag = (card, cls = '') => {
-  if (!card?.art) return '';
-  const src = card.art.startsWith('data:image/') ? card.art : new URL(card.art, new URL('../',document.baseURI)).href;
+  if (!card) return '';
+  const art = {"EQ20":"./art/equipment-eq20.webp","EQ21":"./art/equipment-eq21.webp","EQ22":"./art/equipment-eq22.webp","EQ23":"./art/equipment-eq23.webp","EQ24":"./art/equipment-eq24.webp","EQ25":"./art/equipment-eq25.webp","EQ26":"./art/equipment-eq26.webp","EQ27":"./art/equipment-eq27.webp","EQ28":"./art/equipment-eq28.webp","EQ29":"./art/equipment-eq29.webp","EQ30":"./art/equipment-eq30.webp"}[card.id] || card.art;
+  if (!art) return '';
+  const src = art.startsWith('data:image/') ? art : new URL(art, new URL('../',document.baseURI)).href;
   return `<img class="${cls}" src="${esc(src)}" alt="">`;
 };
 const button = (label, action, attrs = '') => `<button type="button" data-do="${action}" ${attrs}>${esc(label)}</button>`;
