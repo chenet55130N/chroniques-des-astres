@@ -701,11 +701,88 @@ const oldDuel11=duelHTML;duelHTML=function(){let h=oldDuel11();if(game?.final11)
 
 
 
-let claimingAll125=false;
 
-
-function openQuests11(message=""){let s=E11.sync(push11(),C11);showModal(`<h2>Quêtes et défis</h2>${message?'<p class="quest-feedback125" role="status">'+esc(message)+'</p>':''}${questRewardButton125(s)}${A11.quests.filter(q=>q.chapter<=Math.floor(s.completed.length/3)).map(q=>`<div class="panel"><b>${esc(q.name)}</b><p>${esc(q.description)} · ${A11.progress(s,q)}/${q.target}</p><button ${s.claimed.includes(q.id)||A11.progress(s,q)<q.target?'disabled':''} onclick="claim11(${q.id},false)">+${q.stars} étoiles</button></div>`).join('')}<h3>Défis</h3>${E11.challenges.map(q=>`<div class="panel"><b>${esc(q.name)}</b> · ${E11.progress(s,q)}/${q.target} <button ${s.economy.claims.includes(q.id)||E11.progress(s,q)<q.target?'disabled':''} onclick="claim11(${q.id},true)">+${q.stars}</button></div>`).join('')}<button onclick="closeModal()">Retour</button>`)}
-function claim11(id,challenge){try{let s=push11();save.c11=challenge?E11.claim(s,C11,id):A11.claim(s,id);sync11();persist();render();openQuests11()}catch(e){}}
+let qd19Tab='quest',qd19Filter='all',qd19History=false,qd19Claiming=false;
+function qd19Rows(items, claimed, progress) {
+  return items.map(q=>{
+    const value=Math.max(0,Number(progress(q))||0);
+    return {...q,value:Math.min(value,q.target),status:claimed.includes(q.id)?'archive':value>=q.target?'ready':'active'};
+  });
+}
+function qd19Model(s){
+  const unlocked=Math.min(8,Math.floor(s.completed.length/3));
+  return {
+    quest:qd19Rows(A11.quests.filter(q=>q.chapter<=unlocked),s.claimed,q=>A11.progress(s,q)),
+    challenge:qd19Rows(E11.challenges,s.economy.claims,q=>E11.progress(s,q))
+  };
+}
+function qd19Set(tab,filter){
+  if(tab!==qd19Tab)qd19History=false;
+  qd19Tab=tab==='challenge'?'challenge':'quest';
+  qd19Filter=['all','ready','active'].includes(filter)?filter:'all';
+  openQuests11('',true);
+}
+function qd19RenderRow(q,status,challenge){
+  const progress=status==='archive'?'Récompense récupérée':status==='ready'?'Objectif atteint':q.value+' / '+q.target;
+  const desc=q.description?'<small>'+esc(q.description)+'</small>':'';
+  const pct=Math.max(0,Math.min(100,Math.round(100*q.value/q.target)));
+  return '<article class="qd19-row" data-qd-status="'+status+'" data-qd-id="'+q.id+'"><div class="qd19-info"><b>'+esc(q.name)+'</b>'+desc+'<small>'+progress+'</small>'+
+    (status==='active'?'<div class="qd19-bar" role="progressbar" aria-label="'+esc(q.name)+'" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>':'')+
+    '</div><div class="qd19-side"><span class="qd19-stars">+'+q.stars+' ★</span>'+(status==='ready'?'<button type="button" class="qd19-claim" onclick="claim11('+q.id+','+challenge+')">Récupérer</button>':'')+'</div></article>';
+}
+function openQuests11(message="",keep=false){
+  const s=E11.sync(push11(),C11),model=qd19Model(s);
+  const allReady=[...model.quest,...model.challenge].filter(q=>q.status==='ready');
+  if(!keep){
+    qd19Tab=model.quest.some(q=>q.status==='ready')?'quest':model.challenge.some(q=>q.status==='ready')?'challenge':'quest';
+    qd19Filter='all';qd19History=false;
+  }
+  const challenge=qd19Tab==='challenge',rows=model[qd19Tab],ready=rows.filter(q=>q.status==='ready'),
+    active=rows.filter(q=>q.status==='active').sort((a,b)=>b.value/b.target-a.value/a.target||a.id-b.id),
+    archive=rows.filter(q=>q.status==='archive');
+  const label=challenge?'Défis':'Quêtes';
+  const tabButton=(key,title)=>'<button type="button" aria-pressed="'+(qd19Tab===key)+'" onclick="qd19Set(\''+key+'\',\'all\')">'+title+' · '+model[key].filter(q=>q.status!=='archive').length+'</button>';
+  const filterButton=(key,title)=>'<button type="button" aria-pressed="'+(qd19Filter===key)+'" onclick="qd19Set(\''+qd19Tab+'\',\''+key+'\')">'+title+'</button>';
+  const section=(title,items,status)=>items.length?'<section class="qd19-section '+(status==='ready'?'qd19-ready':'')+'"><h3>'+title+'</h3>'+items.map(q=>qd19RenderRow(q,status,challenge)).join('')+'</section>':'';
+  const showReady=qd19Filter!=='active',showActive=qd19Filter!=='ready';
+  const empty=!(showReady&&ready.length)&&!(showActive&&active.length);
+  showModal('<style id="qd19-style"> #overlay .modal:has(>.qd19){display:flex;flex-direction:column;gap:0;overflow:hidden;padding:0;width:min(100%,570px);height:min(88vh,780px);height:min(88dvh,780px);max-height:90dvh;background:radial-gradient(ellipse at 50% 0,#302343,#121323 50%,#090f1c);border:1px solid #b69a67} .qd19{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;color:#f5efe7} .qd19-head{flex:none;padding:12px 12px 8px;display:grid;gap:9px;border-bottom:1px solid #9a7a4b60;background:#171627} .qd19-top{display:flex;align-items:center;gap:8px;justify-content:space-between} .qd19-top button{padding:7px 10px;min-height:40px;white-space:nowrap;margin:0} .qd19-top span{color:#ffdc91;font-weight:700;font-size:13px;text-align:right} .qd19 h2{font-size:clamp(22px,6vw,29px);text-align:center;line-height:1.15;color:#ffe4ad;margin:0;text-shadow:0 0 15px #e8ba6540} .qd19-tabs,.qd19-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0} .qd19-filters{grid-template-columns:repeat(3,minmax(0,1fr))} .qd19 button{min-width:0;white-space:normal;margin:0;font:600 13px system-ui} .qd19-tabs button,.qd19-filters button{padding:8px 4px;min-height:38px;border-color:#85704f} .qd19-filters button{font-size:12px;border-radius:20px;min-height:34px} .qd19 button[aria-pressed=true]{color:#fff0c4;border-color:#ffcf77;background:linear-gradient(145deg,#65462d,#292039);box-shadow:0 0 10px #e7b54938} .qd19-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px;display:flex;flex-direction:column;gap:12px} .qd19-section{display:grid;gap:8px;min-width:0} .qd19-section h3{font-size:18px;color:#ffe4ad;line-height:1.2} .qd19-ready{border:1px solid #d5ab61;border-radius:13px;background:linear-gradient(140deg,#342538,#161a2b);padding:10px;box-shadow:0 0 14px #f4bc4a28} .qd19-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px;border:1px solid #8d744c85;border-radius:10px;background:linear-gradient(140deg,#252139,#101625);min-width:0} .qd19-info{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere} .qd19-info b{font-size:14px;line-height:1.25;color:#faf3e6} .qd19-info small{font-size:12px;line-height:1.25;color:#c9c3d6} .qd19-side{display:grid;gap:4px;justify-items:end;align-items:center} .qd19-stars{font-weight:750;color:#ffdc91;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums} .qd19 button.qd19-claim{background:linear-gradient(180deg,#ffe6a4,#c28d3d);color:#17111c;border:1px solid #ffe2a1;border-radius:9px;padding:7px 9px;min-height:36px;font-weight:800} .qd19-bar{height:6px;border-radius:10px;background:#51435f;overflow:hidden;margin-top:3px} .qd19-bar i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,#7954bd,#c48cff)} .qd19-history{border:1px solid #9a8057;border-radius:10px;padding:9px;background:#191829} .qd19-history summary{cursor:pointer;color:#ecd3a1;font-size:13px;font-weight:700;padding:5px 0} .qd19-history[open] .qd19-row{margin-top:7px} .qd19-empty,.qd19-note{color:#d0c8da;font-size:13px;line-height:1.4;padding:8px;text-align:center} .qd19-feedback{color:#c3efc8;font-size:13px;text-align:center} .qd19-bulk{width:100%;min-height:40px} @media(max-width:360px){.qd19-body{padding:8px}.qd19-head{padding:9px 8px 7px}.qd19-ready,.qd19-row{padding:8px}.qd19-info b{font-size:13px}.qd19 button.qd19-claim{font-size:12px;padding:6px}.qd19-filters button{font-size:11px}} </style><section class="qd19"><header class="qd19-head" style="position:static;box-shadow:none"><div class="qd19-top"><button type="button" aria-label="Retour en haut" onclick="closeModal()">← Retour</button><span>'+s.stars+' ★</span></div><h2>Quêtes &amp; Défis</h2><div class="qd19-tabs">'+tabButton('quest','Quêtes')+tabButton('challenge','Défis')+'</div><div class="qd19-filters">'+filterButton('all','Tout')+filterButton('ready','À récupérer ('+ready.length+')')+filterButton('active','En cours')+'</div></header><div class="qd19-body">'+
+    (message?'<p role="status" class="qd19-feedback">'+esc(message)+'</p>':'')+
+    (showReady&&allReady.length?'<button type="button" class="qd19-claim qd19-bulk" onclick="qd19ClaimAll()">Tout récupérer · '+allReady.reduce((a,q)=>a+q.stars,0)+' ★</button>':'')+
+    (showReady?section('Récompenses à récupérer',ready,'ready'):'')+
+    (showActive?section(label+' en cours',active,'active'):'')+
+    (empty?'<p class="qd19-empty">'+(qd19Filter==='ready'?'Aucune récompense à récupérer dans cet onglet.':qd19Filter==='active'?'Aucun objectif en cours.':'Aucun objectif disponible dans cet onglet.')+'</p>':'')+
+    (qd19Filter==='all'&&archive.length?'<details class="qd19-history" '+(qd19History?'open':'')+' ontoggle="qd19History=this.open"><summary>Historique · '+archive.length+' '+(challenge?'défi(s) terminé(s)':'quête(s) terminée(s)')+'</summary>'+archive.map(q=>qd19RenderRow(q,'archive',challenge)).join('')+'</details>':'')+
+    '</div></section>');
+}
+function claim11(id,challenge){
+  if(qd19Claiming||pendingMigrationB1)return;
+  qd19Claiming=true;
+  try{
+    const s=push11(),q=(challenge?E11.challenges:A11.quests)[id];
+    save.c11=challenge?E11.claim(s,C11,id):A11.claim(s,id);
+    sync11();persist();render();openQuests11('+'+q.stars+' étoiles récupérées',true);
+  }catch(e){openQuests11('Récompense indisponible.',true);}
+  finally{qd19Claiming=false;}
+}
+function qd19ClaimAll(){
+  if(qd19Claiming||pendingMigrationB1)return;
+  qd19Claiming=true;
+  try{
+    let s=push11(),before=s.stars,count=0;
+    const model=qd19Model(s);
+    for(const q of model.quest.filter(q=>q.status==='ready')){
+      s=A11.claim(s,q.id);count++;
+    }
+    E11.sync(s,C11);
+    for(const q of model.challenge.filter(q=>q.status==='ready')){
+      s=E11.claim(s,C11,q.id);count++;
+    }
+    save.c11=s;sync11();persist();render();
+    openQuests11(count+' récompense(s) récupérée(s) · +'+(s.stars-before)+' étoiles',true);
+  }catch(e){openQuests11('Impossible de récupérer les récompenses.',true);}
+  finally{qd19Claiming=false;}
+}
 let marketFilter11='';
 const market126={type:'',family:'',rarity:'',astro:'',sort:'price+',page:0};
 const MARKET_PAGE126=24, MARKET_MAX126=99;
