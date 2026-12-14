@@ -856,10 +856,85 @@ function marketMove126(delta){market126.page+=delta;marketRefresh126();$('market
 function marketOptions126(items,value){return items.map(([v,n])=>'<option value="'+esc(String(v))+'" '+(String(v)===value?'selected':'')+'>'+esc(n)+'</option>').join('');}
 function marketSelect126(label,field,items){return '<label>'+label+'<select aria-label="'+label+'" onchange="marketSet126(\''+field+'\',this.value)">'+marketOptions126(items,market126[field])+'</select></label>';}
 function marketMax126(s,c){const p=E11.price(c);return E11.available(s,c)&&p>0?Math.max(0,Math.min(MARKET_MAX126,Math.floor(s.stars/p))):0;}
+
+/* Panier du marché : même catalogue et mêmes règles que l'achat individuel. */
+function marketCartRead126(){
+ const raw=save.marketCart126;
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
+ return Object.fromEntries(Object.entries(raw).filter(([id,q])=>Number.isSafeInteger(q)&&q>0&&q<=MARKET_MAX126&&C11.cards.some(c=>c.id===id)));
+}
+function marketCartPlan126(s,cart=marketCartRead126()){
+ const rows=Object.entries(cart).map(([id,qty])=>{const c=C11.cards.find(x=>x.id===id);const price=c?E11.price(c):0;return {id,c,qty,price,valid:!!c&&E11.available(s,c)&&Number.isSafeInteger(qty)&&qty>=1&&qty<=MARKET_MAX126&&price>0};});
+ const count=rows.reduce((n,r)=>n+r.qty,0),total=rows.reduce((n,r)=>n+r.qty*r.price,0);
+ return {rows,count,total,valid:count>0&&rows.every(r=>r.valid)&&Number.isSafeInteger(total)&&total<=s.stars};
+}
+function marketCartButton126(s){
+ const p=marketCartPlan126(s);
+ return '<div class="marketCartBar126"><button class="primary" id="marketCartButton126" onclick="openMarketCart126()">🛒 Panier ('+p.count+') · '+p.total+' étoiles</button><small id="marketCartStatus126" role="status"></small></div>';
+}
+function marketCartStore126(cart){
+ if(pendingMigrationB1||marketBusy126)return false;
+ const previous=save.marketCart126;save.marketCart126=cart;persist();
+ try{if(localStorage.getItem('v13phase1_astralys_alpha5_v1')!==JSON.stringify(save))throw Error('Stockage indisponible');return true;}
+ catch(e){if(previous===undefined)delete save.marketCart126;else save.marketCart126=previous;return false;}
+}
+function marketCartAdd126(id){
+ if(marketBusy126||pendingMigrationB1)return false;
+ const s=push11(),c=C11.cards.find(x=>x.id===id),cart=marketCartRead126(),q=cart[id]||0;
+ if(!c||!E11.available(s,c)||q>=MARKET_MAX126)return false;
+ cart[id]=q+1;
+ const ok=marketCartStore126(cart),p=marketCartPlan126(s),b=$('marketCartButton126'),status=$('marketCartStatus126');
+ if(b)b.textContent='🛒 Panier ('+p.count+') · '+p.total+' étoiles';
+ if(status)status.textContent=ok?c.name+' ajouté au panier.':'Impossible de sauvegarder le panier.';
+ return ok;
+}
+function marketCartStep126(id,delta){
+ if(marketBusy126||pendingMigrationB1)return false;
+ const cart=marketCartRead126(),q=cart[id];if(!q||![1,-1,0].includes(delta))return false;
+ const s=push11(),c=C11.cards.find(x=>x.id===id);
+ if(delta===1&&(!c||!E11.available(s,c)||q>=MARKET_MAX126))return false;
+ const next=delta===0?0:q+delta;if(next<=0)delete cart[id];else cart[id]=next;
+ const ok=marketCartStore126(cart);openMarketCart126(ok?'':'Impossible de sauvegarder le panier.');return ok;
+}
+function openMarketCart126(message=''){
+ marketPending126=null;
+ const s=push11(),p=marketCartPlan126(s);
+ const rows=p.rows.map(r=>'<article class="marketCartRow126"><div class="marketCartThumb126">'+cardHTML(r.c)+'</div><div class="marketCartDetails126"><strong>'+esc(r.c?.name||r.id)+'</strong><small>'+r.price+' étoiles / unité · '+(s.economy.owned[r.id]||0)+' possédée(s)</small>'+(!r.valid?'<small>Carte indisponible : retire-la du panier.</small>':'')+'<div class="marketCartControls126"><button aria-label="Diminuer la quantité" onclick="marketCartStep126(\''+esc(r.id)+'\',-1)">−</button><b>'+r.qty+'</b><button aria-label="Augmenter la quantité" onclick="marketCartStep126(\''+esc(r.id)+'\',1)" '+(!r.valid||r.qty>=MARKET_MAX126?'disabled':'')+'>+</button><button aria-label="Retirer '+esc(r.c?.name||r.id)+'" onclick="marketCartStep126(\''+esc(r.id)+'\',0)">Retirer</button></div><strong class="marketCartPrice126">'+r.price*r.qty+' étoiles</strong></div></article>').join('');
+ const warning=p.count&&!p.valid?(p.rows.some(r=>!r.valid)?'Retire les cartes indisponibles pour continuer.':'Solde insuffisant : réduis les quantités ou gagne des étoiles.'):'';
+ showModal('<div class="market126 marketCart126"><h2>Panier astral</h2><button class="marketReturn126" onclick="openMarket11()">← Continuer mes achats</button>'+(message?'<p class="marketFeedback126" role="status">'+esc(message)+'</p>':'')+(rows||'<p class="muted">Ton panier est vide.</p>')+'<div class="marketCartTotals126"><p>Cartes sélectionnées <strong>'+p.count+'</strong></p><p>Solde disponible <strong>'+s.stars+' étoiles</strong></p><p>Total <strong>'+p.total+' étoiles</strong></p><p>Solde après achat <strong style="color:'+(s.stars>=p.total?'#bce6c5':'#ffb0b0')+'">'+(s.stars-p.total)+' étoiles</strong></p></div>'+(warning?'<p role="status">'+esc(warning)+'</p>':'')+'<button class="primary marketReturn126" onclick="marketCartPurchase126()" '+(!p.valid||pendingMigrationB1?'disabled':'')+'>Valider mes achats · '+p.total+' étoiles</button><button class="marketReturn126" onclick="closeModal()">Fermer le marché</button></div>');
+}
+function marketCartBuild126(s,p){
+ if(!p.valid)throw Error('Panier invalide');
+ let next=E11.normalize(s,C11);
+ const oldStars=next.stars,oldPurchases=next.metrics.purchases||0;
+ for(const r of p.rows){
+  const oldStock=next.economy.owned[r.id]||0;
+  for(let i=0;i<r.qty;i++)next=E11.buy(next,C11,r.id);
+  if(next.economy.owned[r.id]!==oldStock+r.qty)throw Error('Quantité incohérente');
+ }
+ if(next.stars!==oldStars-p.total||next.metrics.purchases!==oldPurchases+p.count)throw Error('Achat incohérent');
+ return next;
+}
+function marketCartPurchase126(){
+ if(marketBusy126||pendingMigrationB1)return false;
+ const s=push11(),p=marketCartPlan126(s);
+ if(!p.valid){openMarketCart126('Achat impossible : vérifie le panier et le solde.');return false;}
+ marketBusy126=true;
+ const previous=save,previousStock=previousStockRC2;
+ try{
+  const next=marketCartBuild126(s,p);
+  save={...save,c11:next,marketCart126:{},acquiredRC2:{...save.acquiredRC2}};
+  sync11();persist();
+  if(localStorage.getItem('v13phase1_astralys_alpha5_v1')!==JSON.stringify(save))throw Error('Sauvegarde non confirmée');
+ }catch(e){save=previous;previousStockRC2=previousStock;console.warn('Achat panier',e);openMarketCart126('Achat annulé : aucune carte débitée. Vérifie le stockage et le solde.');return false;}
+ finally{marketBusy126=false;}
+ render();openMarket11(p.count+' carte'+(p.count===1?'':'s')+' achetée'+(p.count===1?'':'s')+' · −'+p.total+' étoiles');return true;
+}
+
 function marketResultsHTML126(s){
  const p=marketPage126(s);
  const pager='<div class="marketPager126"><button onclick="marketMove126(-1)" '+(!market126.page?'disabled':'')+'>Précédent</button><small>'+p.count+' carte'+(p.count===1?'':'s')+' · '+(market126.page+1)+'/'+p.pages+'</small><button onclick="marketMove126(1)" '+(market126.page+1>=p.pages?'disabled':'')+'>Suivant</button></div>';
- const rows=p.items.map(c=>{const price=E11.price(c),owned=s.economy.owned[c.id]||0;return '<article class="marketItem126">'+cardHTML(c)+'<div class="marketInfo126"><small>'+esc(c.rarity)+'</small><small>Possédées : <b>'+owned+'</b></small></div><button class="marketBuy126" onclick="buy11(\''+esc(c.id)+'\')" '+(!marketMax126(s,c)?'disabled':'')+'>'+price+' étoiles · Acheter</button></article>';}).join('');
+ const rows=p.items.map(c=>{const price=E11.price(c),owned=s.economy.owned[c.id]||0;return '<article class="marketItem126">'+cardHTML(c)+'<div class="marketInfo126"><small>'+esc(c.rarity)+'</small><small>Possédées : <b>'+owned+'</b></small></div><button class="marketBuy126" onclick="buy11(\''+esc(c.id)+'\')" '+(!marketMax126(s,c)?'disabled':'')+'>'+price+' étoiles · Acheter</button><button class="marketAdd126" onclick="marketCartAdd126(\''+esc(c.id)+'\')">+ Ajouter au panier</button></article>';}).join('');
  return pager+(rows?'<div class="marketGrid126">'+rows+'</div>':'<p class="muted">Aucune carte disponible avec ces filtres.</p>')+(p.pages>1?pager:'');
 }
 function marketRefresh126(){const el=$('marketResults126');if(el)el.innerHTML=marketResultsHTML126(push11());}
@@ -871,7 +946,7 @@ function openMarket11(message=''){
  const rarities=[['','Toutes'],...['Commune','Peu commune','Rare','Épique','Légendaire'].map(x=>[x,x])];
  const astres=[['','Tous'],...Object.entries(STARS)];
  const sorts=[['price+','Prix croissant'],['price-','Prix décroissant'],['name','Nom A–Z'],['atk-','ATK décroissante'],['atk+','ATK croissante'],['def-','DEF décroissante'],['def+','DEF croissante']];
- showModal('<div class="market126"><h2>Marché</h2>'+pack124Tabs(false)+'<p class="marketBalance126">Solde : <strong>'+s.stars+' étoiles</strong></p>'+(message?'<p class="marketFeedback126" role="status">'+esc(message)+'</p>':'')+'<input aria-label="Rechercher une carte" placeholder="Rechercher une carte" id="marketSearch11" value="'+esc(marketFilter11)+'" oninput="marketSearch126(this.value)"><details class="marketFilters126" '+(market126.type||market126.family||market126.rarity||market126.astro||market126.sort!=='price+'?'open':'')+'><summary>Filtres et tri</summary><div class="marketFields126">'+marketSelect126('Type','type',types)+marketSelect126('Famille','family',families)+marketSelect126('Rareté','rarity',rarities)+marketSelect126('Astre','astro',astres)+marketSelect126('Trier','sort',sorts)+'</div><button onclick="marketReset126()">Effacer les filtres</button></details><div id="marketResults126">'+marketResultsHTML126(s)+'</div><button class="marketReturn126" onclick="closeModal()">Fermer le marché</button></div>');
+ showModal('<div class="market126"><h2>Marché</h2>'+pack124Tabs(false)+marketCartButton126(s)+'<p class="marketBalance126">Solde : <strong>'+s.stars+' étoiles</strong></p>'+(message?'<p class="marketFeedback126" role="status">'+esc(message)+'</p>':'')+'<input aria-label="Rechercher une carte" placeholder="Rechercher une carte" id="marketSearch11" value="'+esc(marketFilter11)+'" oninput="marketSearch126(this.value)"><details class="marketFilters126" '+(market126.type||market126.family||market126.rarity||market126.astro||market126.sort!=='price+'?'open':'')+'><summary>Filtres et tri</summary><div class="marketFields126">'+marketSelect126('Type','type',types)+marketSelect126('Famille','family',families)+marketSelect126('Rareté','rarity',rarities)+marketSelect126('Astre','astro',astres)+marketSelect126('Trier','sort',sorts)+'</div><button onclick="marketReset126()">Effacer les filtres</button></details><div id="marketResults126">'+marketResultsHTML126(s)+'</div><button class="marketReturn126" onclick="closeModal()">Fermer le marché</button></div>');
 }
 function buy11(id){
  if(marketBusy126||pendingMigrationB1)return false;
@@ -940,7 +1015,7 @@ function openPacks124(message=''){
  const note=!unlocked?'Déblocage : '+g.unlock+' adversaires principaux vaincus':!ready?'Tirages indisponibles pour le moment':!affordable?'Solde insuffisant':key==='or'?'Rare garantie · 10 % légendaire':key==='argent'?'Rare garantie · 15 % épique':'43,3 % de chance d’au moins une rare';
  return '<article class="pack124offer" style="--pack-color:'+g.color+'">'+pack124Art(g)+'<div class="pack124info"><h3>'+g.name+' · '+g.cost+' étoiles</h3><p>3 cartes mystères</p><p>'+note+'</p>'+pack124Odds(g)+'<button class="primary" onclick="confirmPack124(\''+key+'\')" '+(unlocked&&ready&&affordable?'':'disabled')+'>Acheter · '+g.cost+' étoiles</button></div></article>';
  }).join('');
- showModal('<div class="pack124"><h2>Marché</h2>'+pack124Tabs(true)+'<p class="marketBalance126">Solde : <strong>'+s.stars+' étoiles</strong></p>'+(message?'<p role="status">'+esc(message)+'</p>':'')+'<p>Trois cartes de types variés. Les cartes exclusives et les fusions inconnues sont exclues. Les doublons sont possibles (maximum deux identiques).</p>'+items+(pack124Receipt?'<button onclick="showPack124()">Revoir la dernière ouverture</button>':'')+'<button onclick="closeModal()">Fermer le marché</button></div>');
+ showModal('<div class="pack124"><h2>Marché</h2>'+pack124Tabs(true)+marketCartButton126(s)+'<p class="marketBalance126">Solde : <strong>'+s.stars+' étoiles</strong></p>'+(message?'<p role="status">'+esc(message)+'</p>':'')+'<p>Trois cartes de types variés. Les cartes exclusives et les fusions inconnues sont exclues. Les doublons sont possibles (maximum deux identiques).</p>'+items+(pack124Receipt?'<button onclick="showPack124()">Revoir la dernière ouverture</button>':'')+'<button onclick="closeModal()">Fermer le marché</button></div>');
 }
 function confirmPack124(key){
  if(pack124Busy||pendingMigrationB1)return false;

@@ -93,7 +93,7 @@ def official(dest):
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v18-duel-reprise-test-1","v18-official-3-duel-reprise-1")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v18-market-cart-test-1","v18-official-3-market-cart-1")
     files=["./assets/duel-jcj.svg","./duel/arena.css?v=3","./duel/arena-view.js?v=3","./duel/solo-cine.css?v=1",
         "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=3","./duel/touch.css?v=online1",
         "./v13/domain/ai/deck-balance.js?v=starter1","./duel/deck-source.js?v=online2","./duel/touch.js?v=online1","./duel/client.js?v=armurerie1","./duel/guide.js?v=2"]
