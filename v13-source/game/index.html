@@ -917,7 +917,7 @@ function start(e){
  if(mode==='classic'||!active())return;
  if(e.touches.length===1){const t=e.touches[0],source=locate(t);if(!source)return;
    stop();session={...source,game,turn:game.turn,first:t.identifier,start:point(t),last:point(t),drag:false,multi:false};
-   const s=session;holdTimer=setTimeout(()=>{if(session!==s||s.drag||s.multi||!same(s))return;blockedUntil=Date.now()+800;stop();inspect(s.id);},600);return;
+   const s=session;holdTimer=setTimeout(()=>{if(session!==s||s.drag||s.multi||!same(s))return;blockedUntil=Date.now()+800;stop();inspect(s.id,s.kind==='mon'?effective(s.monster,'p'):handCardPower(cards[s.id]));},600);return;
  }
  // Android can report both contacts in a single touchstart.
  if(!session&&e.touches.length===2){

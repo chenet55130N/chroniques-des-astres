@@ -14,12 +14,14 @@
    if(target!==null&&(!Number.isInteger(target)||target<0||target>=5||!game.e.mon[target]))return null;
    if(target===null&&!directReady92())return null;
    const a=game.p.mon[attackFrom],d=target===null?null:game.e.mon[target];
-   const attack=effective(a).atk;
    // Do not call effective(), card lookup or astral calculation on hidden targets.
-   if(d?.hidden)return AstralysCombatOutcome.preview({attack,target:{hidden:true}});
-   if(!d)return AstralysCombatOutcome.preview({attack,target:null});
-   const stars=combatStars94("p",a,d),power=effective(d);
-   return AstralysCombatOutcome.preview({attack:attack+stars.bonusA,target:{name:nameOf(d),power:(d.mode==="atk"?power.atk:power.def)+stars.bonusD,mode:d.mode,bonusA:stars.bonusA,bonusD:stars.bonusD}});
+   if(d?.hidden){
+     const attacker=effective(a,"p");
+     return {...AstralysCombatOutcome.preview({attack:attacker.atk,target:{hidden:true}}),attacker};
+   }
+   const {attacker,defender,mode,bonusA,bonusD}=combatPower("p",a,d);
+   const matchup=d?{name:nameOf(d),power:defender[mode],stats:defender,mode,bonusA,bonusD}:null;
+   return {...AstralysCombatOutcome.preview({attack:attacker.atk,target:matchup}),attacker};
  }
  function open(target){
    if(modalOpen)return false;
@@ -30,8 +32,8 @@
      '<div class="v133-preview-stats"><div><small>PV adverses · perte théorique</small><strong>'+format(Math.min(game.e.hp,r.defenderDamage))+'</strong></div><div><small>Tes PV · perte théorique</small><strong>'+format(Math.min(game.p.hp,r.attackerDamage))+'</strong></div></div>'+
      (r.destroyAttacker?'<p>Ton monstre risque d’être détruit.</p>':'')+(r.destroyDefender?'<p>Le monstre adverse risque d’être détruit.</p>':'')+
      (game.final11&&!game.crown11?'<p>Néantor reste immortel tant que la Couronne n’est pas activée.</p>':'');
-   showModal('<section class="v133-preview"><h2>Prévisualisation de l’attaque</h2><p><strong>'+nameOf(a)+'</strong> · '+format(r.attack)+' ATK'+(r.kind==="hidden"?' avant avantage astral':'')+'</p>'+
-      '<p>Cible : '+(r.kind==="hidden"?'Carte face cachée':r.kind==="direct"?'Points de vie adverses':r.target.name+' · '+format(r.target.power)+' '+r.target.mode.toUpperCase())+'</p>'+
+   showModal('<section class="v133-preview"><h2>Prévisualisation de l’attaque</h2><p><strong>'+nameOf(a)+'</strong> · '+combatPreviewStats(r.attacker,'atk')+(r.kind==="hidden"?' (avant avantage astral)':'')+'</p>'+
+      '<p>Cible : '+(r.kind==="hidden"?'Carte face cachée':r.kind==="direct"?'Points de vie adverses':r.target.name+' · '+combatPreviewStats(r.target.stats,r.target.mode))+'</p>'+
       (r.target?.bonusA||r.target?.bonusD?'<small>Avantage astral inclus dans le calcul.</small>':'')+outcome+
       '<small>Estimation avant réactions : pièges, protections et effets spéciaux peuvent modifier le résultat.</small>'+
       '<div class="choices"><button onclick="cancelV133Attack()">Annuler</button><button class="primary" onclick="confirmV133Attack()">Attaquer</button></div></section>');

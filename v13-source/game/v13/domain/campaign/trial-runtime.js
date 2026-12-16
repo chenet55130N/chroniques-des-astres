@@ -53,8 +53,8 @@ const oldBattle=battle;
 battle=function(s,i,j=null){
  const g=game,t=current(),a=g?.[s].mon[i];
  if(!t||!a)return oldBattle(s,i,j);
- const d=j===null?null:g[other(s)].mon[j],stars=combatStars94(s,a,d);
- const c={s,j,d,ap:effective(a).atk+(d?stars.bonusA:0),bonusA:stars.bonusA,hpE:g.e.hp,counted:false,trapped:false,inTrap:false};
+ const d=j===null?null:g[other(s)].mon[j],{attacker,bonusA}=combatPower(s,a,d);
+ const c={s,j,d,ap:attacker.atk,bonusA,hpE:g.e.hp,counted:false,trapped:false,inTrap:false};
  contexts.set(g,c);
  try{const r=oldBattle(s,i,j);resolveBattle(g,c,r);return r;}finally{contexts.delete(g);}
 };

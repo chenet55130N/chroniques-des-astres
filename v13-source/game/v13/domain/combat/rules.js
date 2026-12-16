@@ -1,4 +1,48 @@
-function battleCore(s,ai,di=null){if(game.over)return false;let p=game[s],o=game[other(s)],a=p.mon[ai];if(!a||a.used||a.mode!=='atk'||game.turn===1)return false;if(di===null&&o.mon.some(Boolean)||di!==null&&!o.mon[di])return false;a.used=true;a.hidden=false;game.lastAttackTurn=game.turn;if(s==='p')game.attacks++;let an=cards[a.id].name;if(trap(s,ai)){log('Attaque de '+an+' annulée.');return true;}let av=effective(a);if(di===null){log(an+' attaque directement : −'+av.atk+' PV.');damage(other(s),AstralysCombatOutcome.resolve(av.atk).defenderDamage);return true;}let d=o.mon[di];d.hidden=false;let dv=effective(d),dn=cards[d.id].name,{bonusA,bonusD}=combatStars94(s,a,d),ap=av.atk+bonusA,dp=(d.mode==='atk'?dv.atk:dv.def)+bonusD;log(`${an} (${ap}) contre ${dn} (${dp})${bonusA||bonusD?' · avantage astral':''}.`);const result=AstralysCombatOutcome.resolve(ap,{power:dp,mode:d.mode});if(result.destroyAttacker)destroy(s,ai);if(result.destroyDefender)destroy(other(s),di);if(result.attackerDamage)damage(s,result.attackerDamage);if(result.defenderDamage)damage(other(s),result.defenderDamage);return true;}
+// The astral matchup affects only the stat each monster uses in this attack.
+function combatPower(side, a, d) {
+  const {bonusA, bonusD} = combatStars94(side, a, d);
+  const attacker = effective(a, side);
+  const defender = d ? effective(d, other(side)) : null;
+  const mode = d?.mode ?? null;
+  attacker.atk += bonusA;
+  if (defender) defender[mode] += bonusD;
+  return {attacker, defender, mode, bonusA, bonusD};
+}
+
+function battleCore(s, ai, di = null, onClash) {
+  if (game.over) return false;
+  const p = game[s], opponent = other(s), o = game[opponent], a = p.mon[ai];
+  if (!a || a.used || a.mode !== 'atk' || game.turn === 1) return false;
+  const d = di === null ? null : o.mon[di];
+  if (di === null ? o.mon.some(Boolean) : !d) return false;
+  a.used = true;
+  a.hidden = false;
+  game.lastAttackTurn = game.turn;
+  if (s === 'p') game.attacks++;
+  const an = cards[a.id].name;
+  if (trap(s, ai)) {
+    log('Attaque de '+an+' annulée.');
+    return true;
+  }
+  if (d) d.hidden = false;
+  const powers = combatPower(s, a, d);
+  const {attacker, defender, mode, bonusA, bonusD} = powers;
+  const ap = attacker.atk, dp = defender?.[mode];
+  const result = AstralysCombatOutcome.resolve(ap, defender ? {power: dp, mode} : null);
+  onClash?.(powers);
+  if (defender) {
+    log(`${an} (${ap}) contre ${cards[d.id].name} (${dp})${bonusA||bonusD?' · avantage astral':''}.`);
+  } else {
+    log(an+' attaque directement : −'+ap+' PV.');
+    damage(opponent, result.defenderDamage);
+    return true;
+  }
+  if (result.destroyAttacker) destroy(s, ai);
+  if (result.destroyDefender) destroy(opponent, di);
+  if (result.attackerDamage) damage(s, result.attackerDamage);
+  if (result.defenderDamage) damage(opponent, result.defenderDamage);
+  return true;
+}
 
 function canAttack92(){let m=attackFrom!==null?game?.p.mon[attackFrom]:null;return !!(canFight()&&!cinemaRunning&&!cinemaScheduled&&m&&!m.used&&m.mode==='atk'&&game.turn>1);}
 

@@ -5,6 +5,94 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
 
 function duelState(){return {duel:JSON.parse(JSON.stringify(game)),history:v133HistoryRows(),wins:save.wins,losses:save.losses};}
 
+async function checkCombatPower(browser){
+  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await context.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(String(error)));
+  try{
+    await page.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+    await page.evaluate(()=>{
+      const cases=[
+        [28,'F5a','F7a','E3',5], [30,'M4_2','N7_8','NE4',7],
+        [32,'M5_3','FN0_3a','E3',2], [34,'M4_3','F14a','NE4',5]
+      ];
+      const equal=(actual,expected,label)=>{
+        if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(`${label}: ${JSON.stringify(actual)} / ${JSON.stringify(expected)}`);
+      };
+      const stats=power=>[power.atk,power.def];
+      const label=([atk,def])=>`ATK ${atk} · DEF ${def}`;
+      const numbers=selector=>Array.from(document.querySelectorAll(selector+' .numbers span'),node=>Number(node.textContent.trim().slice(2)));
+      const previewText=()=>document.querySelector('.v133-preview')?.textContent;
+      const openAttack=()=>{ownMon(0);enemyMon(0);};
+      save.sound=false;
+      for(const [id,attacker,defender,gear,star] of cases){
+        closeModal();fxSpeed=0;
+        const master=celById.get(id),a=cards[attacker],d=cards[defender],equip=cards[gear];
+        begin11(master,starter(),starter(),true);
+        game.turn=3;game.p.hand=[attacker];
+        const hand=[a.atk-500,a.def-500];
+        equal(game.terrain,master.terrain,master.name+' initial terrain');
+        selectHand(0);
+        equal(numbers('.hand3 .card'),hand,'Hand card');
+        inspect(attacker);
+        equal(numbers('#overlay .card'),hand,'Hand inspection');
+        closeModal();
+        const av=[hand[0]+equip.a,hand[1]+equip.d],dv=[d.atk+500,d.def+500];
+        equal(av[0]-dv[0],-100,'Close match reverses the neutral outcome');
+        game.p.mon[0]=unit10(attacker,star,'atk');game.p.mon[0].equips=[gear];
+        game.e.mon[0]=unit10(defender,star,'atk');
+        game.played=true;selected=[];fieldTarget=null;
+        openAttack();
+        equal(stats(v133ReadAttack(0).attacker),av,'Preview attacker');
+        equal(stats(v133ReadAttack(0).target.stats),dv,'Preview defender');
+        equal(previewText().includes(label(av))&&previewText().includes(label(dv)),true,'Both displayed matchup stats');
+        equal(document.querySelector('.slots.p.mon .mini4').ariaLabel.includes(label(av)),true,'Board attacker');
+        equal(document.querySelector('.slots.e.mon .mini4').ariaLabel.includes(label(dv)),true,'Board defender');
+        game.terrain=null;
+        equal(confirmV133Attack(),false,'Refuse confirmation after a power-changing terrain change');
+        equal(game.p.mon[0]?.used,false,'Stale preview did not use the attacker');
+        game.terrain=master.terrain;
+        openAttack();fxSpeed=1;confirmV133Attack();
+        const event=cinemaQueue.find(item=>item.kind==='battle');
+        equal([event.ap,event.dp], [av[0],dv[0]],'Resolved comparison');
+        const scene=document.createElement('div');
+        scene.innerHTML=AstralysHarmony183.preview(event,1000);
+        equal(Array.from(scene.querySelectorAll('.h18power'),node=>node.textContent),[label(av),label(dv)],'Cinematic matchup stats');
+        equal([game.p.mon[0],game.e.mon[0]?.id,game.p.hp,game.e.hp],[null,defender,7900,8000],'Actual combat and PV');
+        skipCinematics();
+      }
+
+      const a=cards.F5a,d=cards.F7a;
+      begin11(celById.get(28),starter(),starter(),true);fxSpeed=0;
+      game.turn=3;game.played=true;
+      game.p.mon[0]=unit10(a.id,1,'atk');
+      game.e.mon[0]=unit10(d.id,0,'def');
+      game.domain10={owner:'e',terrain:game.terrain};
+      ownMon(0);
+      equal(v133ReadAttack(0).target.power,d.def+1000+500,'Defence uses the doubled terrain and astral bonuses');
+      game.eclipse10={};
+      equal(v133ReadAttack(0).target.power,d.def,'Eclipse removes terrain and astral bonuses');
+      delete game.eclipse10;
+      game.e.mon[0].hidden=true;
+      equal(v133ReadAttack(0).kind,'hidden','Concealed target');
+      equal(v133ReadAttack(0).target,undefined,'Concealed target statistics');
+      game.e.mon[0]=null;
+      direct();
+      equal(v133ReadAttack(null).attack,a.atk-1000,'Direct attack uses current terrain');
+      confirmV133Attack();
+      equal(game.e.hp,8000-(a.atk-1000),'Direct attack PV');
+
+      game.final11=true;game.crown11=true;game.pulseRC10=true;game.resistanceRC10=true;
+      game.p.mon[0].used=false;game.e.mon[0]=unit10(d.id,1,'atk');
+      ownMon(0);
+      equal(v133ReadAttack(0).attack,Math.floor((a.atk-1000)*.8),'Néantor pulse with terrain');
+      equal(v133ReadAttack(0).target.power,d.atk+1000+500,'Néantor resistance with terrain');
+    });
+    assert.deepEqual(errors,[]);
+    console.log('PASS combat power: four terrain masters, 100-point losses, hand and inspection, board, preview, cinematic, defence, hidden and direct attacks.');
+  }finally{await context.close();}
+}
+
 async function checkDuelResume(browser){
   const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:"block"});
   const first=await context.newPage(),errors=[];
@@ -143,6 +231,7 @@ async function checkFinalDeckPreparation(page){
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try {
+  await checkCombatPower(browser);
   for(const [name,viewport,mobile] of [["desktop",{width:1440,height:900},false],["mobile",{width:390,height:844},true]]){
    const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:"block"});
    const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));
@@ -368,7 +457,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-market-cart-1";
+  const releaseCache="astralys-beta-local-v18-official-3-combat-power-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-market-cart-1"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-reprise-1"), "Clean up previous duel recovery cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-campagne-courbe-1"), "Clean up previous campaign balance cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-armurerie-art-1"), "Clean up previous armory illustration cache");
@@ -444,8 +534,9 @@ async function checkFinalDeckPreparation(page){
   await offline.close();
   await checkDuelResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.
-  // Keep an old worker controlling the page to prove it cannot serve its stale core.
-  const worker='self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(u.pathname.endsWith("/v13/core.js")&&!u.search)e.respondWith(new Response("stale-core",{headers:{"X-Old-Cache":"1"}}));});';
+  // Keep the old worker active while the current combat scripts load.
+  const cachedScripts=["core.js","domain/combat/rules.js","presentation/combat/preview.js"];
+  const worker='self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(!u.search&&'+JSON.stringify(cachedScripts)+'.some(path=>u.pathname.endsWith("/v13/"+path)))e.respondWith(new Response("stale-script",{headers:{"X-Old-Cache":"1"}}));});';
   const proxy=http.createServer((req,res)=>{
    if(req.url==='/astralys-beta/seed-old'){res.setHeader("Content-Type","text/html");return res.end("<!doctype html><title>Seed state</title>");}
    if(req.url==='/astralys-beta/sw.js'){res.setHeader("Content-Type","application/javascript");return res.end(worker);}
@@ -458,13 +549,14 @@ async function checkFinalDeckPreparation(page){
    await freshPage.goto(upgradeBase+"seed-old");
    await freshPage.evaluate(async()=>{localStorage.setItem("upgrade-regression","preserve");await navigator.serviceWorker.register("./sw.js");});
    await freshPage.waitForFunction(()=>!!navigator.serviceWorker.controller);
-   const stale=()=>freshPage.evaluate(async()=>(await fetch("./v13/core.js")).headers.get("X-Old-Cache"));
-   assert.equal(await stale(),"1");
+   const stale=()=>freshPage.evaluate(paths=>Promise.all(paths.map(async path=>(await fetch("./v13/"+path)).headers.get("X-Old-Cache"))),cachedScripts);
+   assert.deepEqual(await stale(),["1","1","1"]);
    await freshPage.goto(upgradeBase,{waitUntil:"domcontentloaded"});
    await freshPage.getByRole("button",{name:"Duel libre",exact:true}).first().click();
    await freshPage.getByRole("button",{name:"Multijoueur en ligne",exact:true}).locator("img").waitFor();
    await freshPage.waitForFunction(()=>document.querySelector(".duel-online-tile img")?.naturalWidth===1000);
-   assert.equal(await stale(),"1","Old worker remains active while the new UI boots");
+   assert.deepEqual(await stale(),["1","1","1"],"Old worker remains active while the new UI boots");
+   assert.equal(await freshPage.evaluate(()=>typeof combatPower==='function'&&typeof v133ReadAttack==='function'),true);
    assert.equal(await freshPage.evaluate(()=>localStorage.getItem("upgrade-regression")),"preserve");
    console.log("PASS installed-app update: current vignette and unchanged storage despite stale active worker.");
   } finally {await upgrade.close();proxy.close();}

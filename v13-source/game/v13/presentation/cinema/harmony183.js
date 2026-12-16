@@ -35,8 +35,8 @@ const AstralysHarmony183=(()=>{
  }
  function preview(e,dur){
   const role=s=>s==='p'?'Ton jeu':name('e'),target=e.side==='e'?'p':'e';
-  const unit=(id,side,label,power,stat)=>'<div class="h18preunit"><div class="h18role">'+esc(role(side))+' · '+label+'</div>'+(id?card(id):'<div class="h18pv"><span>✦</span><strong>POINTS DE VIE</strong></div>')+'<div class="h18power">'+(id?stat+' '+esc(String(power)):'Attaque directe')+'</div></div>';
-  return '<div class="cine-screen h18 h18pre" style="--rate:1;--duration:'+dur+'ms"><div class="cine-vignette"></div><div class="cine-top"><span>ASTRALYS</span><button onclick="skipCinematics()">Passer ▸▸</button></div><div class="cine-title">PRÉPARATION DU COMBAT</div>'+backdrop+'<div class="h18pregrid">'+unit(e.a,e.side,'Attaquant',e.ap,'ATK')+'<b class="h18vs">VS</b>'+unit(e.b&&cards[e.b]?e.b:null,target,'Cible',e.dp,e.stance==='DEF'?'DEF':'ATK')+'</div><div class="cine-sub">'+(e.b?'Le choc astral va commencer':'Les points de vie sont exposés')+'</div><div class="cine-progress"></div></div>';
+  const unit=(id,side,label,power,stat,stats)=>'<div class="h18preunit"><div class="h18role">'+esc(role(side))+' · '+label+'</div>'+(id?card(id):'<div class="h18pv"><span>✦</span><strong>POINTS DE VIE</strong></div>')+'<div class="h18power">'+(id?(stats?combatPreviewStats(stats,stat.toLowerCase()):stat+' '+esc(String(power))):'Attaque directe')+'</div></div>';
+  return '<div class="cine-screen h18 h18pre" style="--rate:1;--duration:'+dur+'ms"><div class="cine-vignette"></div><div class="cine-top"><span>ASTRALYS</span><button onclick="skipCinematics()">Passer ▸▸</button></div><div class="cine-title">PRÉPARATION DU COMBAT</div>'+backdrop+'<div class="h18pregrid">'+unit(e.a,e.side,'Attaquant',e.ap,'ATK',e.attackerPower)+'<b class="h18vs">VS</b>'+unit(e.b&&cards[e.b]?e.b:null,target,'Cible',e.dp,e.stance==='DEF'?'DEF':'ATK',e.defenderPower)+'</div><div class="cine-sub">'+(e.b?'Le choc astral va commencer':'Les points de vie sont exposés')+'</div><div class="cine-progress"></div></div>';
  }
 
  const summary=function summary(e,title,sub,card={}){
