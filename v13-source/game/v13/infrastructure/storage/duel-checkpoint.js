@@ -31,6 +31,36 @@
       Array.isArray(g.log)&&g.log.every(line=>typeof line==="string")&&player(g.p)&&player(g.e);
   }
 
+  // JSON duplicates the units listed in an Inversion pact. Record their board
+  // positions so the restored pact points to the same units as the board.
+  function inversionSlots(g){
+    const units=g.invert10?.units;
+    if(!Array.isArray(units))return undefined;
+    return units.map(unit=>{
+      const mine=g.p.mon.indexOf(unit),opponent=g.e.mon.indexOf(unit);
+      return mine>=0?["p",mine]:opponent>=0?["e",opponent]:null;
+    });
+  }
+
+  function restoreInversion(g,locations){
+    const units=g.invert10?.units;
+    if(!Array.isArray(units))return;
+    if(Array.isArray(locations)&&locations.length===units.length){
+      g.invert10.units=units.map((unit,i)=>{
+        const [side,slot]=Array.isArray(locations[i])?locations[i]:[];
+        const current=(side==="p"||side==="e")&&Number.isInteger(slot)?g[side].mon[slot]:null;
+        return current&&current.id===unit?.id?current:unit;
+      });
+      return;
+    }
+    // Older checkpoints contain a copy of each affected unit and its full state.
+    const available=[...g.p.mon,...g.e.mon].filter(Boolean);
+    g.invert10.units=units.map(unit=>{
+      const match=available.findIndex(current=>JSON.stringify(current)===JSON.stringify(unit));
+      return match>=0?available.splice(match,1)[0]:unit;
+    });
+  }
+
   document.addEventListener("DOMContentLoaded",()=>{
     let active=null,lastWrite,lastProgress,queued=false,displaced=false;
     const activeDuel=()=>screen==="duel"&&resumable(game);
@@ -77,7 +107,7 @@
       const progress=read(progressKey);
       if(!progress)return;
       try{
-        const next=JSON.stringify({version,owner,progress,duel:game,history:v133HistoryRows()});
+        const next=JSON.stringify({version,owner,progress,duel:game,inversionSlots:inversionSlots(game),history:v133HistoryRows()});
         if(next!==lastWrite)localStorage.setItem(duelKey,next);
         active=game;
         lastWrite=next;
@@ -125,6 +155,7 @@
         return;
       }
       game=saved.duel;
+      restoreInversion(game,saved.inversionSlots);
       restoreV133History(saved.history);
       active=game;
       lastProgress=read(progressKey);

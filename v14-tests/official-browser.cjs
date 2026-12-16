@@ -181,6 +181,44 @@ async function checkDuelResume(browser){
   }finally{await context.close();}
 }
 
+async function checkInversionResume(browser){
+  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await context.newPage();
+  const key=next+':duel';
+  const powers=()=>{
+    ownMon(1);
+    return {own:game.p.mon.slice(0,2).map(m=>effective(m)),enemy:effective(game.e.mon[0]),preview:v133ReadAttack(0)};
+  };
+  try{
+    await page.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+    await page.evaluate(()=>{
+      save.sound=false;persist();fxSpeed=0;
+      begin11(A11.duels[0],starter(),starter(),true);
+      game.turn=3;game.terrain='T0';game.p.hand=['K17'];
+      game.p.mon[1]={...unit10('M2_1',0,'atk'),born:1};
+      game.e.mon[0]={...unit10('M8_1',0,'def'),born:2};
+      if(!applyPact10('p','K17'))throw Error('Pacte d’inversion indisponible');
+      game.p.mon[0]=unit10('M2_1',0,'atk');
+      game.played=true;render();
+    });
+    const before=await page.evaluate(powers);
+    assert.notDeepEqual(before.own[0],before.own[1],'The later copy keeps its normal stats');
+    assert.ok(before.preview);
+    await page.reload({waitUntil:'domcontentloaded'});
+    assert.deepEqual(await page.evaluate(powers),before);
+
+    // Simulate a checkpoint written before inversion slots were stored.
+    await page.evaluate(storageKey=>{
+      const saved=JSON.parse(localStorage.getItem(storageKey));
+      delete saved.inversionSlots;
+      localStorage.setItem(storageKey,JSON.stringify(saved));
+    },key);
+    await page.reload({waitUntil:'domcontentloaded'});
+    assert.deepEqual(await page.evaluate(powers),before);
+    console.log('PASS pact inversion survives reload in new and previous checkpoints, with the same clash powers.');
+  }finally{await context.close();}
+}
+
 async function checkFinalDeckPreparation(page){
   const active=await page.evaluate(()=>{
     screen="campaign";render();
@@ -457,7 +495,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-combat-power-1";
+  const releaseCache="astralys-beta-local-v18-official-3-combat-resume-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-combat-power-1"), "Clean up the previous combat power cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-market-cart-1"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-reprise-1"), "Clean up previous duel recovery cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-campagne-courbe-1"), "Clean up previous campaign balance cache");
@@ -533,6 +572,7 @@ async function checkFinalDeckPreparation(page){
   console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
   await checkDuelResume(browser);
+  await checkInversionResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.
   // Keep the old worker active while the current combat scripts load.
   const cachedScripts=["core.js","domain/combat/rules.js","presentation/combat/preview.js"];
