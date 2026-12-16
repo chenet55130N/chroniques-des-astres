@@ -41,6 +41,18 @@
     }
     return cardInfo.get(id);
   }
+  function describePower(unit, side) {
+    const card = describeCard(unit.id);
+    return card.type === 'monster' ? { ...card, power: effective(unit, side) } : card;
+  }
+  function powerCatalogue() {
+    const catalogue = Object.values(cards);
+    const families = Object.fromEntries(catalogue.filter(c => c.type === 'monster').map(c => [c.id, c.f]));
+    const terrains = Object.fromEntries(catalogue.filter(c => c.effect === 'terrain').map(c => [c.id, {
+      good: c.good, bad: c.bad, bonus: { atk: c.a, def: c.d }, penalty: { atk: c.pa, def: c.pd }
+    }]));
+    return { families, terrains };
+  }
   function create(first, second, startSide) {
     game = {
       p: player(deckFor(first)), e: player(deckFor(second)), side: startSide, turn: 1,
@@ -75,6 +87,12 @@
       'Choisis une case compatible avec le résultat.');
     return { plan, equip: false };
   }
+  function placedMonster(plan, initial, action) {
+    const same = initial && plan.steps.every(step => step.kind === 'equip');
+    const monster = same ? { ...initial } : { used: false, changed: false, born: game.turn };
+    return Object.assign(monster, {id: plan.result.id, equips: plan.result.equips || [], bonus: plan.result.bonus || 0,
+      star: action.star, mode: action.mode, hidden: !fused8(plan) && action.hidden});
+  }
   function place(side, a) {
     const p = game[side], i = a.slot;
     const { plan, equip } = allowedPlacement(side, a);
@@ -99,10 +117,7 @@
       return name(side) + ' équipe un monstre.';
     }
     if (a.zone === 'mon') {
-      const same = initial && plan.steps.every(step => step.kind === 'equip');
-      const monster = same ? { ...initial } : { used: false, changed: false, born: game.turn };
-      Object.assign(monster, {id: c.id, equips: plan.result.equips || [], bonus: plan.result.bonus || 0,
-        star: a.star, mode: a.mode, hidden: !fusion && a.hidden});
+      const monster = placedMonster(plan, initial, a);
       p.mon[i] = monster;
       return name(side) + (fusion ? ' fusionne ses cartes et invoque ' : ' pose ') +
         (monster.hidden ? 'un monstre face cachée' : c.name) + '.';
@@ -179,7 +194,10 @@
     game = state;
     requireMove(!game.over && side === game.side, 'La pose est indisponible.');
     const { plan, equip } = allowedPlacement(side, a);
-    return { card: describeCard(plan.result.id), equip, fusion: fused8(plan),
+    const result = describeCard(plan.result.id);
+    const monster = result.type === 'monster' && placedMonster(plan, game[side].mon[a.slot], {star: result.stars[0]?.index, mode: 'atk', hidden: false});
+    const card = monster ? describePower(monster, side) : result;
+    return { card, equip, fusion: fused8(plan),
       discarded: plan.discarded.map(id => cards[id].name) };
   }
   function view(state, seat) {
@@ -188,16 +206,16 @@
       const mine = seat === s, p = game[s];
       return {
         hp: p.hp, deckCount: p.deck.length, graveCount: p.grave.length, handCount: p.hand.length,
-        ...(mine ? { hand: p.hand.map(describeCard) } : {}),
+        ...(mine ? { hand: p.hand.map(id => describePower({id}, s)) } : {}),
         monsters: p.mon.map(m => !m ? null : m.hidden && !mine ? { hidden: true, mode: m.mode } :
           { card: describeCard(m.id), ...effective(m), mode: m.mode, hidden: m.hidden, used: m.used, star: STARS[m.star] }),
         supports: p.sup.map((id,i) => !id ? null : !mine && !p.revealedSup[i] ? {hidden:true} :
           { card: describeCard(id), hidden: !p.revealedSup[i] })
       };
     }
-    return { mine: board(seat), opponent: board(other(seat)), myTurn: game.side === seat, turn: game.turn,
+    return { mine: board(seat), opponent: board(other(seat)), myTurn: game.side === seat, turn: game.turn, terrainId: game.terrain,
       played: game.played, terrain: game.terrain ? cards[game.terrain].name : '', over: game.over,
       won: game.over && game.winner === seat, reason: game.reason, lastEvent: game.lastEvent };
   }
-  return { create, deckFor, apply, preview, view };
+  return { create, deckFor, apply, preview, view, powerCatalogue };
 })()

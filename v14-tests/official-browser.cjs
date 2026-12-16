@@ -5,6 +5,62 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
 
 function duelState(){return {duel:JSON.parse(JSON.stringify(game)),history:v133HistoryRows(),wins:save.wins,losses:save.losses};}
 
+async function checkOnlinePower(browser){
+  const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  const page=await context.newPage();
+  try{
+    await page.goto(origin+'/astralys-beta/duel/',{waitUntil:'domcontentloaded'});
+    const report=await page.evaluate(async()=>{
+      const card={id:'M8_1',name:'Ombre',type:'monster',atk:1000,def:750,stars:[{index:4,name:'Mars'}]};
+      const gear={id:'E0',name:'Lame des anciens',type:'magic',effect:'equip',description:'Bête / Guerrier : +650 ATK / +200 DEF. Reste lié au monstre jusqu’à sa disparition.'};
+      const fusion={id:'F34a',name:'Cerf de la sylve',type:'monster',atk:1900,def:1850,stars:[{index:4,name:'Mars'}]};
+      const blank=()=>({hp:8000,deckCount:45,graveCount:0,handCount:5,monsters:Array(5).fill(null),supports:Array(5).fill(null)});
+      const fixture={code:'ABC2345',revision:10,round:1,phase:'playing',board:{
+        myTurn:true,turn:5,played:false,terrainId:'T0',terrain:'Jardin suspendu',options:{rituals:[]},cueTrail:[],mine:{...blank(),hand:[card,gear]},opponent:blank()
+      }};
+      const plan={card:fusion,fusion:true,steps:[{kind:'fusion',a:card,b:card,out:fusion},{kind:'equip',a:fusion,b:gear,out:fusion}]};
+      storeSession({code:fixture.code,token:'browser-test'});
+      accept(fixture);
+      const hand=document.querySelector('[data-hand="0"] .duel-card-stats').textContent;
+      selected=[0,1];
+      request=async()=>plan;
+      await placement('mon',0);
+      const preview=document.querySelector('#choiceBody .metrics').textContent;
+      closeDialog();
+      const update=(turn,myTurn,cueTrail)=>({...fixture,board:{...fixture.board,turn,myTurn,cueTrail}});
+      const power=(r,context)=>AstralysDuelPower.inHand(card,r.board,context);
+      const domainFrames=[{n:1,cues:[{kind:'ritual',result:'Domination territoriale',side:'p'}]}];
+      const eclipseFrames=[...domainFrames,{n:2,cues:[{kind:'ritual',result:'Éclipse totale',side:'e'}]}];
+      const domain=update(5,true,domainFrames);
+      let state=AstralysDuelPower.observe(domain,session.powerState);
+      const doubled=power(domain,state);
+      const eclipse=update(6,false,eclipseFrames);
+      state=AstralysDuelPower.observe(eclipse,state);
+      const eclipsed=power(eclipse,state);
+      const eclipsedGear=AstralysDuelPower.placement(plan,eclipse.board,state,null);
+      for(let turn=7;turn<=10;turn++)state=AstralysDuelPower.observe(update(turn,turn%2===1,eclipseFrames),state);
+      const eclipseEnded=power(update(10,false,eclipseFrames),state);
+      const expired=update(11,true,eclipseFrames);
+      state=AstralysDuelPower.observe(expired,state);
+      const bothEnded=power(expired,state);
+      const resumed=update(11,true,[{n:40,cues:[]}]);
+      const resumedState=AstralysDuelPower.observe(resumed,null);
+      const unknown=power(resumed,resumedState);
+      const fromReferee=AstralysDuelPower.inHand({...card,power:{atk:500,def:250}},resumed.board,resumedState);
+      const replay={...update(1,true,[{n:41,cues:[]}]),round:2};
+      const afterRematch=power(replay,AstralysDuelPower.observe(replay,resumedState));
+      resetSession();
+      return {hand,preview,doubled,eclipsed,eclipsedGear,eclipseEnded,bothEnded,unknown,fromReferee,afterRematch};
+    });
+    assert.deepEqual(report,{
+      hand:'A 500D 250',preview:'ATK 3050 · DEF 2550',doubled:{atk:0,def:0},eclipsed:{atk:1000,def:750},
+      eclipsedGear:{atk:1900,def:1850},eclipseEnded:{atk:0,def:0},bothEnded:{atk:500,def:250},unknown:null,
+      fromReferee:{atk:500,def:250},afterRematch:{atk:500,def:250}
+    });
+    console.log('PASS online powers: current terrain on hand and fusion cards, live equipment values, ritual counters and incomplete history.');
+  }finally{await context.close();}
+}
+
 async function checkCombatPower(browser){
   const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];
@@ -270,6 +326,7 @@ async function checkFinalDeckPreparation(page){
  const browser=await chromium.launch({headless:true});
  try {
   await checkCombatPower(browser);
+  await checkOnlinePower(browser);
   for(const [name,viewport,mobile] of [["desktop",{width:1440,height:900},false],["mobile",{width:390,height:844},true]]){
    const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:"block"});
    const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));
@@ -495,7 +552,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-combat-resume-1";
+  const releaseCache="astralys-beta-local-v18-official-3-online-power-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-combat-resume-1"), "Clean up the previous duel cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-combat-power-1"), "Clean up the previous combat power cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-market-cart-1"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-reprise-1"), "Clean up previous duel recovery cache");
@@ -513,7 +571,7 @@ async function checkFinalDeckPreparation(page){
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-crown-fragments-effects"), "Clean up the previous crown release cache");
   const duelAssets=await p.evaluate(async(name)=>{
    const cache=await caches.open(name),base=new URL("./duel/",location.href);
-   return Promise.all(["index.html","client.js?v=armurerie1","deck-source.js?v=online2","../v13/domain/ai/deck-balance.js?v=starter1","touch.js?v=online1","guide.js?v=2","arena-view.js?v=3","arena.css?v=3","cinematics.js?v=3"]
+   return Promise.all(["index.html","client.js?v=power1","deck-source.js?v=online2","../v13/domain/ai/deck-balance.js?v=starter1","touch.js?v=online1","guide.js?v=2","power-view.js?v=1","arena-view.js?v=power1","arena.css?v=3","cinematics.js?v=3"]
     .map(async(file)=>[file,Boolean(await cache.match(new URL(file,base)))]));
   },releaseCache);
   for(const [file,hasFile] of duelAssets) assert.ok(hasFile, "Current lobby asset missing from precache: "+file);

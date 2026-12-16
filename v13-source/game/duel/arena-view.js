@@ -8,7 +8,7 @@ const AstralysDuelView = (() => {
   const labels={magic:'Magie',trap:'Piège',pact:'Pacte',relic:'Relique'};
   function cardFace(card,imageTag,esc,order=-1,power=card) {
     const kind = card.type==='monster'?'monster':card.type==='trap'?'trap':card.type==='pact'||card.type==='relic'?'pact':'magic';
-    const stats = kind==='monster'?'<b>A '+esc(power.atk)+'</b><b>D '+esc(power.def)+'</b>':esc(labels[kind]);
+    const stats = kind!=='monster'?esc(labels[kind]):power?'<b>A '+esc(power.atk)+'</b><b>D '+esc(power.def)+'</b>':'À la pose';
     return '<span class="duel-card-face card-'+kind+'">'+
       '<span class="duel-card-name">'+esc(card.name)+'</span>'+
       '<span class="duel-card-art">'+imageTag(card)+'</span>'+
@@ -53,7 +53,7 @@ const AstralysDuelView = (() => {
         (aiming?' aria-pressed="true"':'')+'>'+visual+'</button>';
     }).join('')+'</div>';
   }
-  function render({room,selected,attacker,damage,placementZones,esc,imageTag,button}) {
+  function render({room,selected,attacker,damage,placementZones,powerState,esc,imageTag,button}) {
     const b=room.board, can=b.myTurn&&!b.over, terrain=landscapes.has(b.terrainId)?b.terrainId:'neutral';
     const phase=b.over?'Terminé':!can?'Tour adverse':attacker!==null?(b.played&&b.turn>1&&b.mine.monsters[attacker]?.mode==='atk'?'Choisis ta cible':'Position ou détails'):selected.length?'Touche une case de ton terrain':
       !b.played?'Sélectionne tes cartes':b.turn===1?'Premier tour : aucune attaque':'Choisis un monstre ou termine ton tour';
@@ -61,10 +61,11 @@ const AstralysDuelView = (() => {
     const aimReady=can&&b.played&&b.turn>1&&activeUnit?.mode==='atk'&&!activeUnit.used;
     const data={board:b,selected,attacker,esc,imageTag,aimReady,placementZones};
     const direct=aimReady&&!b.opponent.monsters.some(Boolean);
+    const handPower=b.mine.hand.map(c=>AstralysDuelPower.inHand(c,b,powerState));
     const hand=b.mine.hand.map((c,i)=>{
       const order=selected.indexOf(i);
       return '<button type="button" aria-label="'+esc(c.name)+'" class="duel-hand-card'+(order>=0?' selected':'')+
-        '" data-hand="'+i+'" aria-pressed="'+(order>=0)+'">'+cardFace(c,imageTag,esc,order)+'</button>';
+        '" data-hand="'+i+'" aria-pressed="'+(order>=0)+'">'+cardFace(c,imageTag,esc,order,handPower[i])+'</button>';
     }).join('');
     const menu='<details class="tableMenu duel-menu"><summary aria-label="Menu de la partie">Menu</summary><div>'+
       '<p><b>Duel '+esc(room.code)+'</b></p>'+button('Partager l’invitation','invite')+(activeUnit?button('Détails de la carte','selectedDetails'):'')+
@@ -80,7 +81,7 @@ const AstralysDuelView = (() => {
       hud('Toi',b.mine,'mine',damage?.mine)+hud('Adversaire',b.opponent,'foe',damage?.foe)+
       '<div class="duel-title"><b>Astralys</b><small>La Couronne brisée · Duel en ligne</small></div>'+
       '<aside class="duel-inspect"><strong>Carte sélectionnée</strong>'+
-      (activeCard?'<div class="duel-inspect-card">'+cardFace(activeCard,imageTag,esc,-1,selected.length?activeCard:activeUnit)+'</div><small>'+esc(activeCard.description)+'</small>':
+      (activeCard?'<div class="duel-inspect-card">'+cardFace(activeCard,imageTag,esc,-1,selected.length?handPower[selected.at(-1)]:activeUnit)+'</div><small>'+esc(activeCard.description)+'</small>':
         '<span class="duel-inspect-gem">✧</span><small>Sélectionne une carte pour voir ses caractéristiques.</small>')+'</aside>'+
       '<aside class="duel-context"><small>TERRAIN</small><b>'+esc(b.terrain||'Sanctuaire des astres')+
       '</b><small>TOUR</small><strong>'+b.turn+'</strong><span>'+esc(phase)+'</span></aside>'+

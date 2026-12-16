@@ -78,6 +78,11 @@ function accept(next) {
       document.querySelectorAll('.duel-hud.has-hit').forEach(el => el.classList.remove('has-hit'));
     },720);
   }
+  const powerState=AstralysDuelPower.observe(next,session.powerState);
+  if(powerState&&JSON.stringify(powerState)!==JSON.stringify(session.powerState)){
+    session.powerState=powerState;
+    try { localStorage.setItem(storageKey,JSON.stringify(session)); } catch {}
+  }
   room = next; paint();
   if(next.board)AstralysDuelEffects.accept(next.board.cueTrail);
 }
@@ -152,7 +157,8 @@ async function voteRematch(acceptVote) {
 }
 function typeName(c) { return ({monster:'Monstre',trap:'Piège',magic:'Magie'})[c.type] || c.type; }
 function details(c, power = c) {
-  return imageTag(c,'cardPortrait') + `<h2>${esc(c.name)}</h2><p class="metrics">${c.type === 'monster' ? 'ATK ' + esc(power.atk) + ' · DEF ' + esc(power.def) : typeName(c)}</p>` +
+  const stats=c.type!=='monster'?typeName(c):power?'ATK '+esc(power.atk)+' · DEF '+esc(power.def):'ATK et DEF confirmées à la pose';
+  return imageTag(c,'cardPortrait') + `<h2>${esc(c.name)}</h2><p class="metrics">${stats}</p>` +
     (c.description ? `<p>${esc(c.description)}</p>` : '');
 }
 function targetSelect(board) {
@@ -181,7 +187,8 @@ async function placement(zone, index) {
       '<div class="choice91"><span>3. Position</span><button type="button" id="invMode91"></button></div></div>':plan.equip||card.type==='trap'||plan.fusion?'':
       '<div class="duel-pose-options"><button id="supportSet" type="button">Poser cachée</button><button id="supportCast" type="button">Activer maintenant</button></div>';
     const heading=plan.fusion?'Fusion réussie':card.name;
-    dialog('<h2>'+esc(heading)+'</h2>'+fusionMarkup+details(card).replace(/<h2>[^<]*<\/h2>/,'')+note+choices+equipTarget+
+    const power=invoke?AstralysDuelPower.placement(plan,room.board,session.powerState,room.board.mine.monsters[index]):null;
+    dialog('<h2>'+esc(heading)+'</h2>'+fusionMarkup+details(card,power).replace(/<h2>[^<]*<\/h2>/,'')+note+choices+equipTarget+
       '<div class="fusion-actions123"><button type="button" id="cancelPose91">'+(plan.fusion?'Annuler la fusion':'Annuler')+'</button>'+
       '<button class="gold" type="button" id="confirmPlace">'+(plan.fusion?'Valider la fusion':plan.equip?'Équiper':card.type==='trap'?'Poser le piège':'Valider la pose')+'</button></div>');
     let starIdx=0,mode=invoke?'atk':plan.equip?'cast':card.type==='trap'?'set':plan.fusion?'cast':'set';
@@ -286,7 +293,7 @@ function paint() {
   }
   if (room.phase === 'closed') { area.innerHTML = '<div class="panel waiting"><h1>Duel annulé</h1>' + button('Retour aux duels','forget') + '</div>'; return; }
   const openMenu=!!area.querySelector('.duel-menu[open]');
-  area.innerHTML=AstralysDuelView.render({room,selected,attacker,damage,placementZones,esc,imageTag,button});
+  area.innerHTML=AstralysDuelView.render({room,selected,attacker,damage,placementZones,powerState:session.powerState,esc,imageTag,button});
   if (openMenu) area.querySelector('.duel-menu')?.setAttribute('open','');
   if (room.phase==='ended' && room.rematch) {
     const result=area.querySelector('.duel-result .panel');
@@ -347,7 +354,7 @@ document.addEventListener('click', event => {
     const b = room.board, i = Number(btn.dataset.hand);
     if(b.mine.hand[i]?.type==='relic')return openRelic(i);
     if(b.mine.hand[i]?.type==='pact')return openPact(i);
-    if (!b.myTurn || b.played || b.over) return dialog(details(b.mine.hand[i]));
+    if (!b.myTurn || b.played || b.over) return dialog(details(b.mine.hand[i],AstralysDuelPower.inHand(b.mine.hand[i],b,session.powerState)));
     attacker = null;
     if (selected.includes(i)) selected = selected.filter(x => x !== i); else selected.push(i);
     placementZones=null;const seq=++selectionEpoch;

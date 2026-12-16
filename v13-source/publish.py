@@ -41,6 +41,10 @@ def materialize_online(dest):
     parts=[(cine/n).read_text(encoding="utf-8") for n in ("timing.js","render.js","celestial18.js","harmony183.js")]
     parts.append((duel/"cinema-adapter.js").read_text(encoding="utf-8"))
     (duel/"cinematics.js").write_text("const AstralysDuelEffects=(()=>{\n"+"\n;\n".join(parts)+"\n})();",encoding="utf-8")
+    ref=ROOT.parent/"multiplayer/engine.cjs"
+    catalogue=subprocess.check_output(["node","-e","process.stdout.write(JSON.stringify(require(process.argv[1]).powerCatalogue()))",str(ref)],encoding="utf-8")
+    powers=duel/"power-view.js"
+    powers.write_text("const AstralysDuelPowerData="+catalogue+";\n"+powers.read_text(encoding="utf-8"),encoding="utf-8")
     keys={"choc125-test","choc125-preview-test","sanctuaire125","premium15-cinema","official152-cinema-fix"}
     html=(dest/"index.html").read_text(encoding="utf-8")
     rules={key:css for key,css in re.findall(r'<style id="([^"]+)">(.*?)</style>',html,re.S) if key in keys}
@@ -93,10 +97,10 @@ def official(dest):
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v18-combat-resume-test-1","v18-official-3-combat-resume-1")
-    files=["./assets/duel-jcj.svg","./duel/arena.css?v=3","./duel/arena-view.js?v=3","./duel/solo-cine.css?v=1",
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v18-online-power-test-1","v18-official-3-online-power-1")
+    files=["./assets/duel-jcj.svg","./duel/arena.css?v=3","./duel/power-view.js?v=1","./duel/arena-view.js?v=power1","./duel/solo-cine.css?v=1",
         "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=3","./duel/touch.css?v=online1",
-        "./v13/domain/ai/deck-balance.js?v=starter1","./duel/deck-source.js?v=online2","./duel/touch.js?v=online1","./duel/client.js?v=armurerie1","./duel/guide.js?v=2"]
+        "./v13/domain/ai/deck-balance.js?v=starter1","./duel/deck-source.js?v=online2","./duel/touch.js?v=online1","./duel/client.js?v=power1","./duel/guide.js?v=2"]
     anchor="const known=new Set"
     require(s.count(anchor)==1,"PWA cache anchor missing")
     s=s.replace(anchor,"FILES.push(..."+json.dumps(files+versioned)+");\n"+anchor,1)
