@@ -57,7 +57,7 @@ const AstralysDuelPower = (() => {
     if(!pair(card)||!gear)return null;
     if(state?.eclipse)return {atk:card.atk,def:card.def};
     const terrainId=board.terrainId;
-    const terrain=terrainId&&catalogue?.terrains[terrainId];
+    const terrain=terrainId?catalogue?.terrains[terrainId]:null;
     const family=catalogue?.families[card.id];
     if((terrainId&&(!terrain||family===undefined))||(!terrainId&&board.terrain))return null;
     const delta=terrain?.good.includes(family)?terrain.bonus:terrain?.bad.includes(family)?{atk:-terrain.penalty.atk,def:-terrain.penalty.def}:{atk:0,def:0};
