@@ -143,6 +143,14 @@
     {
       "path": "presentation/home/dashboard.js",
       "responsibility": "Interface / couverture, tableau de bord dynamique et navigation illustrée"
+    },
+    {
+      "path": "domain/decks/performance.js",
+      "responsibility": "Decks / statistiques descriptives par composition et duel"
+    },
+    {
+      "path": "presentation/decks/performance-ui.js",
+      "responsibility": "Decks / observation sans modification des règles, diagnostic et interface avancée"
     }
   ],
   "source_artifact": 15936259182,
