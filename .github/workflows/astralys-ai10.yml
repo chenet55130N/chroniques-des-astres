@@ -1,0 +1,48 @@
+name: Astralys - validation IA dix profils (sans publication)
+on:
+  push:
+    branches: [ai-10-profils-calibration]
+permissions:
+  contents: read
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: 9260cc265df940b81a83544b42960f3d8fb0c88d
+          path: baseline
+      - name: Tests et comparaison à graines identiques
+        run: |
+          set -euo pipefail
+          node --check v13-source/game/v13/core.js
+          node v132-audit/ai10-test.cjs
+          mkdir results
+          offset=$((1000 + 25 * ${{ matrix.batch }}))
+          node baseline/v132-audit/tactical.cjs baseline/v13-source/game results/baseline-${{ matrix.batch }}.json 25 "$offset"
+          node baseline/v132-audit/tactical.cjs v13-source/game results/candidate-${{ matrix.batch }}.json 25 "$offset"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai10-batch-${{ matrix.batch }}
+          path: results
+  gate:
+    runs-on: ubuntu-latest
+    needs: simulation
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ai10-batch-*
+          path: results
+      - run: python3 v132-audit/ai10-gate.py results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ai10-comparison
+          path: results/ai-comparison.json

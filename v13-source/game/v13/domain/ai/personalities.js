@@ -12,10 +12,12 @@
    summoner:{name:"Invocateur",atk:.03,def:.03,fusion:-30,material:120,occupy:300,terrain:40,blind:100,target:"threat",support:{heal:80}},
    sovereign:{name:"Souverain",atk:.03,def:.04,fusion:40,material:0,occupy:40,terrain:260,blind:50,target:"threat",support:{terrain:700,equip:180}},
    tactician:{name:"Tacticien",atk:.04,def:.04,fusion:60,material:60,occupy:100,terrain:80,blind:100,target:"lethal",support:{destroy:200,equip:200,heal:200,heal2:200}},
+   artificer:{name:"Artificier",atk:.08,def:.04,fusion:30,material:65,occupy:60,terrain:60,blind:80,target:"threat",support:{equip:600}},
+   enduring:{name:"Endurant",atk:.01,def:.14,fusion:40,material:135,occupy:50,terrain:65,blind:250,target:"threat",support:{heal:350,heal2:350,trap:160,equip:120}},
    destroyer:{name:"Destructeur",atk:.12,def:0,fusion:80,material:0,occupy:20,terrain:100,blind:-150,target:"lethal",support:{destroy:700,wipe:750,burn:300,burn2:300}},
  };
  // Fixed assignments, chosen for variety and celestial domain themes.
- const assignments=["summoner","protector","alchemist","berserker","manipulator","tactician","sovereign","protector","alchemist","berserker","destroyer","tactician","summoner","protector","manipulator","alchemist","manipulator","destroyer","summoner","berserker","destroyer","tactician","alchemist","sovereign","manipulator","destroyer","destroyer","summoner","protector","berserker","sovereign","protector","manipulator","tactician","sovereign"];
+ const assignments=["summoner","protector","alchemist","berserker","manipulator","tactician","sovereign","protector","alchemist","artificer","destroyer","artificer","summoner","protector","enduring","alchemist","manipulator","enduring","summoner","berserker","destroyer","tactician","alchemist","sovereign","manipulator","destroyer","destroyer","summoner","protector","berserker","sovereign","protector","manipulator","tactician","sovereign"];
  for(const p of Object.values(profiles)){Object.freeze(p.support);Object.freeze(p);}
  Object.freeze(profiles);Object.freeze(assignments);
  function profile(id){return Number.isInteger(id)&&id>=0&&id<assignments.length?profiles[assignments[id]]:null;}
@@ -29,5 +31,18 @@
    if(p.target==="damage")return Number(lethal(y))-Number(lethal(x))||Number(y.mode==="atk")-Number(x.mode==="atk")||x.power-y.power;
    return y.power-x.power;
  }
- return Object.freeze({profiles,assignments,profile,monster,support,threshold,target});
+ // Bounded lookahead over own remaining cards and public board only.
+ const styles={Berserker:[.65,.15,.25,.6],Protecteur:[.15,.85,.55,.3],Alchimiste:[.9,.45,1,.4],Manipulateur:[.35,.65,.6,.5],Invocateur:[.35,.4,.7,.5],Souverain:[.5,.55,.6,.5],Tacticien:[.75,.8,.8,.8],Destructeur:[.65,.35,.4,.7],Artificier:[.5,.6,.85,1],Endurant:[.25,.8,1,.65]};
+ function plan(p,x){
+   if(!p||x.level<1)return 0;
+   const [fusion,risk,reserve,equip]=styles[p.name]||[0,0,0,0];
+   const depth=Math.min(1,Math.max(0,x.level)/4);
+   const clip=(n,m)=>Math.max(-m,Math.min(m,Number.isFinite(n)?n:0));
+   const safety=x.visibleThreat>0?(Math.max(x.atk,x.def)-x.visibleThreat):0;
+   const penalty=x.fails*90;
+   const scarcity=x.deckLeft<12?1.4:1;
+   return depth*clip(fusion*clip(x.futureFusion,180)+risk*clip(safety*.12,150)+reserve*clip(x.reserveDelta*scarcity,150)+equip*clip(x.equips*100,200)-penalty,240);
+ }
+ function equipment(p,x){if(!p||p.name!=="Artificier")return 0;return Math.max(-180,Math.min(180,(x.crossesThreat?160:0)+(x.defensive?80:0)));}
+ return Object.freeze({profiles,assignments,profile,monster,support,threshold,target,plan,equipment});
 });

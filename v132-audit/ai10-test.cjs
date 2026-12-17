@@ -1,0 +1,5 @@
+const assert=require("node:assert/strict");const ai=require("../v13-source/game/v13/domain/ai/personalities.js");
+assert.equal(Object.keys(ai.profiles).length,10);assert.equal(new Set(ai.assignments).size,10);assert.equal(ai.assignments.length,35);assert.equal(ai.profile("mirror"),null);
+const x={level:4,atk:2400,def:2300,visibleThreat:2700,futureFusion:150,reserveDelta:-100,fails:0,equips:0,deckLeft:25};
+for(const p of Object.values(ai.profiles)){assert.ok(Number.isFinite(ai.plan(p,x)));assert.ok(Math.abs(ai.plan(p,x))<=240);assert.equal(ai.plan(p,{...x,level:0}),0);assert.equal(ai.plan(p,{...x,hiddenOpponentCard:"secret",opponentHand:["secret"]}),ai.plan(p,x));assert.ok(ai.plan(p,{...x,fails:2})<=ai.plan(p,x));}
+assert.equal(ai.plan(null,x),0);assert.ok(ai.equipment(ai.profiles.artificer,{crossesThreat:true})>0);assert.equal(ai.equipment(null,{crossesThreat:true}),0);console.log("PASS: ten profiles, bounded scoring, no hidden data or mirror changes.");
