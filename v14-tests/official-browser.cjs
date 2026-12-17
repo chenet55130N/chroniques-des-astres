@@ -667,7 +667,7 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-home-v4-1";
+  const releaseCache="astralys-beta-local-v18-official-3-deck-performance-1";
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-records-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-2"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-1"), "Clean up the previous online power cache");
@@ -684,6 +684,7 @@ async function checkFinalDeckPreparation(page){
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-compact-cinema"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-sticky-back"), "Clean up previous release cache");
   assert.ok(names.includes(releaseCache), "The current Astralys cache must be active");
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-home-v4-1"), "Clean up previous home release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-3"), "Clean up the superseded release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-online-guide-2"), "Clean up the previous guide release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-crown-fragments-effects"), "Clean up the previous crown release cache");
@@ -697,8 +698,6 @@ async function checkFinalDeckPreparation(page){
   for(const [file,present] of gearAssets) assert.ok(present,"Equipment illustration missing from precache: "+file);
   const starterReport=await p.evaluate(()=>{const seen=new Set(),power=deck=>deck.filter(id=>cards[id].type==="monster").reduce((v,id)=>[v[0]+cards[id].atk,v[1]+cards[id].def],[0,0]);const base=power(starter());let max=0;for(let i=0;i<300;i++){const s=fresh(),d=s.deck;seen.add(d.slice().sort().join("|"));if(d.length!==50||!d.every(id=>cards[id]&&s.owned[id]===d.filter(x=>x===id).length&&s.owned[id]<=3)||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===0).length!==27||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===1).length!==13)return false;const v=power(d);max=Math.max(max,Math.abs(v[0]/base[0]-1),Math.abs(v[1]/base[1]-1));}return seen.size===300&&max<.04;});
   assert.ok(starterReport,"Random starter deck diversity, quotas, ownership and comparable ATK/DEF");
-  await p.locator("#astral-home-cover button").click();
-  assert.ok(!(await p.locator("#astral-home-cover").isVisible()));
   const tile = p.getByRole('button',{name:'Duel libre',exact:true}).first();
   await tile.click();
   const link=p.getByRole('button',{name:'Multijoueur en ligne',exact:true});
@@ -746,6 +745,7 @@ async function checkFinalDeckPreparation(page){
   await p.reload({waitUntil:"domcontentloaded"});await p.waitForFunction(()=>typeof v14StartTrial==="function");
   assert.equal(await p.locator('[aria-label="Version officielle"]').textContent(),"V18.3 · OFFICIELLE");
   assert.deepEqual(await p.evaluate(duelState),offlineDuel);
+  assert.equal(await p.evaluate(()=>typeof AstralysDeckPerformance?.summary==="function"&&typeof dpaOpen==="function"),true,"Analytics modules are available offline");
   assert.deepEqual(errors,[]);
   console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
