@@ -270,6 +270,7 @@ async function checkDuelResume(browser){
     assert.ok(await first.evaluate(k=>localStorage.getItem(k),key));
     await first.reload({waitUntil:"domcontentloaded"});
     await first.locator(".stage3").waitFor();
+    assert.ok(!(await first.locator("#astral-home-cover").isVisible()),"A resumed duel is never covered");
     assert.deepEqual(await first.evaluate(duelState),saved);
     assert.equal(await overscroll(first),"contain");
 
@@ -450,6 +451,22 @@ async function checkFinalDeckPreparation(page){
      },{raw:fixtures[i],old,next,settings});
      await p.goto(origin+"/astralys-beta/",{waitUntil:"domcontentloaded"});
      await p.waitForFunction(()=>typeof v14StartTrial==="function");
+     const cover=p.locator("#astral-home-cover");
+     assert.ok(await cover.isVisible(),"La couverture apparaît à chaque ouverture sans duel");
+     if(i===0||i===35){
+       const coverStyle=await p.evaluate(()=>({art:getComputedStyle(document.querySelector(".astral-cover-art")).backgroundImage,rounded:parseFloat(getComputedStyle(document.querySelector(".astral-cover .astral-royal")).borderRadius),overflow:document.documentElement.scrollWidth>innerWidth+2}));
+       assert.ok(coverStyle.art.includes("astralis-9.webp")&&coverStyle.rounded>100&&!coverStyle.overflow);
+     }
+     await cover.getByRole("button",{name:"Entrer dans l’aventure"}).click();
+     assert.ok(!(await cover.isVisible()));
+     const dashboard=p.locator(".astral-dashboard");assert.ok(await dashboard.isVisible());
+     if(i===0)assert.ok(await dashboard.locator(".pr12hero").isVisible());
+     else if(i<35){
+       const id=await p.evaluate(()=>celNext(state11()).id);
+       assert.equal(await dashboard.locator("[data-home-next]").getAttribute("data-home-next"),String(id));
+       assert.equal(await dashboard.locator("[data-home-next]").count(),1);
+       if(i<24)assert.equal(await dashboard.locator(".celestialSeals").count(),0);
+     }else assert.ok(await dashboard.getByRole("heading",{name:"Couronne réunie"}).isVisible());
      const result=await p.evaluate(({raw,old,next,settings})=>{
        const source=JSON.parse(raw);
        const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
@@ -490,20 +507,26 @@ async function checkFinalDeckPreparation(page){
      });
      if(i===34)await checkFinalDeckPreparation(p);
    }
-   // Home remains interactive; use real saved progress and the original crown artwork.
+   // Approved V4 dashboard, live data and original celestial backdrop.
    await p.getByRole("button",{name:"Accueil",exact:true}).click();
-   await p.locator(".ui12hero").waitFor({state:"visible"});
-   await p.waitForFunction(()=>document.querySelector(".ui12unifiedCrown")?.naturalWidth>0);
+   await p.locator(".astral-dashboard").waitFor({state:"visible"});
+   assert.ok(!(await p.locator("#astral-home-cover").isVisible()),"Returning home does not reopen cover");
    const home=await p.evaluate(()=>{
-     const hero=document.querySelector(".ui12hero"),image=hero.querySelector(".ui12unifiedCrown"),cta=hero.querySelector("button.primary");
-     return {art:image.getAttribute("src"),fullBleed:image.getBoundingClientRect().width>=hero.clientWidth-4,absolute:getComputedStyle(image).position==="absolute",rounded:parseFloat(getComputedStyle(cta).borderRadius)>100,overflow:document.documentElement.scrollWidth>innerWidth+2,stats:document.querySelector(".ui12stats").textContent,expected:save.wins+" victoires · "+save.losses+" défaites · "+save.stars+" étoiles"};
+     const hero=document.querySelector(".astral-challenge"),cta=hero.querySelector("button.primary");
+     return {art:getComputedStyle(document.body).backgroundImage,rounded:parseFloat(getComputedStyle(cta).borderRadius)>100,overflow:document.documentElement.scrollWidth>innerWidth+2,stats:document.querySelector(".ui12stats").textContent,expected:save.wins+" victoires · "+save.losses+" défaites · "+save.stars+" étoiles",nav:getComputedStyle(document.querySelector("#nav")).position,icons:document.querySelectorAll("#nav>button .nav-icon").length,collection:document.querySelector(".astral-count").textContent,owned:totalsRC2().owned};
    });
-   assert.equal(home.art,"./assets/astralis-9.webp");assert.ok(home.fullBleed&&home.absolute&&home.rounded&&!home.overflow);assert.equal(home.stats,home.expected);
+   assert.ok(home.art.includes("astralis-9.webp")&&home.rounded&&!home.overflow);assert.equal(home.stats,home.expected);assert.equal(home.nav,"fixed");assert.equal(home.icons,4);assert.ok(home.collection.startsWith(String(home.owned)));
    await p.locator(".ui12progress>summary").click();assert.ok(await p.locator(".ui12progress").evaluate(el=>el.open));
    await p.locator(".ui12progress>summary").click();assert.ok(!(await p.locator(".ui12progress").evaluate(el=>el.open)));
-   await p.locator(".ui12hero>button.primary").click();await p.getByRole("heading",{name:"Parcours de campagne"}).waitFor({state:"visible"});
+   await p.locator("#ui12menu>summary").click();
+   await p.locator(".astral-menu-sheet").waitFor({state:"visible"});
+   assert.equal(await p.locator(".astral-menu-grid .nav-icon").count(),await p.locator(".astral-menu-tile").count());
+   await p.getByRole("button",{name:"Fermer le menu",exact:true}).click();
+   assert.ok(!(await p.locator("#ui12menu").evaluate(el=>el.open)));
+   await p.getByRole("button",{name:"Campagne",exact:true}).click();await p.getByRole("heading",{name:"Parcours de campagne"}).waitFor({state:"visible"});
    await p.getByRole("button",{name:"Accueil",exact:true}).click();
-   console.log("PASS celestial home "+name+": real crown background, dynamic stats, responsive layout and functional controls.");
+   assert.ok(!(await p.locator("#astral-home-cover").isVisible()));
+   console.log("PASS V4 celestial home "+name+": cover, real crown artwork, dynamic stats, icons, responsive menu and canonical controls.");
    const gen=await p.evaluate(()=>{
      const before=JSON.stringify(save.deck),api=AstralysDeckAnalyzer;
      const cat=Object.fromEntries(Object.entries(cards).map(([id,c])=>[id,{...c,familyId:c.f}]));
@@ -644,7 +667,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-duel-records-1";
+  const releaseCache="astralys-beta-local-v18-official-3-home-v4-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-records-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-2"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-1"), "Clean up the previous online power cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-combat-resume-1"), "Clean up the previous duel cache");
@@ -727,7 +751,7 @@ async function checkFinalDeckPreparation(page){
   await checkInversionResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.
   // Keep the old worker active while the current combat scripts load.
-  const cachedScripts=["core.js","domain/combat/rules.js","presentation/combat/preview.js"];
+  const cachedScripts=["core.js","domain/combat/rules.js","presentation/combat/preview.js","domain/ai/personalities.js","presentation/home/dashboard.js"];
   const worker='self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(!u.search&&'+JSON.stringify(cachedScripts)+'.some(path=>u.pathname.endsWith("/v13/"+path)))e.respondWith(new Response("stale-script",{headers:{"X-Old-Cache":"1"}}));});';
   const proxy=http.createServer((req,res)=>{
    if(req.url==='/astralys-beta/seed-old'){res.setHeader("Content-Type","text/html");return res.end("<!doctype html><title>Seed state</title>");}
@@ -742,12 +766,14 @@ async function checkFinalDeckPreparation(page){
    await freshPage.evaluate(async()=>{localStorage.setItem("upgrade-regression","preserve");await navigator.serviceWorker.register("./sw.js");});
    await freshPage.waitForFunction(()=>!!navigator.serviceWorker.controller);
    const stale=()=>freshPage.evaluate(paths=>Promise.all(paths.map(async path=>(await fetch("./v13/"+path)).headers.get("X-Old-Cache"))),cachedScripts);
-   assert.deepEqual(await stale(),["1","1","1"]);
+   assert.deepEqual(await stale(),cachedScripts.map(()=>"1"));
    await freshPage.goto(upgradeBase,{waitUntil:"domcontentloaded"});
+   await freshPage.locator("#astral-home-cover button").click();
+   assert.equal(await freshPage.evaluate(()=>typeof AstralysPersonalities.plan==="function"&&typeof AstralysPersonalities.equipment==="function"),true);
    await freshPage.getByRole("button",{name:"Duel libre",exact:true}).first().click();
    await freshPage.getByRole("button",{name:"Multijoueur en ligne",exact:true}).locator("img").waitFor();
    await freshPage.waitForFunction(()=>document.querySelector(".duel-online-tile img")?.naturalWidth===1000);
-   assert.deepEqual(await stale(),["1","1","1"],"Old worker remains active while the new UI boots");
+   assert.deepEqual(await stale(),cachedScripts.map(()=>"1"),"Old worker remains active while the new UI boots");
    assert.equal(await freshPage.evaluate(()=>typeof combatPower==='function'&&typeof v133ReadAttack==='function'),true);
    assert.equal(await freshPage.evaluate(()=>localStorage.getItem("upgrade-regression")),"preserve");
    console.log("PASS installed-app update: current vignette and unchanged storage despite stale active worker.");

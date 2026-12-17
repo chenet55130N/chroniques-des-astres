@@ -139,6 +139,10 @@
     {
       "path": "presentation/campaign/trial-ui.js",
       "responsibility": "Interface / liste, objectifs en duel et bilan de maîtrise"
+    },
+    {
+      "path": "presentation/home/dashboard.js",
+      "responsibility": "Interface / couverture, tableau de bord dynamique et navigation illustrée"
     }
   ],
   "source_artifact": 15936259182,
