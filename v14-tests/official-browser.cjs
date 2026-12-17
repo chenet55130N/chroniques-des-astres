@@ -70,6 +70,79 @@ async function checkOnlinePower(browser){
   }finally{await context.close();}
 }
 
+function checkOpponentResults(){
+  const equal=(actual,expected,label)=>{
+    if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(label+' '+JSON.stringify(actual));
+  };
+  const totals=(state,id,mode)=>{
+    const t=A11.opponentRecords(state,id)[mode];
+    return [t.wins,t.losses,t.best];
+  };
+  const reset=()=>{
+    game=null;busy=false;closeModal();save=fresh();sync11();save.sound=false;fxSpeed=0;pr12State().stage=12;
+  };
+  function challenge(id,free,seed=521){
+    closeModal();
+    const previous=Math.random;
+    try{
+      Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      start(id,free);
+    }finally{Math.random=previous;}
+    equal([game?.d11.id,game?.free,game?.over],[id,free,false],'Start');
+    return [...game.e.hand,...game.e.deck].sort();
+  }
+  reset();
+  const first=challenge(0,false);
+  equal(first.length,50,'Lior deck size');
+  equal(first.filter(id=>cards[id].type==='monster').every(id=>cards[id].tier===0&&cards[id].atk<=1000),true,'Beginner cards');
+  finish('e','Défaite de campagne');
+  challenge(0,false);finish('p','Victoire de campagne');finish('p','Résultat déjà enregistré');
+  equal(totals(state11(),0,'campaign'),[1,1,'S'],'Campaign result');
+  equal(totals(state11(),0,'free'),[0,0,null],'Campaign win must not appear in free play');
+  screen='free';
+  equal(celTile(A11.duels[0],true).includes('0 V · 0 D'),true,'Free opponent tile');
+  dialogue11(0,true);
+  equal(document.getElementById('overlay').innerHTML.includes('0 V · 0 D'),true,'Free opponent dialog');
+  challenge(0,true);game.turn=30;finish('p','Victoire libre');
+  challenge(0,true);abandon('free');
+  equal(totals(state11(),0,'free'),[1,1,'B'],'Free win, rank and abandonment');
+  equal(totals(state11(),0,'campaign'),[1,1,'S'],'Campaign independent of free play');
+  equal([save.wins,save.losses,state11().metrics.freeWins],[2,2,1],'Overall counters');
+  challenge('mirror',true);finish('e','Défaite contre le Miroir');
+  equal(totals(state11(),'mirror','free'),[0,1,null],'Mirror result');
+  equal(mirrorProfile124().recent,[false],'Mirror adapts to its own duel');
+
+  const legacy={stats:{0:{wins:2,losses:0,best:'S'},1:{wins:1,losses:3,best:'A'},mirror:{wins:3,losses:1,best:'A'}},completed:[0,1],migration:'restart'};
+  equal(totals(legacy,0,'free'),[1,0,null],'One historical free win; ambiguous rank');
+  equal(totals(legacy,1,'free'),[0,0,null],'Old campaign win and undated defeats');
+  equal(totals(legacy,'mirror','free'),[3,1,'A'],'Recover all Mirror results');
+  equal(totals({...legacy,migration:'continue'},1,'free'),[0,0,null],'Imported unlock with uncertain first win');
+  const inheritedLoss={migration:'continue',completed:[0],stats:{0:{wins:0,losses:2,best:null}}};
+  equal(totals(inheritedLoss,0,'free'),[0,2,null],'Recover losses after an inherited unlock with no recorded win');
+  equal(opponentStatsB2(A11.duels[1],true,legacy).includes('3 anciens résultats'),true,'Unassigned past losses');
+  const updated=A11.record({...A11.initial(),...legacy},{id:0,won:true,rank:'A',free:true}).state;
+  equal(totals(updated,0,'free'),[2,0,'A'],'Record first new free win on an old save');
+  equal(totals(JSON.parse(JSON.stringify(updated)),0,'free'),[2,0,'A'],'Round trip legacy migration');
+  equal(A11.validOpponentRecord(updated.stats[0]),true,'Valid migrated counters');
+  equal(A11.validOpponentRecord({...updated.stats[0],wins:0}),false,'Reject inconsistent subtotals');
+
+  const s=state11();
+  s.completed=Array.from({length:24},(_,i)=>i);s.fragments=255;
+  // Give the player a late-game deck and set the Mirror to its strongest level.
+  save.deck=celById.get(28).deck.filter(id=>!celestialIds.has(id));
+  while(save.deck.length<50)save.deck.push('M0_0');
+  for(const id of save.deck)s.economy.owned[id]=Math.max(s.economy.owned[id]||0,save.deck.filter(x=>x===id).length);
+  save.mirror124={level:5,since:0,recent:[]};sync11();
+  equal(challenge(0,true),first,'Same Lior draw for a veteran in free play');
+  equal(game.i,0,'Lior AI stays at beginner level');finish('p','Revanche');
+  challenge(27,false);finish('p','Victoire face au premier adversaire céleste');
+  equal(totals(celState(),27,'free'),[0,0,null],'Celestial campaign win');
+  challenge(27,true);abandon('free');
+  equal(totals(celState(),27,'free'),[0,1,null],'Celestial free loss');
+  equal(totals(celState(),27,'campaign'),[1,0,'S'],'Celestial campaign rank');
+  equal(validSaveB1(save),true,'Save with both encounter paths');
+}
+
 async function checkCombatPower(browser){
   const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await context.newPage(),errors=[];
@@ -336,6 +409,16 @@ async function checkFinalDeckPreparation(page){
  try {
   await checkCombatPower(browser);
   await checkOnlinePower(browser);
+  const recordsContext=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+  try{
+    const page=await recordsContext.newPage();
+    await page.goto(origin+"/astralys-beta/",{waitUntil:"domcontentloaded"});
+    await page.evaluate(checkOpponentResults);
+    await page.reload({waitUntil:"domcontentloaded"});
+    const free=await page.evaluate(()=>A11.opponentRecords(state11(),0).free);
+    assert.deepEqual(free,{wins:2,losses:1,best:"S"},"Free counters survive reload");
+    console.log("PASS free/campaign counters, historical saves, Mirror, celestial opponents and beginner Lior.");
+  }finally{await recordsContext.close();}
   for(const [name,viewport,mobile] of [["desktop",{width:1440,height:900},false],["mobile",{width:390,height:844},true]]){
    const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:"block"});
    const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(String(e)));
@@ -561,7 +644,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-online-power-2";
+  const releaseCache="astralys-beta-local-v18-official-3-duel-records-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-2"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-1"), "Clean up the previous online power cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-combat-resume-1"), "Clean up the previous duel cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-combat-power-1"), "Clean up the previous combat power cache");

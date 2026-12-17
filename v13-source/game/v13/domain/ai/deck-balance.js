@@ -10,7 +10,8 @@
  // Shift the average base ATK/DEF of eligible monsters within their family.
  const powerOffsets=Object.freeze({
    // Les Hérétiques de la Couronne
-   0:1135,1:1405,2:1025,3:1140,4:1500,5:690,
+   // Lior keeps the tier-0 monsters drawn by his original beginner deck.
+   1:1405,2:1025,3:1140,4:1500,5:690,
    6:635,7:680,8:975,9:388,10:143,11:275,
    12:177,13:224,14:470,15:-125,16:-72,17:-163,
    18:75,19:55,20:164,21:-322,22:60,23:-260,
