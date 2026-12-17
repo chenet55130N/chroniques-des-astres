@@ -698,6 +698,8 @@ async function checkFinalDeckPreparation(page){
   for(const [file,present] of gearAssets) assert.ok(present,"Equipment illustration missing from precache: "+file);
   const starterReport=await p.evaluate(()=>{const seen=new Set(),power=deck=>deck.filter(id=>cards[id].type==="monster").reduce((v,id)=>[v[0]+cards[id].atk,v[1]+cards[id].def],[0,0]);const base=power(starter());let max=0;for(let i=0;i<300;i++){const s=fresh(),d=s.deck;seen.add(d.slice().sort().join("|"));if(d.length!==50||!d.every(id=>cards[id]&&s.owned[id]===d.filter(x=>x===id).length&&s.owned[id]<=3)||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===0).length!==27||d.filter(id=>cards[id].type==="monster"&&cards[id].tier===1).length!==13)return false;const v=power(d);max=Math.max(max,Math.abs(v[0]/base[0]-1),Math.abs(v[1]/base[1]-1));}return seen.size===300&&max<.04;});
   assert.ok(starterReport,"Random starter deck diversity, quotas, ownership and comparable ATK/DEF");
+  await p.locator("#astral-home-cover button").click();
+  assert.ok(!(await p.locator("#astral-home-cover").isVisible()));
   const tile = p.getByRole('button',{name:'Duel libre',exact:true}).first();
   await tile.click();
   const link=p.getByRole('button',{name:'Multijoueur en ligne',exact:true});
@@ -783,3 +785,4 @@ async function checkFinalDeckPreparation(page){
 
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
