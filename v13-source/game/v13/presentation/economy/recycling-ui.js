@@ -10,7 +10,7 @@ const oldValid=validSaveB1;
 validSaveB1=function(s){try{return oldValid(s)&&(s[lockField]===undefined||Array.isArray(s[lockField])&&new Set(s[lockField]).size===s[lockField].length&&s[lockField].every(id=>ordinary.has(id)&&s.owned[id]>0&&!protectedId(id)));}catch(_){return false;}};
 function input(){
  const b=v131DeckManager.sync(save.decksV13,save.deck,save.owned);
- return {owned:save.owned,decks:b.slots.filter(Boolean).map(s=>s.cards),catalog:Object.entries(save.owned).filter(([id,n])=>n>0&&cards[id]).map(([id])=>({id,rarity:cards[id].rarity,protected:protectedId(id)})),locks:save[lockField]||[]};
+ return {owned:save.owned,decks:[...b.slots.filter(Boolean).map(s=>s.cards),...(save.tournamentV1?.active?.status==="running"?[save.tournamentV1.active.deck]:[])],catalog:Object.entries(save.owned).filter(([id,n])=>n>0&&cards[id]).map(([id])=>({id,rarity:cards[id].rarity,protected:protectedId(id)})),locks:save[lockField]||[]};
 }
 function write(next){
  if(guarded()||!validSaveB1(next))throw Error("Transaction non autorisée");
@@ -39,7 +39,7 @@ function open(message=""){
  const html=visible.slice(page*20,page*20+20).map(r=>'<article class="v134-recycle-row">'+cardHTML(cards[r.id])+'<div><strong>'+esc(cards[r.id].name)+'</strong><small>Possédées : '+r.stock+' · À conserver : '+r.keep+'</small><small>'+r.available+' recyclable(s) · '+r.rate+' étoile(s) par carte</small>'+
  (r.reason?'<small>'+esc(r.reason)+'</small>':'')+(!protectedId(r.id)?'<button onclick="v134RecycleLock(\''+esc(r.id)+'\')">'+(data.locks.includes(r.id)?"Déverrouiller":"Verrouiller")+'</button>':'')+
  '<label>Quantité <input aria-label="Quantité '+esc(cards[r.id].name)+'" type="number" min="0" max="'+r.available+'" value="'+(selection[r.id]||0)+'" '+(!r.available?'disabled':'')+' onchange="v134RecycleQty(\''+esc(r.id)+'\',this.value)"></label></div></article>').join("");
- showModal('<section class="v134-recycle"><h2>Recyclage des doublons</h2>'+tabs()+'<p>Solde : <strong>'+save.stars+' étoiles</strong></p><p>Les cartes uniques, le dernier exemplaire et les exemplaires requis par tes cinq decks sont protégés.</p>'+
+ showModal('<section class="v134-recycle"><h2>Recyclage des doublons</h2>'+tabs()+'<p>Solde : <strong>'+save.stars+' étoiles</strong></p><p>Les cartes uniques, le dernier exemplaire et les exemplaires requis par tes decks et ton tournoi en cours sont protégés.</p>'+
  (message?'<p role="status">'+esc(message)+'</p>':'')+'<input aria-label="Rechercher un doublon" placeholder="Rechercher une carte" value="'+esc(search)+'" onchange="v134RecycleSearch(this.value)">'+
  '<div class="choices"><button onclick="v134RecycleAll()">Sélectionner tous les doublons recyclables</button><button onclick="v134RecycleClear()">Tout désélectionner</button></div>'+
  '<div class="v134-recycle-list">'+(html||'<p>Aucun doublon correspondant.</p>')+'</div><div class="choices"><button '+(page===0?'disabled':'')+' onclick="v134RecyclePage(-1)">Précédent</button><small>'+ (page+1)+' / '+pages+'</small><button '+(page+1>=pages?'disabled':'')+' onclick="v134RecyclePage(1)">Suivant</button></div>'+

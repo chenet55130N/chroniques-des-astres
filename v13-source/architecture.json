@@ -159,6 +159,14 @@
     {
       "path": "presentation/combat/duel-report-ui.js",
       "responsibility": "Interface / bilan stratégique après règlement du duel"
+    },
+    {
+      "path": "domain/campaign/tournament.js",
+      "responsibility": "Campagne / tournoi déterministe, tableau et palmarès durables"
+    },
+    {
+      "path": "presentation/campaign/tournament-ui.js",
+      "responsibility": "Interface / tournois avec le moteur de duel libre et sauvegarde canonique"
     }
   ],
   "source_artifact": 15936259182,
