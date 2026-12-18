@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict"),path=require("node:path");
+const R=require(process.argv[2]?path.resolve(process.argv[2],"v13/domain/combat/duel-report.js"):"./duel-report.js");
+const s=R.create(1,8000,8000);
+R.observe(s,1,7000,6000);R.observe(s,1,7500,6000);R.observe(s,2,7500,3000);R.observe(s,2,6500,0);
+assert.deepEqual(s.points,[[1,8000,8000],[1,7500,6000],[2,6500,0]]);
+assert.equal(s.lostP,2000);assert.equal(s.lostE,8000);
+const snap=JSON.stringify(s);R.observe(s,2,6500,0);assert.equal(JSON.stringify(s),snap);
+const rows=[{category:"attack",side:"p",turn:1,enemyDelta:-2000,playerDelta:0},{category:"attack",side:"e",turn:2,enemyDelta:0,playerDelta:-1000},{category:"attack",side:"p",turn:2,enemyDelta:-3000,playerDelta:0},{category:"fusion",side:"p",turn:2}];
+const r=R.summarize(s,rows,true,"Points de vie épuisés",{m1:{damage:3000},m2:{damage:1000,fusion:2}},{p:6500,e:0});
+assert.equal(r.fusions,1);assert.equal(r.attacks,2);assert.deepEqual(r.decisive,{turn:2,loss:3000,side:"e"});assert.deepEqual(r.card,{id:"m1",metric:"damage",count:3000});
+const loss=R.summarize(s,rows,false,"Deck épuisé",null,{p:6500,e:2000});assert.match(loss.advice,/réserve s’est épuisée/);assert.equal(loss.decisive.loss,1000);
+const old=R.summarize(null,[],false,"Points de vie épuisés",null,{p:0,e:3000});assert.equal(old.lostP,null);assert.equal(old.card,null);assert.equal(old.removed,null);
+assert.deepEqual(R.standout({m1:{fusion:2},m2:{fusion:1}}),{id:"m1",metric:"fusion",count:2});
+for(let i=3;i<510;i++)R.observe(s,i,6500,0);
+assert.equal(s.points.length,240);assert.equal(s.points[0][0],1);assert.equal(s.points.at(-1)[0],509);assert.equal(s.compressed,true);assert.equal(s.lostE,8000);
+console.log("PASS duel report: observed HP loss, healing, turn samples, decisive attacks, card facts, advice, partial legacy, bounded history.");

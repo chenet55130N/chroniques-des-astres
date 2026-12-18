@@ -151,6 +151,14 @@
     {
       "path": "presentation/decks/performance-ui.js",
       "responsibility": "Decks / observation sans modification des règles, diagnostic et interface avancée"
+    },
+    {
+      "path": "domain/combat/duel-report.js",
+      "responsibility": "Combat / observations descriptives du duel et synthèse"
+    },
+    {
+      "path": "presentation/combat/duel-report-ui.js",
+      "responsibility": "Interface / bilan stratégique après règlement du duel"
     }
   ],
   "source_artifact": 15936259182,
