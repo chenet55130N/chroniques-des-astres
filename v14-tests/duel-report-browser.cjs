@@ -15,7 +15,7 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
   await p.getByRole("button",{name:"Historique du duel",exact:true}).click();
   await p.getByRole("button",{name:"Retour au résultat",exact:true}).click();assert.equal(await p.locator(".dpr").count(),1);
   await p.getByRole("button",{name:"Continuer",exact:true}).click();
-  await p.evaluate(()=>{start(0);damage("p",8000);});
+  await p.evaluate(()=>{start(0,true);damage("p",8000);});
   await p.locator(".dpr").waitFor();assert.equal(await p.evaluate(()=>save.losses),before.losses+1);
   await p.locator(".dpr summary").click();assert.match(await p.locator(".dpr").textContent(),/Conseil pour le prochain duel/);
   assert.deepEqual(await p.evaluate(()=>save.deck),before.deck);
