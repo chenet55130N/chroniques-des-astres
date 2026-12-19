@@ -85,6 +85,31 @@ const assert=require("node:assert/strict");
       await modal().getByRole('button',{name:'Valider la fusion',exact:true}).click();
       assert.deepEqual(await page.evaluate(()=>[game.p.mon[0].id,game.p.mon[2],effective(game.p.mon[0],'p'),game.p.sup[1]]),['F34a',null,{atk:2400,def:shield?2350:1850},shield?null:'EQ20']);
     }
+    const profileContext=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+    try{
+      const p=await profileContext.newPage();p.on("pageerror",e=>errors.push(String(e)));
+      await p.goto(app,{waitUntil:"domcontentloaded"});
+      await p.getByRole("button",{name:"Entrer dans l’aventure",exact:true}).click();
+      const entry=p.getByRole("button",{name:"Ouvrir mon profil astral"});
+      await entry.click();
+      await p.getByRole("button",{name:"Personnaliser",exact:true}).click();
+      await p.locator('#asp-edit input[name=alias]').fill('Nico <Étoile>');
+      await p.locator('#asp-edit input[value=oracle]').check();
+      await p.getByRole("button",{name:"Enregistrer le profil",exact:true}).click();
+      assert.equal(await p.locator('.asp-top h2').innerText(),'Nico <Étoile>');
+      await p.reload({waitUntil:"domcontentloaded"});
+      await p.getByRole("button",{name:"Entrer dans l’aventure",exact:true}).click();
+      await entry.click();
+      assert.equal(await p.locator('.asp-top h2').innerText(),'Nico <Étoile>');
+      assert.equal(await p.locator('.asp-top [aria-label=Oracle]').count(),1);
+      const counts=await p.evaluate(()=>{
+        const D=AstralysProfile;let state=D.initial();
+        for(const [i,mode] of ["campaign","free","tournament"].entries())state=D.record(state,{mode,won:true,total:i+5});
+        return {total:D.battles(state,{wins:6,losses:1}),tracked:D.modes.map(k=>state.modes[k].wins),dedup:D.record(state,{mode:"tournament",won:true,total:7})===state};
+      });
+      assert.deepEqual(counts,{total:{wins:6,losses:1,olderWins:3,olderLosses:1},tracked:[1,1,1,0],dedup:true});
+      console.log("PASS Astralys profile: mobile entry, identity persisted, separated tournament and legacy counts.");
+    }finally{await profileContext.close();}
     assert.deepEqual(errors,[]);
     console.log("PASS Crown: real mobile placement, partial group/reload, 7/8 blocked, grave recovery, 8/8 activation and mixed board/hand fusion in portrait and desktop.");
   }finally{await context.close();await browser.close();}

@@ -83,6 +83,14 @@ function accept(next) {
     session.powerState=powerState;
     try { localStorage.setItem(storageKey,JSON.stringify(session)); } catch {}
   }
+  if(next.phase==='ended' && next.board?.over===true && typeof next.board.won==='boolean' && codePattern.test(next.code) && Number.isSafeInteger(next.round||1) && (next.round||1)>0){
+    try {
+      const key='astralys.profile.online-results-v1',raw=JSON.parse(localStorage.getItem(key)||'{}');
+      const ledger=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+      const id=next.code+':'+(next.round||1);
+      if(!Object.hasOwn(ledger,id)){ledger[id]={won:next.board.won};localStorage.setItem(key,JSON.stringify(ledger));}
+    } catch {}
+  }
   room = next; paint();
   if(next.board)AstralysDuelEffects.accept(next.board.cueTrail);
 }

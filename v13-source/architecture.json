@@ -175,6 +175,14 @@
     {
       "path": "presentation/combat/field-fusion-ui.js",
       "responsibility": "Interface / sélection des ingrédients sur le plateau de duel"
+    },
+    {
+      "path": "domain/profile/player.js",
+      "responsibility": "Profil local / identité, titres et compteurs observés"
+    },
+    {
+      "path": "presentation/home/profile-ui.js",
+      "responsibility": "Accueil, édition et statistiques du profil"
     }
   ],
   "source_artifact": 15936259182,
