@@ -89,7 +89,11 @@ const assert=require("node:assert/strict");
     try{
       const p=await profileContext.newPage();p.on("pageerror",e=>errors.push(String(e)));
       await p.goto(app,{waitUntil:"domcontentloaded"});
-      await p.getByRole("button",{name:"Entrer dans l’aventure",exact:true}).click();
+      await p.waitForFunction(()=>typeof openAstralProfile==="function");
+      // A fresh device may have an initial welcome dialog instead of the cover.
+      const cover=p.locator("#astral-home-cover button");
+      if(await cover.isVisible())await cover.click();
+      if(await p.locator("#overlay .modal").isVisible())await p.evaluate(()=>{closeModal();render();});
       const entry=p.getByRole("button",{name:"Ouvrir mon profil astral"});
       await entry.click();
       await p.getByRole("button",{name:"Personnaliser",exact:true}).click();
@@ -98,7 +102,10 @@ const assert=require("node:assert/strict");
       await p.getByRole("button",{name:"Enregistrer le profil",exact:true}).click();
       assert.equal(await p.locator('.asp-top h2').innerText(),'Nico <Étoile>');
       await p.reload({waitUntil:"domcontentloaded"});
-      await p.getByRole("button",{name:"Entrer dans l’aventure",exact:true}).click();
+      await p.waitForFunction(()=>typeof openAstralProfile==="function");
+      // A fresh device may have an initial welcome dialog instead of the cover.
+      if(await cover.isVisible())await cover.click();
+      if(await p.locator("#overlay .modal").isVisible())await p.evaluate(()=>{closeModal();render();});
       await entry.click();
       assert.equal(await p.locator('.asp-top h2').innerText(),'Nico <Étoile>');
       assert.equal(await p.locator('.asp-top [aria-label=Oracle]').count(),1);
