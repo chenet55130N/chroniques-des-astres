@@ -33,6 +33,8 @@ const assert=require("node:assert/strict");
   try{
     await page.goto(app,{waitUntil:"domcontentloaded"});
     await seed('direct');
+    assert.match(await page.locator('.hud3.foe .hp').innerText(),/∞/);
+    assert.doesNotMatch(await page.locator('.hud3.mine .hp').innerText(),/∞/);
     await hand(4).click();
     await modal().getByRole('button',{name:'Poser face cachée',exact:true}).click();
     await slot('sup',2).click();
@@ -48,6 +50,8 @@ const assert=require("node:assert/strict");
     await button('Activer la Couronne').click();
     await modal().getByRole('button',{name:'Reprendre le combat'}).click();
     assert.deepEqual(await page.evaluate(()=>[game.crown11,game.e.hp,game.over,game.p.sup.filter(Boolean).length,game.p.hand.length]),[true,8000,false,0,0]);
+    assert.match(await page.locator('.hud3.foe .hp').innerText(),/8000/);
+    assert.doesNotMatch(await page.locator('.hud3.foe .hp').innerText(),/∞/);
 
     await seed('partial');await slot('sup',0).click();
     await modal().getByRole('button',{name:'Sélectionner pour la fusion'}).click();
