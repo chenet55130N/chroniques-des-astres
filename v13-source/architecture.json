@@ -69,6 +69,10 @@
       "responsibility": "Persistance / reprise du duel solo après rechargement"
     },
     {
+      "path": "domain/combat/field-fusion.js",
+      "responsibility": "Combat / fusion des cartes en main et en jeu, assemblage des huit fragments"
+    },
+    {
       "path": "core.js",
       "responsibility": "Noyau historique / orchestration et état partagé"
     },
@@ -167,6 +171,10 @@
     {
       "path": "presentation/campaign/tournament-ui.js",
       "responsibility": "Interface / tournois avec le moteur de duel libre et sauvegarde canonique"
+    },
+    {
+      "path": "presentation/combat/field-fusion-ui.js",
+      "responsibility": "Interface / sélection des ingrédients sur le plateau de duel"
     }
   ],
   "source_artifact": 15936259182,

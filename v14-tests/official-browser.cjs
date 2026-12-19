@@ -667,7 +667,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-tournament-1";
+  const releaseCache="astralys-beta-local-v18-official-3-crown-field-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-tournament-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-records-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-2"), "Clean up the previous release cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-1"), "Clean up the previous online power cache");
@@ -757,7 +758,7 @@ async function checkFinalDeckPreparation(page){
   await checkInversionResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.
   // Keep the old worker active while the current combat scripts load.
-  const cachedScripts=["core.js","domain/combat/rules.js","presentation/combat/preview.js","domain/ai/personalities.js","presentation/home/dashboard.js"];
+  const cachedScripts=["domain/combat/field-fusion.js","presentation/combat/field-fusion-ui.js","core.js","domain/combat/rules.js","presentation/combat/preview.js","domain/ai/personalities.js","presentation/home/dashboard.js"];
   const worker='self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(!u.search&&'+JSON.stringify(cachedScripts)+'.some(path=>u.pathname.endsWith("/v13/"+path)))e.respondWith(new Response("stale-script",{headers:{"X-Old-Cache":"1"}}));});';
   const proxy=http.createServer((req,res)=>{
    if(req.url==='/astralys-beta/seed-old'){res.setHeader("Content-Type","text/html");return res.end("<!doctype html><title>Seed state</title>");}

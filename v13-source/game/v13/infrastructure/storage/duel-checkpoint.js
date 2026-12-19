@@ -17,8 +17,11 @@
   const unit=m=>record(m)&&card(m.id)&&cards[m.id].type==="monster"&&
     Number.isInteger(m.star)&&(m.mode==="atk"||m.mode==="def")&&
     (m.equips===undefined||cardList(m.equips));
+  const groups=p=>p.crownGroups===undefined || record(p.crownGroups) && Object.entries(p.crownGroups).every(([i,ids])=>
+    /^[0-4]$/.test(i) && Array.isArray(ids) && ids.length>=2 && ids.length<=4 &&
+    ids[0]===p.sup[i] && new Set(ids).size===ids.length && ids.every(AstralysFieldFusion.fragment));
   const player=p=>record(p)&&Number.isFinite(p.hp)&&p.hp>=0&&cardList(p.deck)&&
-    cardList(p.hand)&&cardList(p.grave)&&slots(p.mon,unit)&&slots(p.sup,card)&&
+    cardList(p.hand)&&cardList(p.grave)&&slots(p.mon,unit)&&slots(p.sup,card)&&groups(p)&&
     Array.isArray(p.revealedSup)&&p.revealedSup.length===5;
   const pendingTrial=g=>g?.over&&g.trialV14?.settlement?.saved===false;
   const resumable=g=>g&&(!g.over||g.pr12?.kind==="lesson"||pendingTrial(g));
@@ -155,6 +158,7 @@
         return;
       }
       game=saved.duel;
+      AstralysFieldFusion.migrate(game);
       restoreInversion(game,saved.inversionSlots);
       restoreV133History(saved.history);
       active=game;

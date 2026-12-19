@@ -48,6 +48,8 @@
  // committed to a combination. A manual discard is deliberately not a use.
  const handBefore=g=>g.p.hand.slice(),handAfter=(g,s,args,b)=>{if(b)for(const id of A.removed(b,g.p.hand))bump(s,id,"use");};
  commitCore=wrap(commitCore,handBefore,handAfter);
+ AstralysFieldFusion.commit=wrap(AstralysFieldFusion.commit,handBefore,handAfter);
+ AstralysFieldFusion.place=wrap(AstralysFieldFusion.place,handBefore,handAfter);
  commitEquip8=wrap(commitEquip8,handBefore,handAfter);
  recordSteps=wrap(recordSteps,null,(g,s,args)=>{if(args[0]===g.p&&Array.isArray(args[1]))for(const x of args[1])if(x.kind==="fusion"){bump(s,x.a,"fusion");bump(s,x.b,"fusion");}});
  cast=wrap(cast,(g,s,args)=>args[0]==="p"?snapshot(g):null,(g,s,args,b)=>{if(b)measure(s,args[1],g,b);});
