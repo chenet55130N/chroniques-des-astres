@@ -98,6 +98,14 @@ const assert=require("node:assert/strict");
       await entry.click();
       await p.getByRole("button",{name:"Personnaliser",exact:true}).click();
       await p.locator('#asp-edit input[name=alias]').fill('Nico <Étoile>');
+      assert.equal(await p.locator('#asp-edit input[name=avatar]').count(),15);
+      const sprite=await p.evaluate(async()=>{
+        const img=new Image();
+        img.src='./assets/profile-portraits.webp';
+        await img.decode();
+        return [img.naturalWidth,img.naturalHeight];
+      });
+      assert.deepEqual(sprite,[540,900]);
       await p.locator('#asp-edit input[value=oracle]').check();
       await p.getByRole("button",{name:"Enregistrer le profil",exact:true}).click();
       assert.equal(await p.locator('.asp-top h2').innerText(),'Nico <Étoile>');
@@ -108,7 +116,7 @@ const assert=require("node:assert/strict");
       if(await p.locator("#overlay .modal").isVisible())await p.evaluate(()=>{closeModal();render();});
       await entry.click();
       assert.equal(await p.locator('.asp-top h2').innerText(),'Nico <Étoile>');
-      assert.equal(await p.locator('.asp-top [aria-label=Oracle]').count(),1);
+      assert.equal(await p.locator('.asp-top [aria-label="Oracle lunaire"]').count(),1);
       const counts=await p.evaluate(()=>{
         const D=AstralysProfile;let state=D.initial();
         for(const [i,mode] of ["campaign","free","tournament"].entries())state=D.record(state,{mode,won:true,total:i+5});
