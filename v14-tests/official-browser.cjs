@@ -667,7 +667,9 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-3-player-profile-2";
+  const releaseCache="astralys-beta-local-v18-official-guardian-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-3-player-profile-2"));
+  assert.ok(await p.evaluate(async cacheName=>!!(await (await caches.open(cacheName)).match(new URL("./celestial/cards/CEL_X02.webp",location.href))),releaseCache));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-tournament-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-duel-records-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-online-power-2"), "Clean up the previous release cache");
