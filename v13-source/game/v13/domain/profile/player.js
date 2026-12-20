@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.AstralysProfile=api;})(globalThis,function(){
 "use strict";
 const modes=["campaign","free","tournament","other"];
-const avatars={mage:"Mage",warrior:"Guerrier",oracle:"Oracle",summoner:"Invocateur"};
+const avatars={mage:"Mage astrale",warrior:"Guerrier de braise",oracle:"Oracle lunaire",summoner:"Invocateur",ranger:"Rôdeuse sylvestre",frost:"Gardien du givre",artificer:"Artificière",knight:"Chevalier solaire",weaver:"Tisseuse d’ombres",druid:"Druide ancien",corsair:"Corsaire des brumes",dragon:"Sentinelle draconique",fox:"Renard céleste",smith:"Forgeronne runique",specter:"Spectre astral"};
 const frames={bronze:"Bronze",silver:"Argent",gold:"Or",astral:"Astral"};
 const titles=[["initie","Initié astral","Remporter une victoire",x=>x.wins>=1],["centurion","Centurion","Remporter 100 victoires",x=>x.wins>=100],["fusion","Maître des fusions","Réaliser 100 fusions",x=>x.fusions>=100],["collection","Collectionneur","Posséder 50 % du catalogue",x=>x.collection>=50],["invaincu","Invaincu","Remporter 10 victoires consécutives",x=>x.best>=10],["stratege","Stratège","Gagner sans perdre de PV",x=>x.perfect>0],["champion","Champion astral","Remporter un tournoi",x=>x.trophies>0],["souverain","Souverain astral","Terminer la campagne",x=>x.final],["legende","Légende astrale","Remporter 500 victoires",x=>x.wins>=500]];
 const ranks=[["Apprenti",0],["Initié",1],["Gardien céleste",25],["Souverain céleste",100],["Légende astrale",500]];

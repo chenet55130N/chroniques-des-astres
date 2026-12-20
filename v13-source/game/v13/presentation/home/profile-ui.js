@@ -2,7 +2,6 @@
 (function(){
 "use strict";
 const D=AstralysProfile,field="astralProfileV1",key="v13phase1_astralys_alpha5_v1:deck-performance-v1";
-const accents={mage:["✦","violet"],warrior:["⚔","red"],oracle:["☾","blue"],summoner:["♜","green"]};
 const labels={campaign:"Campagne",free:"Duel libre",tournament:"Tournois",other:"Autres défis solo"};
 let pending=null;
 const read=()=>D.normalize(save[field]);
@@ -10,7 +9,11 @@ const safeRead=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch
 const fmt=n=>n.toLocaleString("fr-FR");
 const stat=(label,value)=>'<div class="asp-stat"><small>'+esc(label)+'</small><b>'+esc(String(value))+'</b></div>';
 const button=(text,action,klass="")=>'<button type="button" class="'+klass+'" onclick="'+action+'">'+esc(text)+'</button>';
-const portrait=p=>'<span class="asp-portrait asp-'+esc(accents[p.avatar][1])+' asp-border-'+esc(p.frame)+'" aria-label="'+esc(D.avatars[p.avatar])+'" role="img">'+accents[p.avatar][0]+'</span>';
+function portrait(p){
+ const index=Object.keys(D.avatars).indexOf(p.avatar);
+ const position=(index%3)*50+"% "+Math.floor(index/3)*25+"%";
+ return '<span class="asp-portrait asp-border-'+esc(p.frame)+'" role="img" aria-label="'+esc(D.avatars[p.avatar])+'" style="background-image:url(./assets/profile-portraits.webp);background-size:300% 500%;background-position:'+position+'"></span>';
+}
 function overview(p){
  const s=state11(),m=s.metrics||{},b=D.battles(p,save),t=save.tournamentV1;
  const trophies=AstralysTournament.valid(t)?Object.values(t.titles).reduce((a,v)=>a+v,0):0;
