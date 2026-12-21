@@ -26,18 +26,15 @@
      if(best)return {id:best[0],metric,count:best[1][metric]};
    }return null;
  }
- function advice(won,why,state,fusions,decisive){
-   if(/abandon/i.test(why))return "Duel interrompu : reprends l’analyse sur une partie menée à son terme.";
-   if(/deck|pioche/i.test(why))return won?"La réserve adverse s’est épuisée. Surveille aussi tes propres cartes restantes lors des duels longs.":"Ta réserve s’est épuisée. Surveille le nombre de cartes restantes et évite les défausses sans bénéfice.";
-   if(!won&&decisive)return "Revois le tour "+decisive.turn+" dans l’historique : compare les valeurs effectives d’ATQ et de DEF avant d’engager un combat.";
-   if(won&&state&&state.lostP===0)return "Aucun PV perdu pendant les relevés. Conserve les séquences qui ont protégé tes points de vie.";
-   if(fusions===0)return "Aucune fusion enregistrée : vérifie les recettes déjà découvertes qui sont réalisables avec ton deck.";
-   if(won)return "Repère les cartes qui ont contribué à cette victoire avant de modifier ton deck.";
-   return "Analyse les effets et les attaques dans l’historique avant de modifier ton deck.";
+ function advice(rows,decisive){
+   if(!decisive||decisive.side!=="p")return null;
+   const hit=rows.find(r=>r.category==="attack"&&r.turn===decisive.turn&&r.playerDelta===-decisive.loss);
+   if(hit?.side!=="p"||!hit.optionalClash||hit.enemyDelta!==0)return null;
+   return "Tour "+hit.turn+" · Tu pouvais terminer ton tour avant cette attaque. Tu aurais conservé les "+decisive.loss.toLocaleString("fr-FR")+" PV perdus dans ce combat.";
  }
  function summarize(s,rows,won,why,stats,final){
    const state=valid(s)?s:null,events=Array.isArray(rows)?rows:[],fusions=events.filter(r=>r.category==="fusion"&&r.side==="p").length,decisive=impact(events,won);
-   return {won,final,points:state?state.points:[],compressed:!!state?.compressed,lostP:state?.lostP??null,lostE:state?.lostE??null,removed:state?.removed??null,fusions,attacks:events.filter(r=>r.category==="attack"&&r.side==="p").length,decisive,card:standout(stats),advice:advice(won,String(why),state,fusions,decisive)};
+   return {won,final,points:state?state.points:[],compressed:!!state?.compressed,lostP:state?.lostP??null,lostE:state?.lostE??null,removed:state?.removed??null,fusions,attacks:events.filter(r=>r.category==="attack"&&r.side==="p").length,decisive,card:standout(stats),advice:advice(events,decisive)};
  }
  return Object.freeze({create,valid,observe,summarize,standout});
 });
