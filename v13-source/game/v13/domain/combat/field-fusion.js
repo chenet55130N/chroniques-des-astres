@@ -91,7 +91,17 @@ const AstralysFieldFusion = (() => {
     const first=monsters[0], steps=[], discarded=[];
     let unit={id:first.id,fusionMaterials:first.unit?.fusionMaterials,equips:(first.unit?.equips||[]).slice(),bonus:first.unit?.bonus||0};
     for (const other of monsters.slice(1)) {
-      const next=sequence([other.id],unit);
+      let next;
+      if (unit.id==='CEL_X02' && other.id==='CEL_X02') {
+        const left=unit.fusionMaterials || [], right=other.unit?.fusionMaterials || [];
+        const materials=[...left,...right];
+        if (left.length!==2 || right.length!==2 || !celExact(materials))
+          return {error:'Les deux Gardiens doivent réunir les quatre maîtres différents.'};
+        const kept=unit.equips.filter(id=>cards[id].f.includes(celUnique.f));
+        const detached=unit.equips.filter(id=>!kept.includes(id));
+        next={result:{id:celUnique.id,fusionMaterials:materials,equips:kept},
+          steps:[{a:unit.id,b:other.id,out:celUnique.id,kind:'fusion',materials,kept,detached}]};
+      } else next=sequence([other.id],unit);
       const step=next.steps[0];
       if (step.kind!=='fusion' || cards[next.result.id].type!=='monster')
         return {error:'Ces monstres n’ont pas de fusion compatible dans cet ordre.'};
@@ -163,7 +173,12 @@ const AstralysFieldFusion = (() => {
     const {calc,discarded}=result;
     recordSteps(p,calc.steps);p.grave.push(...discarded);
     const fusions=calc.steps.filter(step=>step.kind==='fusion');
-    for (const step of fusions) if (game.trialV14?.deck!=='loan') save.discovered[key(step.a,step.b)]=step.out;
+    if (game.trialV14?.deck!=='loan') for (const step of fusions) {
+      if (step.out==='CEL_X01') {
+        celState().seen=true;
+        celRefreshDiscovery();
+      } else save.discovered[key(step.a,step.b)]=step.out;
+    }
     game.fusions+=fusions.length;
     game.metrics11.chain=Math.max(game.metrics11.chain||0,fusions.length);
     metric11('equips',calc.steps.filter(step=>step.kind==='equip').length);
