@@ -37,11 +37,14 @@
    if(g&&message==="Le duel commence. Tu joues en premier.")safe(g,"turn","p","Début du duel · tu joues en premier");
    return r;
  };
+ let resolvedClash=null;
  const prevBattle=battle;
  battle=function(s,i,j=null){
    const g=game;if(!g)return prevBattle(s,i,j);
    const before=hp(g),a=g[s].mon[i],d=j===null?null:g[other(s)].mon[j];
    const attacker=a?.id,wasHidden=!!d?.hidden,defender=d?.id;
+   const optional=s==='p'&&g.side==='p'&&canFight();
+   resolvedClash=null;
    let r;
    battleDepth++;
    try{r=prevBattle(s,i,j);}finally{battleDepth--;}
@@ -49,7 +52,9 @@
      const visible=d&&!d.hidden;
      const target=j===null?"les points de vie":visible||!wasHidden?cardName(defender):"une carte face cachée";
      // The attacker becomes visible during an actual attack.
-     safe(g,"attack",s,actor(s)+" : "+cardName(attacker)+" attaque "+target,diff(g,before));
+     const clash=resolvedClash;
+     const values=clash?'\nAttaquant en attaque · '+clash.ap+' ATQ'+(d&&(visible||!wasHidden)?'\nCible en '+(clash.stance==='DEF'?'défense':'attaque')+' · '+clash.dp+' '+clash.stance:''):'';
+     safe(g,"attack",s,actor(s)+" : "+cardName(attacker)+" attaque "+target+values,{...diff(g,before),optionalClash:!!(optional&&clash&&d&&!wasHidden&&!clash.removedDefender)});
    }
    if(!battleDepth&&deferredResult){const ended=deferredResult;deferredResult=null;recordResult(ended);}
    return r;
@@ -58,6 +63,7 @@
  enqueue=function(e){
    const g=game;
    if(g&&e){
+     if(battleDepth&&e.kind==="battle"&&Number.isFinite(e.ap)&&Number.isFinite(e.dp))resolvedClash=e;
      const n=effectNotice(g,e);
      if(n){e={...e,effectNotice:n};lastEffect.set(g,n);}
      const s=e.side==="e"?"e":e.side==="p"?"p":"system";
@@ -109,18 +115,18 @@
    return game?h.replace('<div class="tools3">',banner+'<div class="tools3"><button type="button" onclick="openV133History()" '+(busy||cinemaRunning||cinemaScheduled?"disabled":"")+'>Historique</button>'):h;
  };
  let resultMarkup=null,resultGame=null;
- function open(category="all",fromResult=false,markup=null){
+ function open(category="all",fromResult=false,markup=null,turn=null){
    if(!game||(!game.over&&(busy||cinemaRunning||cinemaScheduled)))return false;
    if(resultGame!==game){resultMarkup=null;resultGame=null;}
    if(fromResult){resultMarkup=markup;resultGame=game;}
    else if(!modalOpen){resultMarkup=null;resultGame=null;}
-   const g=game,b=get(g),rows=b.list(category).reverse(),stats=b.summary();
+   const g=game,b=get(g),rows=b.list(category).filter(e=>turn===null||e.turn===turn).reverse(),stats=b.summary();
    const filters=["all",...AstralysHistory.categories].map(k=>'<button class="'+(k===category?"active":"")+'" onclick="filterV133History(\''+k+'\')">'+labels[k]+'</button>').join("");
    const delta=(n,who)=>n?'<small>'+esc(who)+' : '+(n>0?"+":"")+n+' PV</small>':"";
    const body=rows.map(e=>'<article class="v133-history-row"><small>Tour '+e.turn+' · '+labels[e.category]+'</small><strong>'+esc(e.text.split("\n")[0])+'</strong>'+e.text.split("\n").slice(1).map(t=>'<div style="font-size:0.94em;font-weight:400;margin-top:5px;line-height:1.35">'+esc(t)+'</div>').join("")+delta(e.playerDelta,"Toi")+delta(e.enemyDelta,"Adversaire")+'</article>').join("");
-   showModal('<section class="v133-history"><h2>Historique du duel</h2><p>'+stats.entries+' actions enregistrées'+(stats.dropped?' · '+stats.dropped+' anciennes actions retirées':'')+'</p>'+
+   showModal('<section class="v133-history"><h2>'+ (turn===null?'Historique du duel':'Historique · Tour '+turn)+'</h2><p>'+stats.entries+' actions enregistrées'+(stats.dropped?' · '+stats.dropped+' anciennes actions retirées':'')+'</p>'+
      (g.over?'<div class="v133-history-summary"><p>Attaques : '+stats.attacks.p+' / '+stats.attacks.e+'</p><p>Actions de fusion : '+stats.fusions.p+' / '+stats.fusions.e+'</p><p>PV finaux : '+g.p.hp+' / '+g.e.hp+'</p></div>':'')+
-     '<div class="v133-history-filters">'+filters+'</div><div class="v133-history-list">'+(body||'<p>Aucune action dans cette catégorie.</p>')+'</div><button onclick="closeV133History()">'+(resultMarkup?"Retour au résultat":"Fermer")+'</button></section>');
+     '<div class="v133-history-filters">'+(turn===null?filters:'<button onclick="filterV133History(\'all\')">Tout le duel</button>')+'</div><div class="v133-history-list">'+(body||'<p>Aucune action dans cette catégorie.</p>')+'</div><button onclick="closeV133History()">'+(resultMarkup?"Retour au résultat":"Fermer")+'</button></section>');
    return true;
  }
  function close(){const m=resultGame===game?resultMarkup:null;resultMarkup=null;resultGame=null;if(m){showModal(m);const b=document.querySelector("#overlay [data-v133-history]");if(b)b.onclick=()=>open("all",true,document.querySelector("#overlay .modal").innerHTML);}else closeModal();}
@@ -131,5 +137,5 @@
      try{book.add(event);}catch(_){}
    }
  }
- Object.assign(globalThis,{openV133History:()=>open(),filterV133History:k=>open(k),closeV133History:close,v133HistoryRows:(k="all")=>game?get(game).list(k):[],restoreV133History:restoreHistory});
+ Object.assign(globalThis,{openV133ReportTurn:t=>Number.isSafeInteger(t)&&game?.over&&open("all",true,document.querySelector("#overlay .modal").innerHTML,t),openV133History:()=>open(),filterV133History:k=>open(k),closeV133History:close,v133HistoryRows:(k="all")=>game?get(game).list(k):[],restoreV133History:restoreHistory});
 })();
