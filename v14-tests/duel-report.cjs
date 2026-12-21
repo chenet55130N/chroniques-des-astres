@@ -8,7 +8,10 @@ const snap=JSON.stringify(s);R.observe(s,2,6500,0);assert.equal(JSON.stringify(s
 const rows=[{category:"attack",side:"p",turn:1,enemyDelta:-2000,playerDelta:0},{category:"attack",side:"e",turn:2,enemyDelta:0,playerDelta:-1000},{category:"attack",side:"p",turn:2,enemyDelta:-3000,playerDelta:0},{category:"fusion",side:"p",turn:2}];
 const r=R.summarize(s,rows,true,"Points de vie épuisés",{m1:{damage:3000},m2:{damage:1000,fusion:2}},{p:6500,e:0});
 assert.equal(r.fusions,1);assert.equal(r.attacks,2);assert.deepEqual(r.decisive,{turn:2,loss:3000,side:"e"});assert.deepEqual(r.card,{id:"m1",metric:"damage",count:3000});
-const loss=R.summarize(s,rows,false,"Deck épuisé",null,{p:6500,e:2000});assert.match(loss.advice,/réserve s’est épuisée/);assert.equal(loss.decisive.loss,1000);
+const loss=R.summarize(s,rows,false,"Deck épuisé",null,{p:6500,e:2000});assert.equal(loss.advice,null);assert.equal(loss.decisive.loss,1000);
+const optional={category:"attack",side:"p",turn:6,playerDelta:-900,enemyDelta:0,optionalClash:true};
+assert.match(R.summarize(s,[optional],false,"",null,{}).advice,/900 PV/);
+assert.equal(R.summarize(s,[{...optional,optionalClash:false}],false,"",null,{}).advice,null);
 const old=R.summarize(null,[],false,"Points de vie épuisés",null,{p:0,e:3000});assert.equal(old.lostP,null);assert.equal(old.card,null);assert.equal(old.removed,null);
 assert.deepEqual(R.standout({m1:{fusion:2},m2:{fusion:1}}),{id:"m1",metric:"fusion",count:2});
 for(let i=3;i<510;i++)R.observe(s,i,6500,0);
