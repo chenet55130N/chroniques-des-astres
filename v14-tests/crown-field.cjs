@@ -72,7 +72,9 @@ function scenarios(assert) {
     const r=F.plan(chosen);assert.equal(r.kind,'monster');assert.equal(r.calc.result.id,'F34a');assert.deepEqual(r.power,{atk:2400,def:withShield?2350:1850});
     assert.ok(F.commit(chosen,{star:cards.F34a.stars[1],mode:'atk'}));assert.equal(p.mon[0].id,'F34a');assert.equal(p.mon[2],null);
     assert.deepEqual(effective(p.mon[0],'p'),r.power);assert.equal(p.sup[1],withShield?null:'EQ20');assert.equal(game.fusions,1);
-    assert.deepEqual(p.grave.sort(),['M2_0','M4_0'].sort());
+    assert.deepEqual(p.grave,[]);
+    destroy('p',0);
+    assert.deepEqual(p.grave.sort(),['M2_0','M4_0','E0',...(withShield?['EQ20']:[])].sort());
   }
   p=begin(false);p.mon[3]=unit10('M2_0');p.mon[0]=unit10('M4_0');p.mon[0].equips=['EQ20'];p.hand=['E0'];
   const combo=[...refs('mon',[3,0]),F.ref('hand',0)];assert.equal(F.commit(combo).slot,3);assert.deepEqual(p.mon[3].equips.sort(),['E0','EQ20'].sort());
