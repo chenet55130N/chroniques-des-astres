@@ -89,12 +89,16 @@ const AstralysFieldFusion = (() => {
     const slot=dest(refs,'mon');
     if (slot<0) return {error:'Une case monstre libre est nécessaire.'};
     const first=monsters[0], steps=[], discarded=[];
-    let unit={id:first.id,equips:(first.unit?.equips||[]).slice(),bonus:first.unit?.bonus||0};
+    let unit={id:first.id,fusionMaterials:first.unit?.fusionMaterials,equips:(first.unit?.equips||[]).slice(),bonus:first.unit?.bonus||0};
     for (const other of monsters.slice(1)) {
       const next=sequence([other.id],unit);
       const step=next.steps[0];
       if (step.kind!=='fusion' || cards[next.result.id].type!=='monster')
         return {error:'Ces monstres n’ont pas de fusion compatible dans cet ordre.'};
+      if (other.unit?.fusionMaterials) {
+        step.materials = [...(unit.fusionMaterials ?? [unit.id]), ...other.unit.fusionMaterials];
+        next.result.fusionMaterials = step.materials;
+      }
       for (const id of other.unit?.equips||[]) {
         if (cards[id].f.includes(cards[next.result.id].f)) {
           next.result.equips.push(id);
