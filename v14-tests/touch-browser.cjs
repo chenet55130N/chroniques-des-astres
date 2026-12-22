@@ -44,7 +44,9 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict");
  await p.evaluate(()=>{game.p.mon[0].used=false;game.played=false;selected=[];fieldTarget=null;attackFrom=null;game.p.hand=[game.p.mon[0].id];render();});
  // Hold a hand card to inspect without selecting it.
  await p.evaluate(()=>{const el=document.querySelector(".stage3 .hand .card[onclick]"),{x,y}=touchCenter(el);touchFire("touchstart",el,[{id:5,x,y}]);});
- await p.waitForFunction(()=>modalOpen&&!!document.querySelector(".inspect-art"));
+ await p.waitForFunction(()=>modalOpen&&!!document.querySelector(".card-reader .reader-art"));
+  assert.equal(await p.locator(".card-reader .reader-name").textContent(),await p.evaluate(()=>cards[game.p.hand[0]].name),"Long press opens the selected hand card in the gold reader");
+  assert.deepEqual(await p.locator(".card-reader [data-reader-stat]").allTextContents(),await p.evaluate(()=>{const v=handCardPower(cards[game.p.hand[0]]);return [String(v.atk),String(v.def)];}),"Long press displays effective stats");
  assert.equal(await p.evaluate(()=>selected.length),0);
  await p.evaluate(()=>closeModal());
  // Drag a hand card onto an empty monster slot. The real invocation dialog must appear.
