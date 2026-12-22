@@ -26,7 +26,7 @@ async function checkCardReader(browser){
     return ids.length;
    });
    assert.equal(result,549);
-   for(const id of ['M4_3','E0','T0','P0','X0','K01','R_COURONNE','CEL_X01']){
+   for(const id of ['M9_0','M4_3','E0','T0','P0','X0','K01','R_COURONNE','CEL_X01']){
     await p.evaluate(id=>{screen='collection';inspect(id);},id);
     const card=p.locator('.card-reader');await card.waitFor({state:'visible'});
     await p.waitForFunction(()=>document.querySelector('.reader-art')?.complete&&document.querySelector('.reader-art').naturalWidth>0);
@@ -34,9 +34,16 @@ async function checkCardReader(browser){
      const el=document.querySelector('.card-reader'),modal=document.querySelector('#overlay .modal');
      const bg=getComputedStyle(el).backgroundImage.match(/url\("(.*)"\)/)?.[1];
      const img=new Image();img.src=bg;await img.decode();
-     return {texture:img.naturalWidth>0,overflow:el.scrollWidth>el.clientWidth+1,modalOverflow:modal.scrollWidth>modal.clientWidth+1,art:el.querySelector('.reader-art').getBoundingClientRect().width,viewport:innerWidth};
+     const footer=el.querySelector('.reader-power'),cardBox=el.getBoundingClientRect();let centered=true;
+     if(footer){
+      const row=footer.getBoundingClientRect(),labels=Array.from(footer.children,span=>{const r=document.createRange();r.selectNodeContents(span);return r.getBoundingClientRect();});
+      centered=Math.abs((row.left+row.right-cardBox.left-cardBox.right)/2)<1.5
+       &&labels.length===2&&labels.every(b=>b.left-cardBox.left>=cardBox.width*.10&&cardBox.right-b.right>=cardBox.width*.10&&cardBox.bottom-b.bottom>=22)
+       &&Math.abs((labels[0].left+labels[1].right-cardBox.left-cardBox.right)/2)<12;
+     }
+     return {texture:img.naturalWidth>0,overflow:el.scrollWidth>el.clientWidth+1,modalOverflow:modal.scrollWidth>modal.clientWidth+1,art:el.querySelector('.reader-art').getBoundingClientRect().width,viewport:innerWidth,centered};
     });
-    assert.ok(info.texture&&!info.overflow&&!info.modalOverflow&&info.art<=info.viewport,name+' '+id+' layout');
+    assert.ok(info.texture&&!info.overflow&&!info.modalOverflow&&info.art<=info.viewport&&info.centered,name+' '+id+' layout and centered ATQ/DEF clear of frame');
     await p.getByRole('button',{name:'Retour en haut'}).click();assert.equal(await card.count(),0);
    }
    await p.evaluate(()=>{screen='duel';inspect('M4_3',{atk:2575,def:1200});});
@@ -709,7 +716,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-card-reader-1";
+  const releaseCache="astralys-beta-local-v18-official-card-reader-2";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-card-reader-1"),"Clean up first gold reader cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-guardian-1"),"Clean up previous card release cache");
   assert.ok(await p.evaluate(async cacheName=>!!(await (await caches.open(cacheName)).match(new URL("./assets/card-reader-gold.webp",location.href))),releaseCache));
   assert.ok(!names.includes("astralys-beta-local-v18-official-3-player-profile-2"));
