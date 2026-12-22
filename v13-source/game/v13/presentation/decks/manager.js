@@ -218,7 +218,7 @@
    if(guarded()||!draft||!draft.cards.includes(id)||!cards[id])return;
    rememberDraft();
    const c=cards[id];
-   showModal('<div class="v131-decks"><h2>'+clean(c.name)+'</h2><div style="width:min(100%,210px);margin:auto">'+cardHTML(c)+'</div><div class="details">'+describe(id)+'</div><button onclick="v131AutoSwap(\''+clean(id)+'\')">Remplacer cette carte</button><button onclick="v131ForgeReturn()">Retour au deck</button></div>');
+   showModal('<div class="v131-decks">'+cardReaderHTML(id)+'<button onclick="v131AutoSwap(\''+clean(id)+'\')">Remplacer cette carte</button><button onclick="v131ForgeReturn()">Retour au deck</button></div>');
  }
  function forgeReplacementPage(page=0){
    if(guarded()||!draft||!forgeSwapState)return;
@@ -229,7 +229,7 @@
  function forgeChoose(id){
    if(guarded()||!draft||!forgeSwapState?.opts.includes(id)||!cards[id])return;
    const out=forgeSwapState.out,c=cards[id];
-   showModal('<div class="v131-decks"><h2>'+clean(c.name)+'</h2><div style="width:min(100%,210px);margin:auto">'+cardHTML(c)+'</div><div class="details">'+describe(id)+'</div><p>Remplacer '+clean(cards[out].name)+' par cette carte ?</p><button class="primary" onclick="v131AutoApplySwap(\''+clean(out)+'\',\''+clean(id)+'\')">Confirmer le remplacement</button><button onclick="v131ForgePage('+forgeSwapState.page+')">Retour aux cartes compatibles</button></div>');
+   showModal('<div class="v131-decks">'+cardReaderHTML(id)+'<p>Remplacer '+clean(cards[out].name)+' par cette carte ?</p><button class="primary" onclick="v131AutoApplySwap(\''+clean(out)+'\',\''+clean(id)+'\')">Confirmer le remplacement</button><button onclick="v131ForgePage('+forgeSwapState.page+')">Retour aux cartes compatibles</button></div>');
  }
  function preview(message=""){
    if(guarded()||!draft)return;

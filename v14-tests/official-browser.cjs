@@ -5,6 +5,48 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
 
 function duelState(){return {duel:JSON.parse(JSON.stringify(game)),history:v133HistoryRows(),wins:save.wins,losses:save.losses};}
 
+async function checkCardReader(browser){
+ for(const [name,viewport,mobile] of [['desktop',{width:1440,height:900},false],['mobile',{width:390,height:844},true],['small',{width:320,height:640},true],['landscape',{width:844,height:390},true]]){
+  const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+  try{
+   await p.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>typeof cardReaderHTML==='function');
+   await p.evaluate(()=>{closeModal();pr12State().stage=12;celState().seen=true;});
+   const result=await p.evaluate(()=>{
+    const ids=Object.keys(cardLore);
+    for(const id of ids){
+     const c=cards[id];if(!c)throw Error('Missing card '+id);
+     const doc=new DOMParser().parseFromString(cardReaderHTML(id),'text/html'),el=doc.querySelector('.card-reader');
+     if(!el||el.querySelector('h2').textContent!==c.name||el.querySelectorAll('[aria-label="Univers de la carte"]').length!==1||el.querySelector('[aria-label="Univers de la carte"] p').textContent!==cardLore[id])throw Error('Incorrect lore '+id);
+     if(c.type==='monster'){
+      if(el.querySelectorAll('.reader-star').length!==c.tier+2||el.querySelector('[data-reader-stat="atk"]').textContent!==(id==='CEL_X01'?'∞':String(c.atk))||el.querySelector('[data-reader-stat="def"]').textContent!==(id==='CEL_X01'?'∞':String(c.def)))throw Error('Incorrect stats '+id);
+     }else if(el.querySelectorAll('.reader-star,[data-reader-stat]').length||el.querySelector('.reader-effect').textContent!==(c.desc||''))throw Error('Incorrect effect '+id);
+    }
+    return ids.length;
+   });
+   assert.equal(result,549);
+   for(const id of ['M4_3','E0','T0','P0','X0','K01','R_COURONNE','CEL_X01']){
+    await p.evaluate(id=>{screen='collection';inspect(id);},id);
+    const card=p.locator('.card-reader');await card.waitFor({state:'visible'});
+    await p.waitForFunction(()=>document.querySelector('.reader-art')?.complete&&document.querySelector('.reader-art').naturalWidth>0);
+    const info=await p.evaluate(async()=>{
+     const el=document.querySelector('.card-reader'),modal=document.querySelector('#overlay .modal');
+     const bg=getComputedStyle(el).backgroundImage.match(/url\("(.*)"\)/)?.[1];
+     const img=new Image();img.src=bg;await img.decode();
+     return {texture:img.naturalWidth>0,overflow:el.scrollWidth>el.clientWidth+1,modalOverflow:modal.scrollWidth>modal.clientWidth+1,art:el.querySelector('.reader-art').getBoundingClientRect().width,viewport:innerWidth};
+    });
+    assert.ok(info.texture&&!info.overflow&&!info.modalOverflow&&info.art<=info.viewport,name+' '+id+' layout');
+    await p.getByRole('button',{name:'Retour en haut'}).click();assert.equal(await card.count(),0);
+   }
+   await p.evaluate(()=>{screen='duel';inspect('M4_3',{atk:2575,def:1200});});
+   assert.equal(await p.locator('[data-reader-stat="atk"]').textContent(),'2575');assert.equal(await p.locator('[data-reader-stat="def"]').textContent(),'1200');
+   assert.deepEqual(errors,[]);
+   console.log('PASS '+name+' card reader: 549 lore entries, stars, all types, effective stats, gold texture and return.');
+  }finally{await ctx.close();}
+ }
+}
+
 async function checkOnlinePower(browser){
   const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await context.newPage();
@@ -173,7 +215,7 @@ async function checkCombatPower(browser){
         selectHand(0);
         equal(numbers('.hand3 .card'),hand,'Hand card');
         inspect(attacker);
-        equal(numbers('#overlay .card'),hand,'Hand inspection');
+        equal(Array.from(document.querySelectorAll('#overlay [data-reader-stat]'),node=>Number(node.textContent)),hand,'Hand inspection');
         closeModal();
         const av=[hand[0]+equip.a,hand[1]+equip.d],dv=[d.atk+500,d.def+500];
         equal(av[0]-dv[0],-100,'Close match reverses the neutral outcome');
@@ -756,6 +798,7 @@ async function checkFinalDeckPreparation(page){
   assert.deepEqual(errors,[]);
   console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
+  await checkCardReader(browser);
   await checkDuelResume(browser);
   await checkInversionResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.

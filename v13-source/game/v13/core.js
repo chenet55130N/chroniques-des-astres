@@ -672,7 +672,27 @@ function cardLoreHTML(id) {
   return '<section aria-label="Univers de la carte"><p>' + esc(description) + '</p></section>';
 }
 
-function inspect(id,power=screen==='duel'&&detail===id?inspectedPower():null){if(!cards[id])return;showModal(`<h2>${esc(cards[id].name)}</h2><img class="inspect-art" src="${art(cards[id])}" alt="${esc(cards[id].name)}">${cardHTML(cards[id],power||{})}<div class="details">${describe(id,power)}</div>${cardLoreHTML(id)}${['collection','catalogue','codex'].includes(screen)?fusionRecipeRows124(id):''}<button onclick="closeModal()">Fermer</button>`);}
+/* Large collectible card: presentation only; use the same current stats and card metadata as the duel. */
+function cardReaderStar(){
+ const points=Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,r=i%2?4.1:9;return [10+Math.cos(a)*r,10+Math.sin(a)*r].map(n=>n.toFixed(2)).join(',');});
+ const shades=['#fff5b0','#d49924','#e6b342','#a76b13','#e3ad32','#986018','#c78619','#f2ca63','#f8df84','#fff2a1'];
+ return '<svg class="reader-star" viewBox="0 0 20 20" aria-hidden="true">'+points.map((p,i)=>'<polygon points="10,10 '+p+' '+points[(i+1)%10]+'" fill="'+shades[i]+'"/>').join('')+'<polygon points="'+points.join(' ')+'" fill="none" stroke="#754711" stroke-width=".8" stroke-linejoin="round"/></svg>';
+}
+function cardReaderHTML(id,power=null){
+ const c=cards[id];if(!c)return '';
+ const monster=c.type==='monster',kind=c.effect==='equip'?'equip':c.effect==='terrain'?'terrain':c.type;
+ const stars=monster?c.tier+2:0;
+ const displayPower=v=>v===Infinity||(id==='CEL_X01'&&v===1000000000)?'∞':esc(v);
+ return `<article class="card-reader reader-${esc(kind)}" aria-label="Carte : ${esc(c.name)}">
+ <h2 class="reader-name">${esc(c.name)}</h2>
+ <div class="reader-type"><span>${esc(typeRC2(c))}</span>${monster?`<span class="reader-stars" role="img" aria-label="${stars} étoiles">${cardReaderStar().repeat(stars)}</span>`:''}</div>
+ <img class="reader-art" src="${esc(art(c))}" alt="${esc(c.name)}">
+ <div class="reader-family"><b>${monster?esc(FAMILIES[c.f][0]):esc(typeRC2(c))}</b><span data-rarity="${esc(c.rarity||'')}">${esc(c.rarity||'')}</span></div>
+ <div class="reader-paper">${!monster?`<p class="reader-effect">${esc(c.desc||'')}</p>`:''}${cardLoreHTML(id)}${monster?`<div class="reader-astres"><b>ASTRES</b><span>${c.stars.map(s=>esc(SYM[s]+' '+STARS[s])).join(' · ')}</span></div>`:''}</div>
+ ${monster?`<div class="reader-power"><span>ATQ <strong data-reader-stat="atk">${displayPower(power?.atk??c.atk)}</strong></span><span>DEF <strong data-reader-stat="def">${displayPower(power?.def??c.def)}</strong></span></div>`:''}
+ </article>`;
+}
+function inspect(id,power=screen==='duel'&&detail===id?inspectedPower():null){if(!cards[id])return;showModal(cardReaderHTML(id,power)+`${['collection','catalogue','codex'].includes(screen)?fusionRecipeRows124(id):''}<button onclick="closeModal()">Fermer</button>`);}
 function go(s){if(game&&!game.over&&s!=='duel'){showModal(`<h2>Quitter le duel ?</h2><p>Le duel en cours sera perdu.</p><div class="choices"><button onclick="closeModal()">Reprendre</button><button class="danger" onclick="abandon('${s}')">Abandonner</button></div>`);return;}if(s==='catalogue'){ownedOnly=false;deckOnly=false;familyFilter='';filter='';cataloguePage=0;}else if(s==='collection'){ownedOnly=true;deckOnly=false;familyFilter='';filter='';cataloguePage=0;}screen=s;notice='';render();}
 function abandon(s){if(game&&!game.over){save.losses++;persist()}game=null;busy=false;closeModal();screen=s;render();}
 function render(){document.body.classList.toggle('in-arena',screen==='duel'&&!!game);$('nav').classList.add('ui12nav');$('nav').innerHTML=ui12Nav();let html='';if(screen==='home')html=home();else if(screen==='campaign'||screen==='free')html=campaign();else if(screen==='collection'||screen==='catalogue')html=collection();else if(screen==='codex')html=codex();else if(screen==='guide')html=guide();else if(screen==='duel')html=duelHTML();$('app').innerHTML=html;}
@@ -1777,7 +1797,7 @@ function changeSwapFilter3(key,value){swap3[key]=value;swap3.scroll=0;drawSwapLi
 function swapSelect3(label,key,opts){return '<label>'+label+'<select aria-label="'+label+'" onchange="changeSwapFilter3(\''+key+'\',this.value)">'+optionsRC2(opts,swap3[key])+'</select></label>'}
 function showSwap3(){let c=cards[swap3.id];if(!c)return;showModal('<div class="swap3shell"><h2>Remplacer une carte</h2><section class="swap3incoming"><small>CARTE À AJOUTER</small>'+swapCard3(c.id)+'<button onclick="inspectSwap3(\''+c.id+'\')">Inspecter la carte à ajouter</button></section><div class="swap3filters"><input aria-label="Rechercher" placeholder="Nom ou famille" value="'+esc(swap3.q)+'" oninput="changeSwapFilter3(\'q\',this.value)">'+swapSelect3('Trier','sort',[['atk+','ATK faible → forte'],['atk-','ATK forte → faible'],['def+','DEF faible → forte'],['def-','DEF forte → faible'],['name','Nom A–Z'],['type','Type']])+swapSelect3('Type','type',[['','Tous'],...['Monstre','Magie','Piège','Équipement','Terrain','Pacte','Relique'].map(x=>[x,x])])+'</div><small>CHOISIR UNE CARTE À RETIRER</small><div class="swap3list" id="swap3list"></div><button onclick="closeModal()">Annuler</button></div>');drawSwapList3()}
 chooseSwapRC2=function(id){if(!cards[id])return;swap3={id,sort:'atk+',type:'',q:'',scroll:0};showSwap3()}
-function inspectSwap3(id){if(!cards[id])return;rememberSwapScroll3();let c=cards[id];showModal('<div class="swap3detail"><h2>'+esc(c.name)+'</h2><img class="inspect-art" src="'+esc(art(c))+'" alt="'+esc(c.name)+'">'+swapCard3(id)+'<div class="details">'+describe(id)+'</div><button onclick="showSwap3()">Retour au remplacement</button></div>')}
+function inspectSwap3(id){if(!cards[id])return;rememberSwapScroll3();showModal('<div class="swap3detail">'+cardReaderHTML(id)+'<button onclick="showSwap3()">Retour au remplacement</button></div>')}
 function deltaSwap3(n){return (n>0?'+':'')+n}
 function confirmSwap3(out){let id=swap3.id;if(!swapCandidateRC2(out,id)){showSwap3();return false}rememberSwapScroll3();let a=cards[out],b=cards[id],diff='';if(a.type==='monster'&&b.type==='monster'){let da=b.atk-a.atk,dd=b.def-a.def;diff='<div class="swap3delta"><span class="'+(da<0?'minus3':da>0?'plus3':'')+'">ATK '+deltaSwap3(da)+'</span><span class="'+(dd<0?'minus3':dd>0?'plus3':'')+'">DEF '+deltaSwap3(dd)+'</span></div>'}else{diff='<p>Comparer les types et les effets : '+esc(typeRC2(a))+' → '+esc(typeRC2(b))+'.</p>'}showModal('<div class="swap3confirm"><h2>Confirmer le remplacement ?</h2><div class="swap3compare"><section><small>RETIRER −1</small>'+swapCard3(out)+'</section><section><small>AJOUTER +1</small>'+swapCard3(id)+'</section></div>'+diff+'<p>Le deck reste à '+save.deck.length+'/50. La carte retirée retourne en réserve.</p><button class="gold" onclick="commitSwap3(\''+out+'\',\''+id+'\')">Confirmer le remplacement</button><button onclick="showSwap3()">Retour sans modifier</button></div>');return true}
 function commitSwap3(out,id){if(id!==swap3.id)return false;return replaceRC2(out,id)}
