@@ -54,6 +54,53 @@ async function checkCardReader(browser){
  }
 }
 
+async function checkCommonBack(browser){
+ for(const [name,viewport,mobile] of [['desktop',{width:1440,height:900},false],['mobile',{width:390,height:844},true]]){
+  const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+  const back=async(selector,file='card-back-astral.webp')=>{
+   const info=await p.locator(selector).first().evaluate(async(el,file)=>{
+    const css=getComputedStyle(el),bg=css.backgroundImage.match(/url\("(.*)"\)/)?.[1];
+    if(!bg||!bg.endsWith('/'+file))return {bg,ok:false};
+    const img=new Image();img.src=bg;await img.decode();
+    return {bg,ok:img.naturalWidth>0&&el.getBoundingClientRect().width>0};
+   },file);
+   assert.ok(info.ok,name+' '+selector+' must use common art: '+JSON.stringify(info));
+  };
+  try{
+   await p.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>typeof cardReaderHTML==='function');
+   await p.evaluate(()=>{closeModal();game=null;save=fresh();sync11();save.sound=false;pr12State().stage=12;screen='catalogue';setViewRC2('all');});
+   await back('.rc2locked');assert.ok(await p.locator('.rc2locked').count()>0);
+   assert.equal(await p.locator('.rc2locked').first().getAttribute('aria-label'),'Carte non découverte');
+   await p.evaluate(()=>{pack124Receipt={key:Object.keys(pack124Grades)[0],ids:['M9_0','M4_3','E0'],revealed:[false,false,false]};showPack124();});
+   assert.equal(await p.locator('.pack124back').count(),3);await back('.pack124back');
+   await p.getByRole('button',{name:'Révéler la carte 1',exact:true}).click();
+   assert.equal(await p.locator('.pack124back').count(),2);assert.equal(await p.locator('.pack124revealed .cardname').textContent(),'Apprenti des signes');
+   await p.evaluate(()=>{
+    closeModal();game=null;fxSpeed=0;begin11(A11.duels[0],starter(),starter(),true);game.turn=3;game.side='p';busy=false;
+    game.p.mon.fill(null);game.e.mon.fill(null);game.p.sup.fill(null);game.e.sup.fill(null);
+    game.p.mon[0]={...unit10('M9_0',0,'atk'),hidden:true};
+    game.e.mon[0]={...unit10('M4_3',0,'def'),hidden:true};
+    game.e.sup[0]='X0';game.e.revealedSup[0]=false;render();
+   });
+   await back('[data-side="p"][data-zone="mon"][data-slot="0"] .back');
+   await back('[data-side="e"][data-zone="mon"][data-slot="0"] .back');
+   await back('[data-side="e"][data-zone="sup"][data-slot="0"] .back');
+   await back('.deckpile3');
+   assert.equal(await p.locator('[data-side="e"][data-zone="mon"][data-slot="0"] .back small').textContent(),'DEF');
+   assert.ok(!(await p.locator('[data-side="e"][data-zone="mon"][data-slot="0"]').textContent()).includes('Arbre aux mille yeux'));
+   await p.evaluate(()=>{fxSpeed=1;enqueue({kind:'hidden',side:'p',id:null,zone:'mon',slot:0,mode:'atk'});});
+   await p.locator('#cinema .cine-back.back').first().waitFor({state:'visible'});
+   await back('#cinema .cine-back.back');
+   assert.equal(await p.locator('#cinema .cine-card .cine-art').count(),0);
+   await p.evaluate(()=>{skipCinematics();fxSpeed=0;});
+   assert.deepEqual(errors,[]);
+   console.log('PASS '+name+' common card back: catalogue, hidden monsters/supports, piles, pack reveal and hidden cinematic.');
+  }finally{await ctx.close();}
+ }
+}
+
 async function checkOnlinePower(browser){
   const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await context.newPage();
@@ -106,6 +153,14 @@ async function checkOnlinePower(browser){
       const fromReferee=AstralysDuelPower.inHand({...card,power:{atk:500,def:250}},resumed.board,resumedState);
       const replay={...update(1,true,[{n:41,cues:[]}]),round:2};
       const afterRematch=power(replay,AstralysDuelPower.observe(replay,resumedState));
+      const hiddenFixture=JSON.parse(JSON.stringify(fixture));hiddenFixture.revision=11;
+      hiddenFixture.board.opponent.monsters[0]={hidden:true,mode:'def',card,atk:1000,def:750};
+      hiddenFixture.board.opponent.supports[0]={hidden:true,card:gear};accept(hiddenFixture);
+      const cardBack=(sel,file)=>{const el=document.querySelector(sel);if(!el||!getComputedStyle(el).backgroundImage.includes('/'+file))throw Error('Missing online back '+sel);return el};
+      const hidden=cardBack('[data-field="opponent/mon/0"] .duel-card-back','card-back-astral-horizontal.webp');
+      cardBack('[data-field="opponent/sup/0"] .duel-card-back','card-back-astral.webp');
+      cardBack('.duel-deck-pile','card-back-astral.webp');
+      if(hidden.closest('button').ariaLabel.includes(card.name)||hidden.closest('button').textContent.includes(card.name)||hidden.querySelector('img'))throw Error('Hidden opponent identity leaked');
       resetSession();
       return {neutralHand,neutralPreview,hand,preview,doubled,eclipsed,eclipsedGear,eclipseEnded,bothEnded,unknown,fromReferee,afterRematch};
     });
@@ -716,7 +771,9 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-card-reader-2";
+  const releaseCache="astralys-beta-local-v18-official-card-back-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-card-reader-2"),"Clean up previous reader cache");
+  assert.ok(await p.evaluate(async cacheName=>{const cache=await caches.open(cacheName);return !!await cache.match(new URL("./assets/card-back-astral.webp",location.href))&&!!await cache.match(new URL("./assets/card-back-astral-horizontal.webp",location.href));},releaseCache),"Both orientations available offline");
   assert.ok(!names.includes("astralys-beta-local-v18-official-card-reader-1"),"Clean up first gold reader cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-guardian-1"),"Clean up previous card release cache");
   assert.ok(await p.evaluate(async cacheName=>!!(await (await caches.open(cacheName)).match(new URL("./assets/card-reader-gold.webp",location.href))),releaseCache));
@@ -809,6 +866,7 @@ async function checkFinalDeckPreparation(page){
   console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
   await checkCardReader(browser);
+  await checkCommonBack(browser);
   await checkDuelResume(browser);
   await checkInversionResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.

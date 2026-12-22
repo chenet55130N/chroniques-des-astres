@@ -44,7 +44,14 @@
     #duelGuide .guide-foot button{font-size:.82rem;min-height:36px;padding:.3rem .6rem}
     @media(max-height:500px){#duelGuide .guide-page{min-height:0}#duelGuide .guide-kicker{margin:.15rem 0}#duelGuide h2{margin:.2rem 0}#duelGuide .guide-progress{margin:.3rem 0}}
   </style>
-</head>
+<style id="astral-card-back-style">
+.duel-card-back,.duel-deck-pile,.cine-back.back,.h18object .cine-back{
+ background-image:url("../assets/card-back-astral.webp")!important;
+ background-color:#081429!important;background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important
+}
+.duel-stage .slot.defense .duel-card-back{background-image:url("../assets/card-back-astral-horizontal.webp")!important}
+.duel-card-back>span,.cine-back.back>span{display:none!important}
+</style></head>
 <body>
   <header class="duel-app-header"><a href="../" aria-label="Retour à Astralys"><img src="../assets/logo.svg" alt="Astralys"></a><span>Multijoueur en ligne</span></header>
   <main>
