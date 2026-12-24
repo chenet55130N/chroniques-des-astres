@@ -97,5 +97,5 @@ const AstralysHarmony183=(()=>{
   }
   raf=requestAnimationFrame(tick);
  }
- return Object.freeze({backdrop,scene,preview,start,stop,concise,hasDetails});
+ return Object.freeze({backdrop,scene,preview,start,stop,concise,hasDetails,crownMaterial});
 })();

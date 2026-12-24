@@ -121,6 +121,47 @@ async function checkCardReader(browser){
  }
 }
 
+async function checkCrownVictory(browser){
+ for(const [name,viewport,mobile] of [['mobile',{width:390,height:844},true],['small',{width:320,height:640},true],['desktop',{width:1440,height:900},false]]){
+  const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',err=>errors.push(String(err)));
+  try{
+   await p.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>typeof AstralysHarmony183.crownMaterial==='function');
+   await p.evaluate(()=>{
+    closeModal();game=null;busy=false;fxSpeed=0;save=fresh();sync11();save.sound=false;pr12State().stage=12;
+    save.c11.completed=Array.from({length:26},(_,j)=>j);save.c11.fragments=255;celState().completed=[27,28,29,30,31,32,33,34];celState().final=false;sync11();
+    begin11(A11.duels.find(d=>d.final),starter(),starter(),false);
+    if(!game.final11)throw Error('Missing final fixture');
+    game.crown11=true;game.turn=46;game.e.hp=0;game.p.hp=1200;finish('p','Points de vie épuisés');
+   });
+   const modal=p.locator('#overlay .modal'),ending=modal.locator('.crown-victory');
+   await ending.waitFor({state:'visible'});
+   assert.equal(await modal.getByRole('heading',{name:'Victoire !',exact:true}).count(),1);
+   assert.equal(await ending.locator('.crown-chunk').count(),8);assert.equal(await ending.locator('.crown-binding .crown-link').count(),4);assert.equal(await ending.locator('.crown-seals image').count(),4);
+   assert.equal(await ending.locator('img[src*="R_COURONNE.svg"]').count(),0);
+   for(const name of ['Couronne de la Lumière','Couronne du Firmament','Couronne astrale'])assert.equal(await modal.locator('.fusionanim .card[aria-label="'+name+'"]').count(),1);
+   const report=await modal.evaluate(async el=>{
+    const images=[...el.querySelectorAll('img')];await Promise.all(images.map(img=>img.decode()));
+    const inside=x=>{const a=x.getBoundingClientRect(),b=el.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&a.width>0};
+    const art=await Promise.all(['R_LUMIERE.svg','R_FIRMAMENT.svg'].map(async file=>{
+     const image=new Image();image.src='./assets/'+file;await image.decode();
+     const canvas=document.createElement('canvas');canvas.width=192;canvas.height=150;const g=canvas.getContext('2d');g.drawImage(image,0,0,192,150);
+     const px=g.getImageData(0,0,192,150).data;let left=0,right=0;for(let y=0;y<150;y++)for(let x=0;x<192;x++){const k=(y*192+x)*4,v=(px[k]+px[k+1]+px[k+2])/3;if(x<96)left+=v;else right+=v;}
+     return (left-right)/(96*150);
+    }));
+    return {fits:el.scrollLeft===0&&el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.fusionanim .card,.crown-victory, p, h2,.portrait11')].every(inside),art};
+   });
+   assert.ok(report.fits,name+' ending has no horizontal clipping: '+JSON.stringify(report));
+   assert.ok(report.art[0]>3&&report.art[1]<-3,'Real complementary partial Crown illustrations: '+JSON.stringify(report.art));
+   assert.deepEqual(await p.evaluate(()=>[game.over,game.won,celState().final,state11().completed.includes(26),...crownIds7.map(id=>save.owned[id])]),[true,true,true,true,1,1,1]);
+   const next=modal.getByRole('button',{name:'Continuer',exact:true});await next.scrollIntoViewIfNeeded();assert.ok(await next.isVisible());if(mobile)await next.tap();else await next.click();
+   assert.equal(await ending.count(),0);assert.deepEqual(errors,[]);
+   console.log('PASS '+name+' final victory: physically assembled Crown with seals, complementary reward cards, no horizontal clipping, reward progression preserved.');
+  }finally{await ctx.close();}
+ }
+}
+
 async function checkCrownCinemas(browser){
  for(const [name,viewport,mobile] of [['desktop',{width:1440,height:900},false],['mobile',{width:390,height:844},true],['small-landscape',{width:640,height:360},true]]){
   const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
@@ -986,7 +1027,7 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-crown-cinema-3";
+  const releaseCache="astralys-beta-local-v18-official-crown-victory-1";
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");
   assert.ok(names.includes(releaseCache),"The current official cache is installed");
   assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");
@@ -1089,6 +1130,7 @@ async function checkFinalDeckPreparation(page){
   await checkRitualBalance(browser);
   await checkCommonBack(browser);
   await checkCrownCinemas(browser);
+  await checkCrownVictory(browser);
   await checkDuelResume(browser);
   await checkInversionResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.
