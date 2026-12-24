@@ -138,6 +138,9 @@ async function checkCrownVictory(browser){
    const modal=p.locator('#overlay .modal'),ending=modal.locator('.crown-victory');
    await ending.waitFor({state:'visible'});
    assert.equal(await modal.getByRole('heading',{name:'Victoire !',exact:true}).count(),1);
+   assert.match(await modal.locator('.neantor-gift').innerText(),/\+1 500 étoiles/);
+   assert.deepEqual(await p.evaluate(()=>[save.neantorGiftV1,save.stars,state11().stars]),[true,1515,1515]);
+   assert.deepEqual(await p.evaluate(()=>{sync11();sync11();return [save.stars,state11().stars,grantNeantorGift11(state11())]}),[1515,1515,0]);
    assert.equal(await ending.locator('.crown-chunk').count(),8);assert.equal(await ending.locator('.crown-binding .crown-link').count(),4);assert.equal(await ending.locator('.crown-seals image').count(),4);
    assert.equal(await ending.locator('img[src*="R_COURONNE.svg"]').count(),0);
    for(const name of ['Couronne de la Lumière','Couronne du Firmament','Couronne astrale'])assert.equal(await modal.locator('.fusionanim .card[aria-label="'+name+'"]').count(),1);
@@ -150,13 +153,17 @@ async function checkCrownVictory(browser){
      const px=g.getImageData(0,0,192,150).data;let left=0,right=0;for(let y=0;y<150;y++)for(let x=0;x<192;x++){const k=(y*192+x)*4,v=(px[k]+px[k+1]+px[k+2])/3;if(x<96)left+=v;else right+=v;}
      return (left-right)/(96*150);
     }));
-    return {fits:el.scrollLeft===0&&el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.fusionanim .card,.crown-victory, p, h2,.portrait11')].every(inside),art};
+    const bad=[...el.querySelectorAll('.fusionanim .card,.crown-victory,p,h2,.portrait11')].filter(x=>!inside(x)).map(x=>({cls:x.className,text:x.textContent.slice(0,50),rect:x.getBoundingClientRect().toJSON()}));
+    const r=el.getBoundingClientRect();
+    return {fits:el.scrollLeft===0&&el.scrollWidth<=el.clientWidth+1&&bad.length===0&&r.left>=-1&&r.right<=innerWidth+1,art,scrollLeft:el.scrollLeft,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,modal:r.toJSON(),bad};
    });
    assert.ok(report.fits,name+' ending has no horizontal clipping: '+JSON.stringify(report));
    assert.ok(report.art[0]>3&&report.art[1]<-3,'Real complementary partial Crown illustrations: '+JSON.stringify(report.art));
    assert.deepEqual(await p.evaluate(()=>[game.over,game.won,celState().final,state11().completed.includes(26),...crownIds7.map(id=>save.owned[id])]),[true,true,true,true,1,1,1]);
    const next=modal.getByRole('button',{name:'Continuer',exact:true});await next.scrollIntoViewIfNeeded();assert.ok(await next.isVisible());if(mobile)await next.tap();else await next.click();
    assert.equal(await ending.count(),0);assert.deepEqual(errors,[]);
+   await p.reload({waitUntil:'domcontentloaded'});
+   assert.deepEqual(await p.evaluate(()=>[save.neantorGiftV1,save.stars,state11().stars]),[true,1515,1515]);
    console.log('PASS '+name+' final victory: physically assembled Crown with seals, complementary reward cards, no horizontal clipping, reward progression preserved.');
   }finally{await ctx.close();}
  }
@@ -832,6 +839,8 @@ async function checkFinalDeckPreparation(page){
        const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
        const eq=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
        const fields=["deck","owned","stars","wins","losses","unlocked","discovered","sound","celestial","prologue12","c11"];
+       if(source.c11?.completed.includes(26)&&source.neantorGiftV1!==true){source.stars+=1500;source.c11.stars+=1500;assertGift();}
+       function assertGift(){if(save.neantorGiftV1!==true)throw Error("Missing retroactive final victory gift");}
        for(const k of fields)if(!eq(save[k],source[k]))throw Error("Migration changed "+k);
        for(const [id,date] of Object.entries(source.acquiredRC2||{}))if(save.acquiredRC2?.[id]!==date)throw Error("Acquisition date changed");
        const b=save.decksV13;
@@ -1027,7 +1036,7 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-crown-victory-1";
+  const releaseCache="astralys-beta-local-v18-official-neantor-gift-1";
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");
   assert.ok(names.includes(releaseCache),"The current official cache is installed");
   assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");

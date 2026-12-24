@@ -1,0 +1,27 @@
+name: Captures victoire Astralys publiee
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/astralys-victory-capture.yml'
+      - 'v14-tests/victory-capture.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Capturer la victoire depuis l adresse publique
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CAPTURE_DIR="$RUNNER_TEMP/victory-captures" node v14-tests/victory-capture.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astralys-victoire-publiee
+          path: ${{ runner.temp }}/victory-captures
+          retention-days: 7

@@ -1051,17 +1051,20 @@ body.astral-home-bg>footer{color:#e7dfed;text-shadow:0 2px 5px #08091a}
 }
 </style><style id="crown-victory-style">
 /* Only the final campaign victory: presentation remains scrollable vertically and never wider than the phone. */
-#overlay .modal:has(.crown-victory){box-sizing:border-box;grid-template-columns:minmax(0,1fr);justify-items:stretch;overflow-x:hidden;padding:clamp(10px,4vw,20px)}
+#overlay .overlay:has(.crown-victory){grid-template-columns:minmax(0,1fr);min-width:0;width:100%;box-sizing:border-box}
+#overlay .modal:has(.crown-victory){box-sizing:border-box;width:min(100%,570px);min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr);justify-items:stretch;overflow-x:hidden;padding:clamp(10px,4vw,20px)}
+.neantor-gift{display:grid;gap:3px;justify-items:center;text-align:center;padding:12px 8px;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid #e8c67d;border-radius:10px;background:radial-gradient(ellipse at center,#60452c,#261f36);color:#ffe8b1}
+.neantor-gift span{font:800 clamp(22px,7vw,34px) Georgia,serif;color:#ffdc84;text-shadow:0 0 14px #f4bc6b66}.neantor-gift small{color:#f0d7b3;white-space:normal}
 #overlay .modal:has(.crown-victory)>*{min-width:0;max-width:100%;box-sizing:border-box}
 #overlay .modal:has(.crown-victory)>p{overflow-wrap:anywhere;white-space:normal}
 #overlay .modal:has(.crown-victory)>.portrait11{width:100%;max-width:100%;height:auto;object-fit:contain}
-#overlay .modal:has(.crown-victory) .fusionanim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;justify-items:center;align-items:stretch;width:100%;min-width:0}
+#overlay .modal:has(.crown-victory) .fusionanim{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;justify-items:center;align-items:stretch;width:100%;min-width:0;animation:none;transform:none}
 #overlay .modal:has(.crown-victory) .fusionanim .card{width:min(100%,150px);max-width:100%;min-width:0;box-sizing:border-box;margin:0}
 #overlay .modal:has(.crown-victory) .cardname{overflow-wrap:anywhere;white-space:normal}
 .crown-victory{width:100%;min-width:0;box-sizing:border-box;text-align:center;padding:clamp(6px,2vw,14px);border:1px solid #d5ad7066;border-radius:12px;background:radial-gradient(ellipse at 50% 44%,#3c285a66,#10162b 72%);gap:8px}
 .crown-victory h3,.crown-victory p{margin:0;max-width:100%;overflow-wrap:anywhere}
 .crown-victory h3{color:#ffe8b1;font:700 clamp(19px,5vw,28px) Georgia,serif}
-.crown-victory-art{position:relative;width:100%;min-width:0;aspect-ratio:1000/640;isolation:isolate}
+.crown-victory-art{position:relative;width:100%;min-width:0;aspect-ratio:1000/640;isolation:isolate;overflow:hidden;contain:paint}
 .crown-victory-art .crown-union-artifact{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .crown-victory-art .crown-physical,.crown-victory-art .crown-chunk,.crown-victory-art .crown-seal,.crown-victory-art .crown-link path{animation:none!important;opacity:1;transform:none;stroke-dashoffset:0}
 @media(min-width:620px){#overlay .modal:has(.crown-victory) .fusionanim{grid-template-columns:repeat(4,minmax(0,1fr))}}
