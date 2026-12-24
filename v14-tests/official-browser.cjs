@@ -148,11 +148,30 @@ async function checkCrownCinemas(browser){
   try{
    await p.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
    await p.waitForFunction(()=>typeof FieldFusionUI==='object');
+   // Compare the actual rendered decor of the ordinary spell cinema with both Crown scenes.
+   await setup(2);
+   await p.evaluate(()=>enqueue({kind:'magic',id:'P0',side:'p'}));
+   await p.locator('#cinema .h18backdrop .c18portrait').waitFor({state:'visible'});
+   await p.evaluate(()=>{
+    window.readCrownDecor=()=>{
+     const screen=document.querySelector('#cinema .cine-screen'),root=screen.querySelector('.h18backdrop.c18stage');
+     const props=selector=>{const el=root.querySelector(selector),c=getComputedStyle(el);return [c.backgroundImage,c.backgroundPosition,c.backgroundSize,c.display];};
+     return {shared:screen.classList.contains('h18'),portrait:props('.c18portrait'),background:props('.c18background'),oldDecor:getComputedStyle(screen,'::before').display};
+    };
+    window.referenceCrownDecor=window.readCrownDecor();
+   });
+   await p.locator('#cinema .cine-top button').click();
+   await p.locator('#cinema .cine-screen').waitFor({state:'detached'});
+   const sameDecor=()=>p.evaluate(()=>{
+    const actual=window.readCrownDecor(),first=window.referenceCrownDecor;
+    return actual.shared&&actual.oldDecor==='none'&&actual.portrait[0].startsWith('url("data:image/webp')&&JSON.stringify(actual)===JSON.stringify(first);
+   });
    // Exercise actual selected-card controls, including every legal pre-fusion size.
    for(const n of [2,3,4]){
     await setup(n);await select(n);assert.ok(await button(n).isEnabled());await action(button(n));
     await scene.waitFor({state:'visible'});
     assert.equal(await scene.locator('.crown-piece').count(),n);
+    assert.ok(await sameDecor(),name+' pre-fusion uses the same HD sanctuary as magic');
     assert.equal(await p.locator('#cinema .cine-title').innerText(),'PRÉ-FUSION ASTRALE');
     assert.match(await p.locator('#cinema .cine-sub').innerText(),new RegExp(n+' fragments'));
     const snapshot=await p.evaluate(()=>({ids:game.p.crownGroups[0],played:game.played,hand:game.p.hand.length,grave:game.p.grave.length,hidden:!game.p.revealedSup[0],hp:game.e.hp,crown:game.crown11,kind:cinemaCurrent.kind,dur:document.querySelector('#cinema .cine-screen').style.getPropertyValue('--duration')}));
@@ -169,6 +188,7 @@ async function checkCrownCinemas(browser){
    await setup(8);await select(8);assert.ok(await button(8).isEnabled());
    await action(button(8));await scene.waitFor({state:'visible'});
    assert.equal(await scene.locator('.crown-piece').count(),8);assert.equal(await scene.locator('.crown-seals img').count(),4);
+   assert.ok(await sameDecor(),name+' activation uses the same HD sanctuary as magic');
    assert.equal(await p.locator('#cinema .cine-title').innerText(),'LA COURONNE ASTRALE EST RESTAURÉE');
    const report=await scene.evaluate(async el=>{
     const images=[...el.querySelectorAll('img')];await Promise.all(images.map(i=>i.decode()));
@@ -959,7 +979,7 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-crown-cinema-1";
+  const releaseCache="astralys-beta-local-v18-official-crown-cinema-2";
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");
   assert.ok(names.includes(releaseCache),"The current official cache is installed");
   assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");
