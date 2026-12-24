@@ -101,6 +101,48 @@ async function checkCommonBack(browser){
  }
 }
 
+async function checkRitualBalance(browser){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+ try{
+  await p.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>typeof openRitual==='function');
+  const setup=async()=>p.evaluate(()=>{
+   closeModal();game=null;busy=false;save=fresh();sync11();save.sound=false;fxSpeed=0;pr12State().stage=12;
+   begin11(A11.duels[0],starter(),starter(),true);game.turn=3;game.side='p';busy=false;
+   game.p.mon=[{...unit10('M9_0',0,'atk'),born:1},null,null,null,null];
+   game.e.mon=[{...unit10('M4_3',0,'def'),born:1,equips:['NE4']},null,null,null,null];
+   game.p.hand=['M0_0'];game.p.grave=[];game.p.deck=['M0_1','M0_2','M0_3','M1_0','M1_1','M1_2','M1_3'];game.terrain='T0';
+   render();openRitual();
+  });
+  const choice=label=>p.locator('.ritual-choice').filter({hasText:label});
+  const confirm=()=>p.getByRole('button',{name:'Confirmer le sacrifice',exact:true}).click();
+  await setup();
+  assert.equal(await p.locator('.ritual-choice').count(),11);
+  assert.equal(await choice('Adaptation astrale').count(),0);
+  assert.equal(await choice('Résurrection astrale').count(),0);
+  assert.equal(await choice('Renaissance collective').count(),1);
+  await choice('Domination territoriale').click();
+  assert.ok((await p.locator('#overlay').textContent()).includes('Offrandes (0/1)'));
+  await p.locator('#overlay .ritual-unit').first().click();await p.locator('#overlay select').selectOption('T0');await confirm();
+  assert.deepEqual(await p.evaluate(()=>[game.p.mon.filter(Boolean).length,game.p.grave.length,game.domain10.remaining,game.domain10.terrain]),[0,1,3,'T0']);
+  await setup();await choice('Offrande du savoir').click();
+  assert.ok((await p.locator('#overlay').textContent()).includes('5 autres cartes du deck'));
+  await p.locator('#overlay select').selectOption('0');await confirm();
+  assert.deepEqual(await p.evaluate(()=>[game.p.hand.at(-1),game.p.deck.length,game.p.grave.length]),['M0_1',1,5]);
+  await setup();await choice('Éclipse totale').click();
+  assert.ok((await p.locator('#overlay').textContent()).includes('Offrandes (0/1)'));
+  await p.locator('#overlay .ritual-unit').first().click();await confirm();
+  assert.deepEqual(await p.evaluate(()=>[game.p.mon.filter(Boolean).length,game.p.grave.length,game.eclipse10.remaining,equipmentStats(game.e.mon[0]),terrainStats(cards.M4_3)]),[0,1,2,{atk:0,def:0},{atk:0,def:0}]);
+  const summaries=await p.evaluate(()=>['domain','eclipse','knowledge'].map(k=>AstralysHarmony183.concise({kind:'ritual',side:'p',ritualKey:k,result:RITUALS[k].label,ritualCost:RITUALS[k].cost,deckDiscarded:k==='knowledge'?5:undefined},'', '').sub));
+  assert.ok(summaries[0].includes('1 monstre sacrifié')&&summaries[1].includes('1 monstre sacrifié')&&summaries[2].includes('5 cartes au cimetière'));
+  const old=await p.evaluate(()=>AstralysHarmony183.concise({kind:'ritual',side:'p',ritualKey:'knowledge',result:'Offrande du savoir'},'','').sub);
+  assert.ok(old.includes('10 cartes au cimetière'),'Existing online referee cues retain their actual costs');
+  assert.deepEqual(errors,[]);
+  console.log('PASS mobile ritual balance: real menu, three reduced costs, removed actions, unchanged Renaissance, exact cinema descriptions and legacy cues.');
+ }finally{await ctx.close();}
+}
+
 async function checkOnlinePower(browser){
   const context=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   const page=await context.newPage();
@@ -771,7 +813,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-card-back-1";
+  const releaseCache="astralys-beta-local-v18-official-ritual-balance-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-card-back-1"),"Clean up previous common back cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-card-reader-2"),"Clean up previous reader cache");
   assert.ok(await p.evaluate(async cacheName=>{const cache=await caches.open(cacheName);return !!await cache.match(new URL("./assets/card-back-astral.webp",location.href))&&!!await cache.match(new URL("./assets/card-back-astral-horizontal.webp",location.href));},releaseCache),"Both orientations available offline");
   assert.ok(!names.includes("astralys-beta-local-v18-official-card-reader-1"),"Clean up first gold reader cache");
@@ -866,6 +909,7 @@ async function checkFinalDeckPreparation(page){
   console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
   await checkCardReader(browser);
+  await checkRitualBalance(browser);
   await checkCommonBack(browser);
   await checkDuelResume(browser);
   await checkInversionResume(browser);

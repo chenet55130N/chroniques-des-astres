@@ -16,7 +16,9 @@ const original=JSON.stringify(save);
 const monsters=C11.cards.filter(c=>c.type==="monster"&&c.tier===0&&c.stars?.length&&fusionCards.some(f=>f.f===c.f&&f.atk>c.atk));
 assert.ok(monsters.length>=5);
 const rituals=Object.keys(RITUALS),pacts=C11.cards.filter(c=>isPact10(c.id)).map(c=>c.id);
-assert.equal(rituals.length,13);assert.equal(pacts.length,11);
+assert.equal(rituals.length,11);assert.equal(pacts.length,11);
+assert.deepEqual(rituals.sort(),["vital","heal","echo","rage","breath","rebirth","knowledge","domain","time","eclipse","awakening"].sort());
+assert.equal(RITUALS.domain.cost,1);assert.equal(RITUALS.eclipse.cost,1);assert.equal(KNOWLEDGE_DISCARD10,5);
 const counts={ritual:{},pact:{}};
 const sideState=s=>JSON.stringify([game[s].hp,game[s].hand,game[s].grave,game[s].deck,game[s].mon,game[s].sup]);
 function scenario(s,t){
@@ -38,7 +40,6 @@ for(let t=0;t<1500;t++){
  if(k==="rebirth"){p.mon=[p.mon[0],null,null,null,null];p.grave.push(pacts[1]);}
  let src=ritualSources(s).slice(0,RITUALS[k].cost),target=null,amount=0,stat=t%3?"atk":"def";
  if(k==="vital"){target=0;amount=Math.min(100+(t%1900),p.hp-1);}
- if(k==="revive")target=0;
  if(k==="knowledge")target=0;
  if(k==="domain")target=game.terrain;
  if(k==="awakening"){target=2;src=[0,1];}
@@ -54,16 +55,63 @@ for(let t=0;t<1500;t++){
  assert.equal(applyRitual(s,k,src,target,amount,stat),true,"valid ritual rejected "+k);
  if(k==="vital")assert.equal(p.hp,hp-amount);
  if(k==="heal")assert.equal(p.hp,Math.min(8000,hp+1000));
- if(k==="knowledge"){assert.equal(p.hand.length,hand+1);assert.equal(p.deck.length,deck-11);assert.equal(p.grave.length,grave+10);}
- if(k==="echo"||k==="revive")assert.equal(p.hand.length,hand+1);
+ if(k==="knowledge"){assert.equal(p.hand.length,hand+1);assert.equal(p.deck.length,deck-6);assert.equal(p.grave.length,grave+5);}
+ if(k==="echo")assert.equal(p.hand.length,hand+1);
  if(k==="rebirth")assert.equal(p.mon.filter(Boolean).length,4);
- if(k==="adapt"||k==="time")assert.equal(p.hand.length,0);
+ if(k==="domain"||k==="eclipse"){assert.equal(p.mon.filter(Boolean).length,2);assert.equal(p.grave.length,grave+1);assert.equal(game[k==="domain"?"domain10":"eclipse10"].remaining,k==="domain"?3:2);}
+ if(k==="time")assert.equal(p.hand.length,0);
  assert.ok(p.hp>0&&p.hp<=8000);
  const after=sideState(s);
  assert.equal(applyRitual(s,k,src,target,amount,stat),false,"second ritual accepted "+k);
  assert.equal(sideState(s),after);
  counts.ritual[k]=(counts.ritual[k]||0)+1;
 }
+for(const s of ["p","e"]){
+ for(const k of ["adapt","revive"]){
+  const p=scenario(s,1),before=sideState(s);
+  assert.equal(ritualPossible(s,k),false);assert.equal(applyRitual(s,k,k==="adapt"?[]:[0,1],0),false);
+  assert.equal(sideState(s),before);
+ }
+ for(const size of [5,6,7,11]){
+  const p=scenario(s,2);p.deck=p.deck.slice(0,size);
+  const old=sideState(s),selected=p.deck[0],n=p.grave.length;
+  assert.equal(ritualPossible(s,"knowledge"),size>=6);
+  assert.equal(applyRitual(s,"knowledge",[],0),size>=6);
+  if(size>=6){assert.equal(p.hand.at(-1),selected);assert.equal(p.grave.length,n+5);assert.equal(p.deck.length,size-6);}
+  else assert.equal(sideState(s),old);
+ }
+ for(const k of ["domain","eclipse"]){
+  const p=scenario(s,3);p.mon=[p.mon[0],null,null,null,null];
+  assert.ok(ritualPossible(s,k));const old=sideState(s);
+  assert.equal(applyRitual(s,k,[],k==="domain"?game.terrain:null),false);assert.equal(sideState(s),old);
+  assert.equal(applyRitual(s,k,[0],k==="domain"?game.terrain:null),true);assert.ok(p.mon.every(m=>!m));
+ }
+}
+// Tactical AI exercises the new costs rather than keeping the obsolete two-monster/ten-card thresholds.
+function aiFixture(){
+ const p=scenario("e",5);game.i=4;game.terrain=null;p.hp=6000;p.grave=[];p.hand=["M9_0"];p.deck=Array(20).fill("M9_0");
+ p.mon=[{...unit10("M9_0"),born:1},null,null,null,null];
+ game.p.mon=[{...unit10("M8_1"),born:1},null,null,null,null];return p;
+}
+{
+ const p=aiFixture();game.terrain="T0";
+ p.mon[1]=unit10("M4_3");p.mon[2]=unit10("M4_3");
+ assert.equal(ritualSources("e").length,1);aiRitual();
+ assert.equal(game.domain10?.remaining,3);assert.equal(p.mon[0],null);
+}
+{
+ const p=aiFixture();game.p.mon=[{...unit10("M2_1"),equips:["V11E0"]},{...unit10("M3_1"),equips:["V11E0"]},null,null,null];
+ aiRitual();assert.equal(game.eclipse10?.remaining,2);assert.equal(p.mon[0],null);
+}
+{
+ const p=aiFixture();p.mon.fill(null);p.deck=["M0_4",...Array(14).fill("M9_0")];
+ assert.ok(cards["M0_4"].atk>=2800);aiRitual();assert.equal(p.deck.length,9);assert.equal(p.grave.length,5);assert.equal(p.hand.at(-1),"M0_4");
+}
+console.log("PASS AI actions: domination, eclipse and knowledge use reduced costs.");
+// An adaptation already active in a saved duel is still honored, but cannot be activated again.
+scenario("p",4);game.astral94={owner:"p",phase:"active",extra:0,remaining:2,createdTurn:1};
+assert.equal(ritualPossible("p","adapt"),false);assert.ok(astralActive94("p"));
+console.log("PASS rebalanced rituals: 11 active; retired actions blocked; exact 5-card and one-monster costs; legacy adaptation survives.");
 for(let t=0;t<1500;t++){
  const s=t%2?"p":"e",id=pacts[t%pacts.length],p=scenario(s,t),o=game[other(s)];
  const another=pacts[(t+1)%pacts.length];p.hand=[id,another,monsters[t%monsters.length].id];
