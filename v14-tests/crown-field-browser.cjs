@@ -59,10 +59,18 @@ const assert=require("node:assert/strict");
     assert.match(await slot('sup',0).innerText(),/3 fragments/);
     await page.reload({waitUntil:'domcontentloaded'});
     assert.deepEqual(await page.evaluate(()=>[AstralysFieldFusion.members(game.p,0),game.p.hand]),[['R_AUBE','R_MIRAGES','R_LUNE'],['R_TEMPETE','R_ETERNITE']]);
+    // Reload restores the animation preference; explicitly exercise the new cinematic after a grouped-fragment reload.
+    await page.evaluate(()=>{fxSpeed=1;});
     await stepTurn();await button('Fusionner').click();
     for(const i of [0,1])await slot('sup',i).click();
     for(const i of [0,1])await hand(i).click();
-    await button('Activer la Couronne').click();await modal().getByRole('button',{name:'Reprendre le combat'}).click();
+    await button('Activer la Couronne').click();
+    const crownScene=page.locator('#cinema .crown-final');
+    await crownScene.waitFor({state:'visible'});
+    assert.equal(await crownScene.locator('.crown-piece').count(),8);
+    assert.deepEqual(await page.evaluate(()=>[game.crown11,game.e.hp,game.over,game.p.sup.filter(Boolean).length,game.p.hand.length]),[true,8000,false,0,0]);
+    await page.locator('#cinema .cine-top button').click();
+    await crownScene.waitFor({state:'detached'});
 
     await seed('broken');await button('Fusionner').click();
     for(const i of [0,1])await slot('sup',i).click();
