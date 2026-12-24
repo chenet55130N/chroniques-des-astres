@@ -161,9 +161,13 @@ async function checkCrownVictory(browser){
      return (left-right)/(96*150);
     }));
     const items=[...el.querySelectorAll('.fusionanim .card,.crown-victory,p,h2,.portrait11')].map(x=>({cls:x.className,text:x.textContent.slice(0,50),rect:x.getBoundingClientRect().toJSON()}));
-    const bad=items.filter(x=>!inside(x.rect));
+    // Collapsed duel-report details intentionally have no rendered box. Check every rendered element,
+    // and separately require all victory cards, heading, crown and gift to have visible geometry.
+    const bad=items.filter(x=>x.rect.width>0&&x.rect.height>0&&!inside(x.rect));
+    const required=[...el.querySelectorAll('.fusionanim .card,.crown-victory,.neantor-gift,h2,.portrait11')];
+    const missing=required.filter(x=>!inside(x.getBoundingClientRect())).map(x=>x.className||x.tagName);
     const r=el.getBoundingClientRect();
-    return {fits:el.scrollLeft===0&&el.scrollWidth<=el.clientWidth+1&&bad.length===0&&r.left>=-1&&r.right<=innerWidth+1,art,scrollLeft:el.scrollLeft,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,modal:r.toJSON(),bad};
+    return {fits:el.scrollLeft===0&&el.scrollWidth<=el.clientWidth+1&&bad.length===0&&missing.length===0&&r.left>=-1&&r.right<=innerWidth+1,art,scrollLeft:el.scrollLeft,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,modal:r.toJSON(),bad,missing};
    });
    assert.ok(report.fits,name+' ending has no horizontal clipping: '+JSON.stringify(report));
    assert.ok(report.art[0]>3&&report.art[1]<-3,'Real complementary partial Crown illustrations: '+JSON.stringify(report.art));
