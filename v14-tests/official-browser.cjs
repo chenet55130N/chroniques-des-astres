@@ -187,13 +187,20 @@ async function checkCrownCinemas(browser){
    }
    await setup(8);await select(8);assert.ok(await button(8).isEnabled());
    await action(button(8));await scene.waitFor({state:'visible'});
-   assert.equal(await scene.locator('.crown-piece').count(),8);assert.equal(await scene.locator('.crown-seals img').count(),4);
+   assert.equal(await scene.locator('.crown-piece').count(),8);assert.equal(await scene.locator('.crown-seals image').count(),4);
+   assert.equal(await scene.locator('.crown-chunk').count(),8,'Eight separate material sections');
+   assert.equal(await scene.locator('.crown-binding .crown-link').count(),4,'Four seals hold the crown together');
+   assert.equal(await scene.locator('.crown-relic').count(),0,'No rectangular crown illustration');
+   assert.equal(await scene.locator('.crown-metal[clip-path="url(#crownShapeM)"]').count(),8,'The actual artwork is shown through its physical silhouette');
    assert.ok(await sameDecor(),name+' activation uses the same HD sanctuary as magic');
    assert.equal(await p.locator('#cinema .cine-title').innerText(),'LA COURONNE ASTRALE EST RESTAURÉE');
    const report=await scene.evaluate(async el=>{
     const images=[...el.querySelectorAll('img')];await Promise.all(images.map(i=>i.decode()));
+    const svgUrls=[...new Set([...el.querySelectorAll('svg image')].map(i=>i.getAttribute('href')))];
+    if(svgUrls.length!==5)throw Error('Missing crown or seals artwork');
+    await Promise.all(svgUrls.map(src=>{const img=new Image();img.src=src;return img.decode();}));
     const inside=selector=>{const b=el.querySelector(selector).getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1};
-    return {decoded:images.every(i=>i.naturalWidth>0),fits:inside('.crown-seals')&&inside('.crown-enemy')&&inside('.crown-orbit'),dur:el.closest('.cine-screen').style.getPropertyValue('--duration'),hp:el.querySelector('.crown-mortal').textContent};
+    return {decoded:images.every(i=>i.naturalWidth>0),fits:inside('.crown-seals')&&inside('.crown-union-artifact')&&inside('.crown-enemy')&&inside('.crown-orbit'),dur:el.closest('.cine-screen').style.getPropertyValue('--duration'),hp:el.querySelector('.crown-mortal').textContent};
    });
    assert.ok(report.decoded&&report.fits,JSON.stringify(report));assert.equal(report.dur,'5600ms');assert.match(report.hp,/8\s*000 PV/);
    assert.deepEqual(await p.evaluate(()=>({activated:game.crown11,hp:game.e.hp,count:game.metrics11.crownActivations,remaining:game.p.hand.length+game.p.sup.filter(Boolean).length,grave:game.p.grave.length,played:game.played,kind:cinemaCurrent.kind})),{activated:true,hp:8000,count:1,remaining:0,grave:0,played:true,kind:'crownActivate'});
@@ -979,7 +986,7 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-crown-cinema-2";
+  const releaseCache="astralys-beta-local-v18-official-crown-cinema-3";
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");
   assert.ok(names.includes(releaseCache),"The current official cache is installed");
   assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");

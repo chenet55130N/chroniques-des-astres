@@ -998,7 +998,7 @@ body.astral-home-bg>footer{color:#e7dfed;text-shadow:0 2px 5px #08091a}
 .crown-cinematic .cine-title{font-size:clamp(17px,3.8vw,40px);letter-spacing:.055em;text-shadow:0 2px 6px #030510,0 0 18px #f4c77c}
 .crown-cinematic .cine-sub{font-size:clamp(12px,2.5vw,19px);border:1px solid #b9985e;border-radius:8px;background:linear-gradient(90deg,#12182b,#36274e,#12182b);padding:clamp(4px,1vh,10px)}
 .crown-scene{position:relative;z-index:2;min-height:0;height:100%;width:min(100%,1000px);margin:auto;display:grid;grid-template-rows:minmax(0,1fr);align-items:center;overflow:hidden}
-.crown-scene.crown-final{grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(4px,1vh,10px)}
+.crown-scene.crown-final{grid-template-rows:minmax(0,1fr) auto;gap:clamp(4px,1vh,10px)}
 .crown-orbit{position:relative;align-self:stretch;min-height:0;isolation:isolate;overflow:hidden}
 .crown-halo,.crown-flare,.crown-wave{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);pointer-events:none;border-radius:50%}
 .crown-halo{width:min(80%,70vh);aspect-ratio:1;border:1px solid #bc9ae66b;box-shadow:0 0 28px #eac5fa4d,inset 0 0 42px #9564d648;background:repeating-radial-gradient(circle,transparent 0 17%,#eac88a38 17.4% 17.9%,transparent 18.1% 25%);opacity:.8}
@@ -1007,13 +1007,19 @@ body.astral-home-bg>footer{color:#e7dfed;text-shadow:0 2px 5px #08091a}
 .crown-piece img{display:block;width:100%;height:100%;object-fit:cover}
 .crown-flare{z-index:3;width:min(34%,28vh);aspect-ratio:1;background:radial-gradient(circle,#fffbe9 0%,#ffd486a0 22%,#bb93e652 47%,transparent 70%);animation:crown-flare var(--duration) ease both}
 .crown-wave{z-index:4;width:min(82%,52vh);aspect-ratio:1;border:3px solid #ffdc8c;box-shadow:0 0 22px #ffc55ba0,inset 0 0 15px #fdcf8455;animation:crown-wave var(--duration) ease-out both}
-.crown-merged,.crown-relic{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);animation:crown-result var(--duration) ease-out both;filter:drop-shadow(0 0 15px #ffd78b80)}
+.crown-merged{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);animation:crown-result var(--duration) ease-out both;filter:drop-shadow(0 0 15px #ffd78b80)}
 .crown-merged{display:grid;justify-items:center;gap:6px;color:#ffe9b2;text-align:center;width:min(34vw,36vh,200px)}
 .crown-merged .cine-back{width:100%;aspect-ratio:2/3;border:1px solid #e3c484;border-radius:9px}
-.crown-relic{height:88%;max-width:64%;object-fit:contain}
-.crown-seals{display:flex;justify-content:center;align-items:center;gap:clamp(7px,4vw,36px);text-align:center;z-index:4}
-.crown-seals>div{display:grid;justify-items:center;gap:2px;color:#ffe9b6;font-size:clamp(10px,2.1vw,14px);animation:crown-seals var(--duration) ease both}
-.crown-seals img{display:block;width:min(13vw,11vh,68px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 0 8px #f8cb73)}
+.crown-union-artifact{position:absolute;inset:0;width:100%;height:100%;z-index:3;overflow:visible;pointer-events:none}
+.crown-physical{animation:crown-materialize var(--duration) ease both;filter:drop-shadow(0 0 10px #ffd78b96)}
+.crown-chunk{animation:crown-assemble var(--duration) cubic-bezier(.27,.75,.32,1) both}
+.crown-seal{animation:crown-seals var(--duration) ease both}
+.crown-seal-aura{fill:var(--seal-light);opacity:.2;filter:blur(8px)}
+.crown-seal-ring{fill:none;stroke:var(--seal-light);stroke-width:3;filter:drop-shadow(0 0 5px var(--seal-light))}
+.crown-seals text{font:700 29px Georgia,serif;fill:#fff1c8;stroke:#0b0d1b;stroke-width:5;paint-order:stroke;letter-spacing:1px}
+.crown-link path{stroke-linecap:round;stroke-dasharray:1;animation:crown-bind var(--duration) ease both}
+.crown-link-glow{stroke:var(--seal-light);stroke-width:11;filter:drop-shadow(0 0 9px var(--seal-light))}
+.crown-link-core{stroke:#fff8df;stroke-width:3.5;filter:drop-shadow(0 0 4px var(--seal-light))}
 .crown-enemy{display:flex;align-items:center;justify-content:center;gap:10px;justify-self:center;z-index:4;color:#ffeec5;background:#0b1125d9;border:1px solid #d5ad70;border-radius:8px;padding:4px 16px;box-shadow:0 0 20px #c28beb55}
 .crown-enemy img{width:min(13vw,12vh,60px);aspect-ratio:1;object-fit:cover;border-radius:5px;border:1px solid #bd9a65}
 .crown-enemy strong{font:700 clamp(11px,2vw,17px) Georgia,serif;letter-spacing:.12em}
@@ -1025,19 +1031,23 @@ body.astral-home-bg>footer{color:#e7dfed;text-shadow:0 2px 5px #08091a}
 @keyframes crown-flare{0%,30%,100%{opacity:0;transform:translate(-50%,-50%) scale(.3)} 52%{opacity:.9;transform:translate(-50%,-50%) scale(1.7)} 72%{opacity:.15;transform:translate(-50%,-50%) scale(2)}}
 @keyframes crown-result{0%,45%{opacity:0;transform:translate(-50%,-50%) scale(.65)} 65%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 @keyframes crown-wave{0%,60%{opacity:0;transform:translate(-50%,-50%) scale(.18)} 68%{opacity:.8} 93%,100%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}}
-@keyframes crown-seals{0%,10%{opacity:.35;filter:brightness(.65)} 40%,100%{opacity:1;filter:brightness(1.16)}}
+@keyframes crown-seals{0%,23%{opacity:0} 35%{opacity:.8} 56%,100%{opacity:1}}
+@keyframes crown-materialize{0%,42%{opacity:0} 62%,100%{opacity:1}}
+@keyframes crown-assemble{0%,44%{transform:translate(var(--dx),var(--dy))} 70%,100%{transform:translate(0,0)}}
+@keyframes crown-bind{0%,40%{opacity:0;stroke-dashoffset:1} 60%,100%{opacity:1;stroke-dashoffset:0}}
 @keyframes crown-infinity{0%,68%{opacity:1;transform:scale(1)} 80%,100%{opacity:0;transform:scale(1.3)}}
 @keyframes crown-mortal{0%,73%{opacity:0;transform:scale(.8)} 86%,100%{opacity:1;transform:scale(1)}}
 @media (orientation:landscape) and (max-height:500px){
  .crown-cinematic .cine-title{font-size:16px}.crown-cinematic .cine-sub{font-size:12px;padding:4px}
- .crown-final{grid-template-rows:auto minmax(0,1fr) auto!important;gap:2px!important}
- .crown-seals img{width:min(10vh,42px)}.crown-seals>div{font-size:10px}.crown-enemy img{width:30px}
+ .crown-final{grid-template-rows:minmax(0,1fr) auto!important;gap:2px!important}
+ .crown-enemy img{width:30px}
  .crown-hp{font-size:20px}.crown-enemy{padding:2px 10px}.crown-piece{width:min(13.5vh,80px)}
  .crown-partial .crown-piece{width:27vh}.crown-merged{width:26vh;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){
  .crown-piece,.crown-flare,.crown-wave,.crown-infinity{animation:none!important;visibility:hidden}
- .crown-merged,.crown-relic,.crown-seals>div,.crown-mortal{animation:none!important;opacity:1;filter:none}
+ .crown-merged,.crown-physical,.crown-seal,.crown-chunk,.crown-link path,.crown-mortal{animation:none!important;opacity:1;filter:none}
+ .crown-chunk{transform:none}.crown-link path{stroke-dashoffset:0}
 }
 </style></head><body><header><div><div class="brand">ASTRALYS</div><div class="sub">LA COURONNE BRISÉE • V18.3</div></div><nav id="nav"></nav></header><main id="app"></main><div id="overlay"></div><div id="cinema" aria-live="polite"></div><footer>Jeu original indépendant • sauvegarde locale • jouable hors connexion</footer><script src="./v13/domain/ai/mirror-profile.js"></script><script src="./v13/presentation/cinema/timing.js"></script><script src="./v13/domain/campaign/filter.js"></script><script src="./v13/domain/combat/outcome.js"></script><script src="./v13/domain/combat/rules.js"></script><script src="./v13/domain/economy/packs.js"></script><script src="./v13/domain/economy/rewards.js"></script><script src="./v13/presentation/cinema/render.js"></script><script src="./v13/presentation/cinema/celestial18.js"></script><script src="./v13/presentation/cinema/harmony183.js"></script><script src="./v13/domain/ai/personalities.js"></script><script src="./v13/domain/ai/deck-balance.js"></script><script src="./v13/domain/combat/fusion-lab.js"></script><script src="./v13/domain/campaign/trials.js"></script><script src="./v13/domain/campaign/trial-decks.js"></script><script src="./v13/infrastructure/storage/duel-checkpoint.js"></script><script src="./v13/domain/combat/field-fusion.js"></script><script src="./v13/core.js"></script><script src="./v13/infrastructure/storage/backup.js"></script><script src="./v13/infrastructure/storage/integrate.js"></script><script src="./v13/infrastructure/storage/recovery.js"></script><script src="./v13/presentation/storage/recovery-ui.js"></script><script src="./v13/domain/decks/book.js"></script><script src="./v13/domain/decks/analyzer.js"></script><script src="./v13/presentation/decks/manager.js"></script><script src="./v13/presentation/combat/preview.js"></script><script src="./v13/domain/combat/history.js"></script><script src="./v13/presentation/combat/history-ui.js"></script><script src="./v13/domain/economy/recycling.js"></script><script src="./v13/presentation/economy/recycling-ui.js"></script><script src="./v13/presentation/combat/fusion-lab-ui.js"></script><script src="./v13/domain/campaign/route.js"></script><script src="./v13/presentation/campaign/route-ui.js"></script><script src="./v13/domain/campaign/trial-runtime.js"></script><script src="./v13/presentation/campaign/trial-ui.js"></script><script src="./v13/presentation/home/dashboard.js"></script><script src="./v13/domain/decks/performance.js"></script><script src="./v13/presentation/decks/performance-ui.js"></script><script src="./v13/domain/combat/duel-report.js"></script><script src="./v13/presentation/combat/duel-report-ui.js"></script><script src="./v13/domain/campaign/tournament.js"></script><script src="./v13/presentation/campaign/tournament-ui.js"></script><script src="./v13/presentation/combat/field-fusion-ui.js"></script><script src="./v13/domain/profile/player.js"></script><script src="./v13/presentation/home/profile-ui.js"></script><script>if(location.protocol!=="file:" && "serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Mode hors connexion indisponible",e));}</script><div hidden aria-label="Version de test" style="position:fixed;top:2px;right:4px;z-index:999999;pointer-events:none;background:#573c13;color:#fff4ce;font:700 10px/1.5 system-ui;padding:1px 5px;border-radius:4px">V18.3 · TEST HARMONISATION</div><script id="pr12-portrait-sync">
 (()=>{const mq=window.matchMedia?.('(orientation:portrait)');if(!mq)return;let expanded=false,lastKey='';
