@@ -144,16 +144,24 @@ async function checkCrownVictory(browser){
    assert.equal(await ending.locator('.crown-chunk').count(),8);assert.equal(await ending.locator('.crown-binding .crown-link').count(),4);assert.equal(await ending.locator('.crown-seals image').count(),4);
    assert.equal(await ending.locator('img[src*="R_COURONNE.svg"]').count(),0);
    for(const name of ['Couronne de la Lumière','Couronne du Firmament','Couronne astrale'])assert.equal(await modal.locator('.fusionanim .card[aria-label="'+name+'"]').count(),1);
-   const report=await modal.evaluate(async el=>{
+   // Wait for the result/duel report transition and font layout before measuring horizontal fit.
+   await modal.evaluate(async el=>{
     const images=[...el.querySelectorAll('img')];await Promise.all(images.map(img=>img.decode()));
-    const inside=x=>{const a=x.getBoundingClientRect(),b=el.getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1&&a.width>0};
+    await document.fonts.ready;
+    await Promise.all(el.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect?.getTiming().iterations)&&Number.isFinite(a.effect?.getTiming().duration)).map(a=>a.finished.catch(()=>{})));
+   });
+   await p.waitForTimeout(300);
+   const report=await modal.evaluate(async el=>{
+    const b=el.getBoundingClientRect();
+    const inside=a=>a.left>=b.left-1&&a.right<=b.right+1&&a.width>0;
     const art=await Promise.all(['R_LUMIERE.svg','R_FIRMAMENT.svg'].map(async file=>{
      const image=new Image();image.src='./assets/'+file;await image.decode();
      const canvas=document.createElement('canvas');canvas.width=192;canvas.height=150;const g=canvas.getContext('2d');g.drawImage(image,0,0,192,150);
      const px=g.getImageData(0,0,192,150).data;let left=0,right=0;for(let y=0;y<150;y++)for(let x=0;x<192;x++){const k=(y*192+x)*4,v=(px[k]+px[k+1]+px[k+2])/3;if(x<96)left+=v;else right+=v;}
      return (left-right)/(96*150);
     }));
-    const bad=[...el.querySelectorAll('.fusionanim .card,.crown-victory,p,h2,.portrait11')].filter(x=>!inside(x)).map(x=>({cls:x.className,text:x.textContent.slice(0,50),rect:x.getBoundingClientRect().toJSON()}));
+    const items=[...el.querySelectorAll('.fusionanim .card,.crown-victory,p,h2,.portrait11')].map(x=>({cls:x.className,text:x.textContent.slice(0,50),rect:x.getBoundingClientRect().toJSON()}));
+    const bad=items.filter(x=>!inside(x.rect));
     const r=el.getBoundingClientRect();
     return {fits:el.scrollLeft===0&&el.scrollWidth<=el.clientWidth+1&&bad.length===0&&r.left>=-1&&r.right<=innerWidth+1,art,scrollLeft:el.scrollLeft,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,modal:r.toJSON(),bad};
    });
