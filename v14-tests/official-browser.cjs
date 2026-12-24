@@ -540,9 +540,15 @@ async function checkFinalDeckPreparation(page){
   const battle=await page.evaluate(()=>({
     id:game?.d11.id,terrain:game?.terrain,active:save.deck,fragments:relicIds11,
     cards:game?.p.deck.concat(game.p.hand),
+    enemy:game?.e.deck.concat(game.e.hand),
   }));
   assert.equal(battle.id,26);
   assert.equal(battle.terrain,"T4");
+  assert.equal(battle.enemy.length,50);
+  assert.equal(battle.enemy.filter(id=>id==='P2').length,0,'Néantor has no Éclat purificateur');
+  assert.equal(battle.enemy.filter(id=>id==='X1').length,3,'Néantor keeps 50 cards with Murs de lumière');
+  assert.equal(battle.enemy.filter(id=>id==='P3').length,1,'Orage primordial remains available');
+
   assert.deepEqual(battle.active,active);
   assert.deepEqual(battle.cards.sort(),active.filter((_,i)=>!excluded.includes(i)).concat(battle.fragments).sort());
   const checkpoint=await page.evaluate(duelState);
