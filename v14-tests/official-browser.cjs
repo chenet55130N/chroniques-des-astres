@@ -5,6 +5,73 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
 
 function duelState(){return {duel:JSON.parse(JSON.stringify(game)),history:v133HistoryRows(),wins:save.wins,losses:save.losses};}
 
+async function checkMarketReader(browser,base=origin+'/astralys-beta/'){
+ for(const [name,viewport,mobile] of [['mobile',{width:390,height:844},true],['small',{width:320,height:640},true],['landscape',{width:844,height:390},true],['desktop',{width:1440,height:900},false]]){
+  const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+  const action=async locator=>mobile?locator.tap():locator.click();
+  try{
+   await p.goto(base,{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>typeof openMarket11==='function');
+   await p.evaluate(()=>{closeModal();game=null;busy=false;save=fresh();sync11();save.sound=false;pr12State().stage=12;celState().seen=true;save.c11.completed=Array.from({length:26},(_,i)=>i);save.c11.fragments=255;save.c11.stars=500;sync11();screen='home';render();});
+   const cover=p.locator('#astral-home-cover button');
+   if(await cover.isVisible())await action(cover.first());
+   await action(p.locator('#astral-header-stars'));
+   const market=p.locator('.market126:not(.marketCart126)');
+   await market.waitFor({state:'visible'});
+   const details=market.locator('.marketFilters126');
+   if(!(await details.evaluate(el=>el.open)))await action(details.locator('summary'));
+   await details.locator('select').first().selectOption('Pacte');
+   const thumbs=p.locator('button[data-market-inspect]');
+   assert.equal(await thumbs.count(),11);
+   const report=await p.evaluate(()=>{
+    const lum=rgb=>{const [r,g,b]=rgb.match(/[\d.]+/g).slice(0,3).map(n=>Number(n)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b;};
+    return Array.from(document.querySelectorAll('.marketInspect126')).map(btn=>{
+     const title=btn.querySelector('.cardname'),card=btn.querySelector('.card'),kind=btn.querySelector('.kind'),numbers=btn.querySelector('.numbers'),color=getComputedStyle(title).color,range=document.createRange();range.selectNodeContents(title);
+     const t=range.getBoundingClientRect(),b=title.getBoundingClientRect(),c=card.getBoundingClientRect();
+     return {id:btn.dataset.marketInspect,name:title.textContent,ratio:(lum(color)+.05)/(lum('rgb(57,32,77)')+.05),kindRatio:(lum(getComputedStyle(kind).color)+.05)/(lum('rgb(57,32,77)')+.05),numbersRatio:(lum(getComputedStyle(numbers).color)+.05)/(lum('rgb(57,32,77)')+.05),fits:t.left>=c.left-1&&t.right<=c.right+1&&t.bottom<=b.bottom+1,noClip:title.scrollHeight<=title.clientHeight+1,hint:btn.textContent.includes('Lire la carte')};
+    });
+   });
+   for(const a of report){assert.ok(a.ratio>=4.5&&a.kindRatio>=4.5&&a.numbersRatio>=4.5&&a.fits&&a.noClip&&a.hint,JSON.stringify({name,...a}));}
+   // Open a late result via the actual native card button, not purchase.
+   const trigger=market.locator('button[data-market-inspect="K04"]');
+   await trigger.scrollIntoViewIfNeeded();
+   const snapshot=()=>p.evaluate(()=>({stars:state11().stars,owned:JSON.stringify(state11().economy.owned),cart:JSON.stringify(marketCartRead126()),filter:market126.type,sort:market126.sort,page:market126.page,search:marketFilter11,open:document.querySelector('.marketFilters126')?.open,scroll:document.querySelector('#overlay .modal')?.scrollTop}));
+   const before=await snapshot();
+   if(mobile)await trigger.tap();else{await trigger.focus();await trigger.press('Enter');}
+   const card=p.locator('.card-reader');
+   await card.waitFor({state:'visible'});
+   assert.equal(await card.locator('.reader-name').innerText(),'Transfert de puissance');
+   assert.match(await card.locator('.reader-effect').innerText(),/Transfère toute l’ATK ou DEF/);
+   assert.equal(await p.locator('.marketConfirm126').count(),0);
+   assert.ok(await p.evaluate(()=>{const el=document.querySelector('#overlay .modal');return el.scrollWidth<=el.clientWidth+1;}));
+   // Header back and original bottom return both route to the filtered market.
+   await action(p.getByRole('button',{name:'Retour en haut'}));
+   await market.waitFor({state:'visible'});
+   const after=await snapshot();assert.deepEqual({...after,scroll:before.scroll},before);
+   assert.ok(Math.abs(after.scroll-before.scroll)<=3,JSON.stringify({name,before:before.scroll,after:after.scroll}));
+   await action(trigger);
+   await action(p.getByRole('button',{name:'Retour au marché',exact:true}));
+   assert.equal(await thumbs.count(),11);
+   // Inspect any other available category, and keep search text exactly.
+   await details.locator('select').first().selectOption('');
+   await market.locator('#marketSearch11').fill('Jardin suspendu');
+   const terrain=market.locator('button[data-market-inspect="T0"]');
+   await action(terrain);
+   assert.equal(await card.locator('.reader-name').innerText(),'Jardin suspendu');
+   assert.match(await card.locator('.reader-effect').innerText(),/Favorise/);
+   await action(p.getByRole('button',{name:'Retour en haut'}));
+   assert.equal(await market.locator('#marketSearch11').inputValue(),'Jardin suspendu');
+   // Market buy remains a separate confirmation, no purchase during inspection.
+   await action(market.locator('.marketItem126 .marketBuy126').first());
+   await p.locator('.marketConfirm126').waitFor({state:'visible'});
+   assert.equal(await p.evaluate(()=>state11().stars),before.stars);
+   assert.deepEqual(errors,[]);
+   console.log('PASS market reader '+name+': 11 pact names, contrast, keyboard/touch, full effect, filter/search/scroll, no purchase, buy confirmation');
+  }finally{await ctx.close();}
+ }
+}
+
 async function checkCardReader(browser){
  for(const [name,viewport,mobile] of [['desktop',{width:1440,height:900},false],['mobile',{width:390,height:844},true],['small',{width:320,height:640},true],['landscape',{width:844,height:390},true]]){
   const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
@@ -819,7 +886,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-neantor-deck-1";
+  const releaseCache="astralys-beta-local-v18-official-market-reader-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");
   assert.ok(names.includes(releaseCache),"The current official cache is installed");
   assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-card-back-1"),"Clean up previous common back cache");
@@ -917,6 +985,7 @@ async function checkFinalDeckPreparation(page){
   console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
   await checkCardReader(browser);
+  await checkMarketReader(browser);
   await checkRitualBalance(browser);
   await checkCommonBack(browser);
   await checkDuelResume(browser);

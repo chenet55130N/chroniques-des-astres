@@ -1607,10 +1607,27 @@ function marketCartPurchase126(){
  render();openMarket11(p.count+' carte'+(p.count===1?'':'s')+' achetée'+(p.count===1?'':'s')+' · −'+p.total+' étoiles');return true;
 }
 
+let marketInspectReturn126=null;
+function inspectMarketCard126(id){
+ const c=cards[id],modal=$('overlay')?.querySelector('.modal'),market=modal?.querySelector('.market126:not(.marketCart126)');
+ if(!c||!market)return;
+ marketInspectReturn126={id,scroll:modal.scrollTop,filters:market.querySelector('.marketFilters126')?.open??false,feedback:market.querySelector('.marketFeedback126')?.textContent||''};
+ showModal('<div class="marketReader126">'+cardReaderHTML(id)+'<button type="button" class="marketReturn126" onclick="returnMarketCard126()">Retour au marché</button></div>');
+}
+function returnMarketCard126(){
+ const state=marketInspectReturn126;marketInspectReturn126=null;
+ openMarket11(state?.feedback||'');
+ if(!state)return;
+ const modal=$('overlay')?.querySelector('.modal'),filters=modal?.querySelector('.marketFilters126');
+ if(filters)filters.open=state.filters;
+ const trigger=Array.from(modal?.querySelectorAll('[data-market-inspect]')||[]).find(el=>el.dataset.marketInspect===state.id);
+ if(trigger)trigger.focus({preventScroll:true});
+ if(modal)modal.scrollTop=state.scroll;
+}
 function marketResultsHTML126(s){
  const p=marketPage126(s);
  const pager='<div class="marketPager126"><button onclick="marketMove126(-1)" '+(!market126.page?'disabled':'')+'>Précédent</button><small>'+p.count+' carte'+(p.count===1?'':'s')+' · '+(market126.page+1)+'/'+p.pages+'</small><button onclick="marketMove126(1)" '+(market126.page+1>=p.pages?'disabled':'')+'>Suivant</button></div>';
- const rows=p.items.map(c=>{const price=E11.price(c),owned=s.economy.owned[c.id]||0;return '<article class="marketItem126">'+cardHTML(c)+'<div class="marketInfo126"><small>'+esc(c.rarity)+'</small><small>Possédées : <b>'+owned+'</b></small></div><button class="marketBuy126" onclick="buy11(\''+esc(c.id)+'\')" '+(!marketMax126(s,c)?'disabled':'')+'>'+price+' étoiles · Acheter</button><button class="marketAdd126" onclick="marketCartAdd126(\''+esc(c.id)+'\')">+ Ajouter au panier</button></article>';}).join('');
+ const rows=p.items.map(c=>{const price=E11.price(c),owned=s.economy.owned[c.id]||0;return '<article class="marketItem126"><button type="button" class="marketInspect126" data-market-inspect="'+esc(c.id)+'" aria-label="Lire la carte : '+esc(c.name)+'" onclick="inspectMarketCard126(\''+esc(c.id)+'\')">'+cardHTML(c)+'<span class="marketReadHint126">Lire la carte</span></button><div class="marketInfo126"><small>'+esc(c.rarity)+'</small><small>Possédées : <b>'+owned+'</b></small></div><button class="marketBuy126" onclick="buy11(\''+esc(c.id)+'\')" '+(!marketMax126(s,c)?'disabled':'')+'>'+price+' étoiles · Acheter</button><button class="marketAdd126" onclick="marketCartAdd126(\''+esc(c.id)+'\')">+ Ajouter au panier</button></article>';}).join('');
  return pager+(rows?'<div class="marketGrid126">'+rows+'</div>':'<p class="muted">Aucune carte disponible avec ces filtres.</p>')+(p.pages>1?pager:'');
 }
 function marketRefresh126(){const el=$('marketResults126');if(el)el.innerHTML=marketResultsHTML126(push11());}
