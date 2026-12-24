@@ -819,7 +819,9 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-ritual-balance-1";
+  const releaseCache="astralys-beta-local-v18-official-neantor-deck-1";
+  assert.ok(names.includes(releaseCache),"The current official cache is installed");
+  assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-card-back-1"),"Clean up previous common back cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-card-reader-2"),"Clean up previous reader cache");
   assert.ok(await p.evaluate(async cacheName=>{const cache=await caches.open(cacheName);return !!await cache.match(new URL("./assets/card-back-astral.webp",location.href))&&!!await cache.match(new URL("./assets/card-back-astral-horizontal.webp",location.href));},releaseCache),"Both orientations available offline");
