@@ -121,6 +121,79 @@ async function checkCardReader(browser){
  }
 }
 
+async function checkCrownCinemas(browser){
+ for(const [name,viewport,mobile] of [['desktop',{width:1440,height:900},false],['mobile',{width:390,height:844},true],['small-landscape',{width:640,height:360},true]]){
+  const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+  const action=async locator=>mobile?locator.tap():locator.click();
+  const setup=async(n,mode=1)=>p.evaluate(({n,mode})=>{
+   skipCinematics();closeModal();game=null;busy=false;fxSpeed=0;save=fresh();sync11();save.sound=false;pr12State().stage=12;
+   begin11(A11.duels[26],starter(),starter(),false);
+   if(!game.final11)throw Error('Missing final fixture');
+   game.turn=3;game.side='p';busy=false;game.played=false;
+   game.p.mon.fill(null);game.e.mon.fill(null);game.p.sup.fill(null);game.e.sup.fill(null);
+   game.p.grave=[];game.p.deck=starter().slice(0,42);
+   game.p.hand=relicIds11.slice(n===8?3:0,n);
+   if(n===8)AstralysFieldFusion.put(game.p,0,relicIds11.slice(0,3));
+   game.e.hp=1;fxSpeed=mode;render();
+  },{n,mode});
+  const select=async n=>{
+   await action(p.locator('.ff-tools').getByRole('button',{name:'Fusionner',exact:true}));
+   if(n===8)await action(p.locator('[data-side="p"][data-zone="sup"][data-slot="0"]'));
+   for(let i=0;i<Math.min(n,5);i++)await action(p.locator('.hand [onclick="selectHand('+i+')"]'));
+  };
+  const button=n=>p.getByRole('button',{name:n===8?'Activer la Couronne':'Pré-fusionner',exact:true});
+  const scene=p.locator('#cinema .crown-scene');
+  const stop=async()=>{await action(p.locator('#cinema .cine-top button'));await scene.waitFor({state:'detached'});};
+  try{
+   await p.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>typeof FieldFusionUI==='object');
+   // Exercise actual selected-card controls, including every legal pre-fusion size.
+   for(const n of [2,3,4]){
+    await setup(n);await select(n);assert.ok(await button(n).isEnabled());await action(button(n));
+    await scene.waitFor({state:'visible'});
+    assert.equal(await scene.locator('.crown-piece').count(),n);
+    assert.equal(await p.locator('#cinema .cine-title').innerText(),'PRÉ-FUSION ASTRALE');
+    assert.match(await p.locator('#cinema .cine-sub').innerText(),new RegExp(n+' fragments'));
+    const snapshot=await p.evaluate(()=>({ids:game.p.crownGroups[0],played:game.played,hand:game.p.hand.length,grave:game.p.grave.length,hidden:!game.p.revealedSup[0],hp:game.e.hp,crown:game.crown11,kind:cinemaCurrent.kind,dur:document.querySelector('#cinema .cine-screen').style.getPropertyValue('--duration')}));
+    assert.deepEqual(snapshot.ids,await p.evaluate(n=>relicIds11.slice(0,n),n));
+    assert.deepEqual({...snapshot,ids:undefined},{ids:undefined,played:true,hand:0,grave:0,hidden:true,hp:1,crown:false,kind:'crownPartial',dur:'2700ms'});
+    const back=await scene.locator('.crown-merged .cine-back').evaluate(el=>getComputedStyle(el).backgroundImage);
+    assert.match(back,/card-back-astral\.webp/);
+    if(n===4&&name==='mobile'){
+     await scene.waitFor({state:'detached',timeout:6000}); // natural completion returns to the board
+    }else await stop();
+    assert.equal(await p.evaluate(()=>cinemaRunning||cinemaScheduled),false);
+    assert.ok(await p.locator('.hud3.foe .hp').innerText().then(s=>s.includes('∞')));
+   }
+   await setup(8);await select(8);assert.ok(await button(8).isEnabled());
+   await action(button(8));await scene.waitFor({state:'visible'});
+   assert.equal(await scene.locator('.crown-piece').count(),8);assert.equal(await scene.locator('.crown-seals img').count(),4);
+   assert.equal(await p.locator('#cinema .cine-title').innerText(),'LA COURONNE ASTRALE EST RESTAURÉE');
+   const report=await scene.evaluate(async el=>{
+    const images=[...el.querySelectorAll('img')];await Promise.all(images.map(i=>i.decode()));
+    const inside=selector=>{const b=el.querySelector(selector).getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=-1&&b.right<=innerWidth+1&&b.top>=-1&&b.bottom<=innerHeight+1};
+    return {decoded:images.every(i=>i.naturalWidth>0),fits:inside('.crown-seals')&&inside('.crown-enemy')&&inside('.crown-orbit'),dur:el.closest('.cine-screen').style.getPropertyValue('--duration'),hp:el.querySelector('.crown-mortal').textContent};
+   });
+   assert.ok(report.decoded&&report.fits,JSON.stringify(report));assert.equal(report.dur,'5600ms');assert.match(report.hp,/8\s*000 PV/);
+   assert.deepEqual(await p.evaluate(()=>({activated:game.crown11,hp:game.e.hp,count:game.metrics11.crownActivations,remaining:game.p.hand.length+game.p.sup.filter(Boolean).length,grave:game.p.grave.length,played:game.played,kind:cinemaCurrent.kind})),{activated:true,hp:8000,count:1,remaining:0,grave:0,played:true,kind:'crownActivate'});
+   if(name==='mobile'){
+    await p.waitForFunction(()=>{const n=document.querySelector('.crown-mortal');return n&&Number(getComputedStyle(n).opacity)>.8;},{},{timeout:6500});
+    await scene.waitFor({state:'detached',timeout:6500});
+   }else await stop();
+   assert.match(await p.locator('.hud3.foe .hp').innerText(),/8000 PV/);
+   assert.equal(await p.locator('#overlay .modal').count(),0);
+   // No animation setting must retain the old confirmation and correct rule state.
+   await setup(8,0);await select(8);await action(button(8));
+   assert.equal(await scene.count(),0);assert.equal(await p.evaluate(()=>game.e.hp),8000);
+   await p.getByRole('heading',{name:'La Couronne astrale est restaurée',exact:true}).waitFor();
+   await action(p.getByRole('button',{name:'Reprendre le combat'}));
+   assert.deepEqual(errors,[]);
+   console.log('PASS '+name+' Crown animations: genuine UI pre-fusions 2/3/4, full eight from hand/support, four seals, artwork, 8000 PV, skip/natural completion and no-animation setting.');
+  }finally{await ctx.close();}
+ }
+}
+
 async function checkCommonBack(browser){
  for(const [name,viewport,mobile] of [['desktop',{width:1440,height:900},false],['mobile',{width:390,height:844},true]]){
   const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
@@ -886,7 +959,7 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-market-reader-1";
+  const releaseCache="astralys-beta-local-v18-official-crown-cinema-1";
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");
   assert.ok(names.includes(releaseCache),"The current official cache is installed");
   assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");
@@ -988,6 +1061,7 @@ async function checkFinalDeckPreparation(page){
   await checkMarketReader(browser);
   await checkRitualBalance(browser);
   await checkCommonBack(browser);
+  await checkCrownCinemas(browser);
   await checkDuelResume(browser);
   await checkInversionResume(browser);
   // The Android home screen may reopen before the previous worker finishes updating.

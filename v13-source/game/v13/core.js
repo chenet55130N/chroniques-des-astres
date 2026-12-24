@@ -858,7 +858,7 @@ function nextCinema(){AstralysHarmony183.stop();AstralysCelestial18.stop();Scrat
  if(premium){({title,sub,body,dur}=premium);cl+=' '+(celestial?celestial.cl:harmony?harmony.cl:'premium15');}
  ({title,sub}=AstralysHarmony183.concise(e,title,sub));
  if(!celestial&&!harmony){body=AstralysHarmony183.backdrop+body;cl+=' h18 '+(e.kind==='battle'?'h18combat':'h18fallback');}
- if(harmony){eventSpeed124=Math.min(eventSpeed124,1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
+ if(harmony&&e.kind!=='crownPartial'&&e.kind!=='crownActivate'){eventSpeed124=Math.min(eventSpeed124,1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
  if(celestial){eventSpeed124=Math.min(eventSpeed124,celestial.rejectCount?1:1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
  if(cl.includes('scratch-demo')||cl.includes('premium15')){eventSpeed124=Math.min(eventSpeed124,e.kind==='grave15'||(e.kind==='fusion'&&e.steps?.[0]?.kind==='fail')?1:1.6);cinemaPlan133={...plan,speed:eventSpeed124};}
  // Compact captions never extend an impact beyond four seconds.
@@ -2056,6 +2056,8 @@ function audio11Plan(e){
  case 'summon':return [[2,0,.8],[3,.12,.9]];
  case 'fusion':return [[e.steps?.some(x=>x.kind==='fusion')?9:e.steps?.some(x=>x.kind==='fail')?6:9,0,1]];
  case 'ritual':return [[10,0,1]];
+ case 'crownPartial':return [[9,0,1]];
+ case 'crownActivate':return [[12,0,1],[9,2.1,.9]];
  case 'trap26':return [[isRelic?12:8,0,1]];
  case 'terrain':case 'magic':return [[isRelic?12:card?.type==='pact'?11:audio11Element(card)||5,0,1]];
  case 'effectsB2':return [[5,0,.55]];

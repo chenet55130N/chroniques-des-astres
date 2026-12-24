@@ -7,7 +7,21 @@ const AstralysHarmony183=(()=>{
  const card=id=>fxCard(cards[id]?id:null);
  const sig=(icon,label)=>'<div class="h18sig"><span>'+esc(String(icon||'✦'))+'</span><strong>'+esc(label)+'</strong></div>';
  const effect=(kind,title,sub,body,phase,dur)=>({title,sub,body:backdrop+'<div class="h18effect '+kind+'"><div class="h18aura" aria-hidden="true"></div><div class="h18ray" aria-hidden="true"></div><div class="h18ring" aria-hidden="true"></div><div class="h18object">'+body+'</div><div class="h18phase">'+esc(phase)+'</div></div>',dur,cl:'h18 h18effectscreen '+kind});
+ // Crown sequences use only the committed event; no rule, save or UI mutation.
+ function crownScene(e){
+  const final=e.kind==='crownActivate',ids=e.ids||[],n=ids.length;
+  if(final?n!==8:n<2||n>4)return null;
+  const pieces=ids.map((id,i)=>{
+   const x=final?[14,38,62,86][i%4]:((i+0.5)/n)*100,y=final?(i<4?25:75):50;
+   return '<div class="crown-piece" style="--x:'+x+'%;--y:'+y+'%"><img src="'+esc(art(cards[id]))+'" alt="'+esc(nameOf(id))+'"></div>';
+  }).join('');
+  const seals=final?'<div class="crown-seals">'+['VIE','FORGE','OCEAN','CIEUX'].map((file,i)=>'<div><img src="./celestial/seals/'+file+'.webp" alt=""><span>'+['Vie','Forge','Océans','Cieux'][i]+'</span></div>').join('')+'</div>':'';
+  const restored=final?'<img class="crown-relic" src="'+esc(art(cards.R_COURONNE))+'" alt="Couronne astrale restaurée">':'<div class="crown-merged"><div class="cine-back back" aria-label="Pré-fusion face cachée"></div><strong>'+n+' fragments réunis</strong></div>';
+  const enemy=final?'<div class="crown-enemy"><img src="./assets/neantor.jpg" alt=""><div><strong>NÉANTOR</strong><div class="crown-hp" aria-label="Immortalité brisée, '+e.hp+' PV"><b class="crown-infinity">∞</b><b class="crown-mortal">'+Number(e.hp).toLocaleString('fr-FR')+' PV</b></div></div></div>':'';
+  return {title:final?'LA COURONNE ASTRALE EST RESTAURÉE':'PRÉ-FUSION ASTRALE',sub:final?'Immortalité brisée · Néantor devient vulnérable':n+' fragments · Une carte face cachée',body:'<section class="crown-scene '+(final?'crown-final':'crown-partial')+'" aria-label="'+(final?'Activation de la Couronne':'Pré-fusion de '+n+' fragments')+'">'+seals+'<div class="crown-orbit"><div class="crown-halo" aria-hidden="true"></div>'+pieces+'<div class="crown-flare" aria-hidden="true"></div>'+restored+'<div class="crown-wave" aria-hidden="true"></div></div>'+enemy+'</section>',dur:final?5600:2700,cl:'crown-cinematic'};
+ }
  function scene(e){
+  if(e.kind==='crownPartial'||e.kind==='crownActivate')return crownScene(e);
   const step=e.kind==='fusion'?e.steps?.[0]:null;
   if(e.kind==='equip15'||step&&['equip','equipReverse'].includes(step.kind)){
    const id=step?(step.reverse||step.kind==='equipReverse'?step.a:step.b):e.id,target=step?step.out:e.target,c=cards[id];
@@ -61,7 +75,7 @@ const AstralysHarmony183=(()=>{
  return {title:String(t||title),sub:s};
 };
  function hasDetails(e){return ['magic','ritual','trap26','terrain','equip15'].includes(e.kind)||e.kind==='fusion'&&['equip','equipReverse'].includes(e.steps?.[0]?.kind);}
- function concise(e,title,sub){const f=e.steps?.[0],id=e.kind==='fusion'&&f?(f.reverse||f.kind==='equipReverse'?f.a:f.b):e.id;if(!hasDetails(e)&&e.kind!=='battle')return {title,sub:''};const result=summary(e,title,sub,cards[id]||{});if(e.kind==='ritual'&&e.ritualKey==='rebirth')result.sub=(e.side==='e'?'Adversaire':'Toi')+' : 3 monstres en défense · ATK/DEF ÷2 définitivement · sans attaque ce tour';return result;}
+ function concise(e,title,sub){if(e.kind==='crownPartial'||e.kind==='crownActivate')return {title,sub};const f=e.steps?.[0],id=e.kind==='fusion'&&f?(f.reverse||f.kind==='equipReverse'?f.a:f.b):e.id;if(!hasDetails(e)&&e.kind!=='battle')return {title,sub:''};const result=summary(e,title,sub,cards[id]||{});if(e.kind==='ritual'&&e.ritualKey==='rebirth')result.sub=(e.side==='e'?'Adversaire':'Toi')+' : 3 monstres en défense · ATK/DEF ÷2 définitivement · sans attaque ce tour';return result;}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;}
  function start(screen,dur,event){
   stop();const root=screen?.querySelector('.h18backdrop');if(!root||reducedArena114())return;

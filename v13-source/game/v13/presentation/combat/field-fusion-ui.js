@@ -82,7 +82,7 @@ const FieldFusionUI = (() => {
     if (plan.kind==='partial' || plan.kind==='activate') {
       if (!rules.commit(draft.refs)) return;
       finish();
-      if (plan.kind==='activate') {
+      if (plan.kind==='activate' && !fxSpeed) {
         sound(920,.3);
         showModal('<h2>La Couronne astrale est restaurée</h2><img style="width:100%;max-height:42vh;object-fit:contain" src="./assets/astralis-9.webp" alt="La Couronne astrale"><p>Néantor retrouve 8 000 PV et devient vulnérable. Le combat continue.</p><button class="primary" onclick="closeModal()">Reprendre le combat</button>');
       }

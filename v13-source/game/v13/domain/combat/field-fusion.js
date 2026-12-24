@@ -163,11 +163,13 @@ const AstralysFieldFusion = (() => {
     if (result.kind==='activate') {
       game.crown11=true;game.e.hp=8000;metric11('crownActivations');
       log('La Couronne astrale brise l’immortalité de Néantor.');
+      enqueue({kind:'crownActivate',side:'p',ids:result.ids.slice(),hp:game.e.hp});
       return result;
     }
     if (result.kind==='partial') {
       put(p,result.slot,result.ids);
       log('Pré-fusion de '+result.count+' fragments sur un soutien.');
+      enqueue({kind:'crownPartial',side:'p',ids:result.ids.slice(),zone:'sup',slot:result.slot});
       return result;
     }
     const {calc,discarded}=result;
