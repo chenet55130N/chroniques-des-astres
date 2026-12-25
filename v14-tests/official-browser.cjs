@@ -5,6 +5,54 @@ const origin="http://127.0.0.1:8765",old="astralys_alpha5_v1",next="v14official_
 
 function duelState(){return {duel:JSON.parse(JSON.stringify(game)),history:v133HistoryRows(),wins:save.wins,losses:save.losses};}
 
+async function checkAstralShare(browser){
+ const url="https://chenet55130n.github.io/chroniques-des-astres/astralys-beta/";
+ for(const [viewport,mobile] of [[{width:390,height:844},true],[{width:320,height:640},true],[{width:1440,height:900},false]]){
+  const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
+  const action=locator=>mobile?locator.tap():locator.click();
+  try{
+   await p.addInitScript(()=>{
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharePayload=data;if(window.cancelShare)throw new DOMException('cancel','AbortError');}});
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedInvitation=text;}}});
+   });
+   await p.goto(origin+'/astralys-beta/',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(()=>typeof openAstralShare==='function');
+   await p.evaluate(()=>{closeModal();game=null;busy=false;save=fresh();sync11();save.sound=false;pr12State().stage=12;celState().seen=true;screen='home';render();});
+   const cover=p.locator('#astral-home-cover button');if(await cover.isVisible())await action(cover.first());
+   const before=await p.evaluate(()=>JSON.stringify(save));
+   await action(p.locator('#ui12menu summary'));
+   await action(p.getByRole('button',{name:'Partager Astralys',exact:true}));
+   const modal=p.locator('.astral-share');await modal.waitFor({state:'visible'});
+   const qr=modal.getByRole('img',{name:'QR code ouvrant directement Astralys'});
+   assert.equal(await qr.evaluate(async i=>{await i.decode();return i.naturalWidth;}),540);
+   assert.equal(await modal.getByRole('link',{name:'Télécharger le QR code'}).getAttribute('download'),'Astralys-QR-code.png');
+   assert.ok(!(await modal.innerText()).includes(url),'No raw address displayed in the game');
+   const sms=await modal.getByRole('link',{name:'Envoyer par SMS'}).getAttribute('href');
+   assert.ok(sms.startsWith('sms:')&&decodeURIComponent(sms).includes(url));
+   assert.ok(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'No horizontal overflow');
+   await action(modal.getByRole('button',{name:'Partager…',exact:true}));
+   assert.equal(await p.evaluate(()=>window.sharePayload.url),url);
+   assert.equal(await p.evaluate(()=>window.sharePayload.title),'Astralys — La Couronne brisée');
+   await p.evaluate(()=>window.cancelShare=true);
+   await action(modal.getByRole('button',{name:'Partager…',exact:true}));
+   assert.equal(await p.locator('#astralShareStatus').innerText(),'');
+   await p.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:undefined}));
+   await action(modal.getByRole('button',{name:'Partager…',exact:true}));
+   assert.match(await p.locator('#astralShareStatus').innerText(),/Partage natif indisponible/);
+   await action(modal.getByRole('button',{name:'Copier l’invitation'}));
+   await p.waitForFunction(()=>!!window.copiedInvitation);
+   assert.ok((await p.evaluate(()=>window.copiedInvitation)).endsWith(url));
+   assert.equal(await p.locator('meta[property="og:url"]').getAttribute('content'),url);
+   assert.ok((await p.locator('meta[property="og:image"]').getAttribute('content')).endsWith('astralys-icon-v2-512.png'));
+   assert.equal(await p.evaluate(()=>JSON.stringify(save)),before,'Share never changes progress or deck');
+   await action(modal.getByRole('button',{name:'Fermer',exact:true}));
+   assert.equal(await modal.isVisible(),false);assert.deepEqual(errors,[]);
+  }finally{await ctx.close();}
+ }
+ console.log("PASS Astralys menu share, QR image, SMS payload, native share/cancel/fallback, clipboard and unchanged progress on mobile and desktop.");
+}
+
 async function checkMarketReader(browser,base=origin+'/astralys-beta/'){
  for(const [name,viewport,mobile] of [['mobile',{width:390,height:844},true],['small',{width:320,height:640},true],['landscape',{width:844,height:390},true],['desktop',{width:1440,height:900},false]]){
   const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
@@ -1048,7 +1096,9 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-neantor-gift-1";
+  const releaseCache="astralys-beta-local-v18-official-share-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-gift-1"),"Clean up previous victory cache");
+  assert.ok(await p.evaluate(async(name)=>!!(await (await caches.open(name)).match(new URL("./assets/share-astralys-qr.png",location.href))),releaseCache),"QR available offline");
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");
   assert.ok(names.includes(releaseCache),"The current official cache is installed");
   assert.ok(!names.includes("astralys-beta-local-v18-official-ritual-balance-1"),"Clean up previous ritual balance cache");
@@ -1146,6 +1196,7 @@ async function checkFinalDeckPreparation(page){
   assert.deepEqual(errors,[]);
   console.log("PASS official PWA: correct cache and exact solo duel recovery offline.");
   await offline.close();
+  await checkAstralShare(browser);
   await checkCardReader(browser);
   await checkMarketReader(browser);
   await checkRitualBalance(browser);

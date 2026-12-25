@@ -2432,12 +2432,53 @@ function openFriendlyDuel(){
   try { sessionStorage.setItem('astralys.duel.active-deck', JSON.stringify(save.deck)); } catch {}
   location.assign('./duel/');
 }
+// A public game invitation, independent of the current player's save or duel.
+const ASTRALYS_SHARE_URL='https://chenet55130n.github.io/chroniques-des-astres/astralys-beta/';
+const ASTRALYS_SHARE_TITLE='Astralys — La Couronne brisée';
+const ASTRALYS_SHARE_TEXT='Découvre Astralys, un jeu de cartes et de stratégie gratuit ! Invoque tes créatures, réalise des fusions et explore les royaumes astraux.';
+function astralShareMessage(){return ASTRALYS_SHARE_TEXT+'\n'+ASTRALYS_SHARE_URL;}
+function astralShareStatus(message){const status=document.getElementById('astralShareStatus');if(status)status.textContent=message;}
+function astralShareSmsHref(){
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ return 'sms:'+(apple?'&':'?')+'body='+encodeURIComponent(astralShareMessage());
+}
+async function astralShareCopy(){
+ const message=astralShareMessage();
+ try{
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);astralShareStatus('Invitation copiée. Colle-la dans le message de ton choix.');return;}
+ }catch{}
+ const area=document.createElement('textarea');area.value=message;area.setAttribute('readonly','');area.style.cssText='position:fixed;left:-9999px;top:0;';document.body.appendChild(area);
+ let copied=false;try{area.select();area.setSelectionRange(0,area.value.length);copied=document.execCommand('copy');}catch{}finally{area.remove();}
+ astralShareStatus(copied?'Invitation copiée. Colle-la dans le message de ton choix.':'La copie est indisponible. Utilise le SMS ou le QR code.');
+}
+async function astralShareNative(){
+ const data={title:ASTRALYS_SHARE_TITLE,text:ASTRALYS_SHARE_TEXT,url:ASTRALYS_SHARE_URL};
+ if(typeof navigator.share==='function'){
+  try{await navigator.share(data);return;}
+  catch(e){if(e?.name==='AbortError')return;}
+ }
+ astralShareStatus('Partage natif indisponible. Utilise le SMS ou copie l’invitation.');
+}
+function openAstralShare(){
+ showModal(`<section class="astral-share" aria-labelledby="astralShareTitle">
+  <div class="astral-share-brand"><img src="./astralys-icon-v2-192.png" alt=""><div><small>FAIS DÉCOUVRIR LE JEU</small><h2 id="astralShareTitle">Partager Astralys</h2><p>La Couronne brisée</p></div></div>
+  <p>Invite tes proches à découvrir gratuitement les royaumes astraux.</p>
+  <div class="astral-share-actions">
+   <button type="button" class="primary" onclick="astralShareNative()">Partager…</button>
+   <a class="astral-share-link" href="${esc(astralShareSmsHref())}">Envoyer par SMS</a>
+   <button type="button" onclick="astralShareCopy()">Copier l’invitation</button>
+  </div>
+  <p id="astralShareStatus" role="status" aria-live="polite"></p>
+  <div class="astral-share-qr"><h3>Scanner le QR code</h3><img src="./assets/share-astralys-qr.png" width="540" height="540" alt="QR code ouvrant directement Astralys"><p>Scanne-le avec l’appareil photo d’un autre téléphone.</p><a class="astral-share-link" href="./assets/share-astralys-qr.png" download="Astralys-QR-code.png">Télécharger le QR code</a></div>
+  <button type="button" onclick="closeModal()">Fermer</button>
+ </section>`);
+}
 function ui12CloseMenu(){const d=document.getElementById('ui12menu');if(d)d.open=false;}
 function ui12Nav(){const nav=[['home','Accueil'],['campaign','Campagne'],['free','Duel libre'],['collection','Collection']];
  const action=(label,fn,cls='')=>`<button type="button" class="${cls}" onclick="ui12CloseMenu();${fn}">${label}</button>`;
  const tabs=nav.map(([s,n])=>`<button type="button" class="${screen===s?'active':''}" ${screen===s?'aria-current="page"':''} onclick="go('${s}')">${n}</button>`).join('');
  const prologue=!pendingMigrationB1&&pr12State().stage<12;
- const extra=action('Catalogue',"go('catalogue')")+action('Fusions',"go('codex')")+action('Laboratoire de fusion','openV134Lab()')+action('Quêtes &amp; défis','openQuests11()')+action('Marché','openMarket11()')+(!prologue&&!pendingMigrationB1?action('Sanctuaire d’Orévan','pr12Sanctuary()'):'')+(!pendingMigrationB1&&E11.done(state11())?action('Après la campagne','openPost11()'):'')+(!pendingMigrationB1&&celState().final&&E11.done(state11())?action('Épreuves astrales','openV14Trials()'):'')+action('Règles',"go('guide')");
+ const extra=action('Catalogue',"go('catalogue')")+action('Fusions',"go('codex')")+action('Laboratoire de fusion','openV134Lab()')+action('Quêtes &amp; défis','openQuests11()')+action('Marché','openMarket11()')+(!prologue&&!pendingMigrationB1?action('Sanctuaire d’Orévan','pr12Sanctuary()'):'')+(!pendingMigrationB1&&E11.done(state11())?action('Après la campagne','openPost11()'):'')+(!pendingMigrationB1&&celState().final&&E11.done(state11())?action('Épreuves astrales','openV14Trials()'):'')+action('Règles',"go('guide')")+(screen!=='duel'&&!pendingMigrationB1?action('Partager Astralys','openAstralShare()'):'');
  const settings=action(save.sound?'Son : activé':'Son : désactivé','save.sound=!save.sound;persist();render()')+action('Ambiance audio','audioSettings11()')+action('Effets visuels','visualSettings()')+action('Prévisualisation des attaques','openV133PreviewSettings()');
  const storage=action('Sauvegardes automatiques','openV13Backups()')+action('Exporter la sauvegarde','exportSave()')+action('Importer une sauvegarde',"document.getElementById('ui12Import').click()")+action('Réinitialiser la progression','resetAsk()','danger ui12danger');
  const group=(title,body,open=false)=>`<details class="ui12group" ${open?'open':''}><summary>${title}</summary>${body}</details>`;
