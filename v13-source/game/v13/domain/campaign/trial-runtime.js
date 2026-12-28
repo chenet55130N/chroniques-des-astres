@@ -21,7 +21,7 @@ function start(id){
   const deck=m.deck==="loan"?AstralysTrialDecks.build({...config,enemy:false}):save.deck.slice();
   const enemy=AstralysTrialDecks.build({...config,seed:rand(2147483647),enemy:true});
   closeModal();
-  begin11({id:"trial-"+m.id,name:m.name,title:"Épreuve astrale",aiLevel:m.aiLevel,terrain:m.terrain,trialV14:tracker(m)},deck,enemy,true,{mode:"trial",id:m.id});
+  begin11({id:"trial-"+m.id,name:m.name,title:"Épreuve astrale",aiLevel:m.aiLevel,endgamePower:m.balance.power,terrain:m.terrain,trialV14:tracker(m)},deck,enemy,true,{mode:"trial",id:m.id});
   game.p.hp=m.playerHP;game.e.hp=m.enemyHP;
   countTurn(game);render();return true;
  }catch(e){showModal('<h2>Épreuve indisponible</h2><p>'+esc(e.message)+'</p><button onclick="openV14Trials()">Retour</button>');return false;}

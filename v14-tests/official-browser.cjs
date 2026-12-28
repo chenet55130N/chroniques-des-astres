@@ -1096,7 +1096,7 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-share-1";
+  const releaseCache="astralys-beta-local-v18-official-endgame-ramp-1";
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-gift-1"),"Clean up previous victory cache");
   assert.ok(await p.evaluate(async(name)=>!!(await (await caches.open(name)).match(new URL("./assets/share-astralys-qr.png",location.href))),releaseCache),"QR available offline");
   assert.ok(!names.includes("astralys-beta-local-v18-official-neantor-deck-1"),"Clean up previous Néantor release cache");

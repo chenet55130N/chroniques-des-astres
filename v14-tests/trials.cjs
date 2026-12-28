@@ -60,7 +60,45 @@ const old=JSON.parse(JSON.stringify(save));assert.ok(validSaveB1(old));
 const upgraded={...old,astralTrialsV14:s};assert.ok(validSaveB1(upgraded));
 assert.ok(!validSaveB1({...old,astralTrialsV14:{version:1,records:{1:{attempts:0,wins:1,mask:7}}}}));
 assert.deepEqual(save,old);
-return {missions:30,objectives:90,recordTransactions:count,decks,scope:"mission declarations, legal deck generation and mastery accounting; actual combat integration and balance not tested"};
+// Real post-game start path: all specialists, expert guardians and 45 tower floors.
+let previous=null,postDecks=0,postStarts=0;
+for(const m of api.missions){
+ if(previous){assert.ok(m.balance.power>previous.balance.power);assert.ok(m.aiLevel>=previous.aiLevel);assert.ok(m.enemyHP>=previous.enemyHP);}
+ previous=m;
+}
+for(const [mode,ids] of [["primordial",Array.from({length:12},(_,i)=>i)],["expert",Array.from({length:8},(_,i)=>i)],["tower",Array.from({length:45},(_,i)=>i+1)]]){
+ let prior=null;
+ for(const id of ids){
+  const balance=api.postProfile(mode,id);
+  if(prior){assert.ok(balance.power>=prior.power);assert.ok(balance.aiLevel>=prior.aiLevel);assert.ok(balance.enemyHP>=prior.enemyHP);}
+  prior=balance;
+  for(let seed=1;seed<=5;seed++){
+   const d=E11.postDeck(C11,mode,id,seed);
+   assert.equal(d.length,50);assert.ok(deckValid10(d));assert.ok(d.every(id=>cards[id]&&!cards[id].exclusive&&cards[id].type!=="relic"));
+   assert.deepEqual(d,E11.postDeck(C11,mode,id,seed));
+   assert.equal(d.filter(isPact10).length,balance.pacts);
+   const monsters=d.filter(id=>cards[id].type==="monster");
+   assert.equal(monsters.length,34);
+   const average=monsters.reduce((n,id)=>n+cards[id].tier,0)/34;
+   assert.ok(Math.abs(average-balance.power)<=1/34);
+   postDecks++;
+  }
+  game=null;save=fresh();sync11();save.sound=false;fxSpeed=0;
+  pr12State().stage=12;save.c11.completed=Array.from({length:27},(_,i)=>i);save.c11.fragments=255;
+  celState().completed=[27,28,29,30,31,32,33,34];celState().final=true;
+  if(mode==="tower"){save.c11.economy.tower=id-1;save.c11.economy.towerRecord=id-1;}
+  sync11();assert.ok(legalDeck11(save.deck));
+  const savedDeck=JSON.stringify(save.deck);
+  startPost11(mode,id);
+  assert.ok(game&&!game.over,mode+id);
+  assert.equal(game.e.hp,balance.enemyHP);assert.equal(game.p.hp,8000);assert.equal(game.i,balance.aiLevel);
+  assert.deepEqual(game.post11,{mode,id});
+  assert.equal(game.e.hand.length+game.e.deck.length,50);assert.equal(JSON.stringify(save.deck),savedDeck);
+  postStarts++;
+ }
+}
+assert.equal(postStarts,65);
+return {missions:30,objectives:90,recordTransactions:count,decks,postDecks,postStarts,scope:"mission declarations, legal deck generation, mastery accounting, real post-game launches; human win rates not measured"};
 `;
 const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert);
 fs.writeFileSync(output,JSON.stringify(report,null,2)+"\n");

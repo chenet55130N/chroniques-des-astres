@@ -9,8 +9,8 @@ const l=(metric,value,label)=>goal(metric,"<=",value,label);
 const eq=(metric,value,label)=>goal(metric,"=",value,label);
 // 'turns' is the engine's turn count (both sides). All extra objectives require victory.
 const rows=[
- ["La force des faibles","loan",{maxAtk:1800},8000,8000,null,0,2,g("fusions",2,"Réussir 2 fusions"),l("turns",24,"Gagner en 24 tours ou moins")],
- ["Assaut fulgurant","own",{},8000,8000,null,3,4,l("turns",20,"Gagner en 20 tours ou moins"),l("turns",14,"Gagner en 14 tours ou moins")],
+ ["La force des faibles","loan",{maxAtk:1800},8000,8000,null,0,2,g("fusions",3,"Réussir 3 fusions"),l("turns",8,"Gagner en 8 tours ou moins")],
+ ["Assaut fulgurant","own",{},8000,8000,null,3,4,l("turns",12,"Gagner en 12 tours ou moins"),l("turns",6,"Gagner en 6 tours ou moins")],
  ["Le briseur de lignes","own",{},8000,8000,null,7,4,g("destroyedByAttack",3,"Détruire 3 monstres adverses en attaquant"),g("destroyedByAttack",5,"En détruire 5")],
  ["Les lames du zénith","own",{},8000,8000,null,0,4,g("directAttacks",2,"Porter 2 attaques directes"),g("directAttacks",4,"Porter 4 attaques directes")],
  ["Le choc des titans","own",{},8000,8000,null,10,5,g("maxAttack",3500,"Attaquer avec au moins 3 500 ATK"),g("maxAttack",4000,"Attaquer avec au moins 4 000 ATK")],
@@ -34,15 +34,41 @@ const rows=[
  ["Le serment des astres","own",{},8000,8000,null,5,4,g("distinctRituals",2,"Effectuer 2 sacrifices différents"),g("distinctRituals",4,"Effectuer 4 sacrifices différents")],
  ["Les deux voies","own",{},8000,8000,null,8,4,g("rituals",3,"Effectuer 3 sacrifices"),g("pacts",2,"Activer 2 Pactes")],
  ["Le dernier souffle","own",{},2000,8000,null,10,5,g("distinctRituals",3,"Effectuer 3 sacrifices différents"),g("pacts",2,"Activer 2 Pactes")],
- ["Au seuil du Néant","own",{},8000,8000,"T4",9,5,g("hp",3000,"Terminer avec au moins 3 000 PV"),l("turns",24,"Gagner en 24 tours ou moins")],
+ ["Au seuil du Néant","own",{},8000,8000,"T4",9,5,g("hp",5000,"Terminer avec au moins 5 000 PV"),l("turns",14,"Gagner en 14 tours ou moins")],
  ["Le crépuscule des âmes","own",{},5000,8000,"T4",8,5,g("fusions",4,"Réaliser 4 fusions"),g("destroyedByAttack",4,"Détruire 4 monstres en attaquant")],
- ["La nuit sans fin","own",{},3000,8000,"T4",10,6,g("defenseWins",1,"Repousser une attaque en défense"),g("hp",3000,"Terminer avec au moins 3 000 PV")],
- ["L’éclipse souveraine","own",{},8000,8000,"T4",11,7,g("distinctFusions",3,"Réaliser 3 recettes différentes"),g("astralWins",2,"Remporter 2 combats avec avantage astral")],
- ["Au-delà du Néant","own",{},4000,8000,"T4",0,7,g("hp",4000,"Terminer avec au moins 4 000 PV"),l("turns",22,"Gagner en 22 tours ou moins")]
+ ["La nuit sans fin","own",{},3000,8000,"T4",10,6,g("defenseWins",2,"Repousser 2 attaques en défense"),g("hp",3500,"Terminer avec au moins 3 500 PV")],
+ ["L’éclipse souveraine","own",{},8000,8000,"T4",11,7,g("distinctFusions",4,"Réaliser 4 recettes différentes"),g("astralWins",3,"Remporter 3 combats avec avantage astral")],
+ ["Au-delà du Néant","own",{},4000,8000,"T4",0,7,g("hp",3500,"Terminer avec au moins 3 500 PV"),l("turns",10,"Gagner en 10 tours ou moins")]
 ];
+// Endgame progression: deck tier is a target average, distinct from AI search depth.
+const curve=Object.freeze([.20,.45,.65,.90,1.10,1.25,1.40,1.55,1.65,1.75,1.85,1.95,2.05,2.15,2.25,2.35,2.45,2.55,2.65,2.75,2.85,2.95,3.05,3.15,3.25,3.40,3.55,3.70,3.85,4.00]);
+function profile(power,aiLevel,enemyHP){
+ return Object.freeze({power,aiLevel,enemyHP,pacts:Math.min(5,Math.floor(power*1.35)),control:Math.round(Math.max(0,power-0.8)*3)});
+}
+function trialProfile(i){
+ const level=i<4?0:i<9?1:i<16?2:i<23?3:4;
+ return profile(curve[i],level,i<2?5000:i<4?6000:i<7?7000:8000);
+}
+function postProfile(mode,id){
+ if(mode==="primordial"&&Number.isInteger(id)&&id>=0&&id<12){
+  return profile(.65+id*.25,Math.min(4,Math.floor(id/3)),Math.min(8000,5500+id*500));
+ }
+ if(mode==="expert"&&Number.isInteger(id)&&id>=0&&id<8){
+  return profile(1.05+id*.39,Math.min(4,1+Math.floor(id/2)),Math.min(8000,6500+id*500));
+ }
+ if(mode==="tower"&&Number.isSafeInteger(id)&&id>=1){
+  const n=id-1;
+  return profile(Math.min(4,.25+n*.11),Math.min(4,Math.floor(n/6)),Math.min(8000,5000+n*350));
+ }
+ throw Error("Épreuve invalide");
+}
 const missions=Object.freeze(rows.map((r,i)=>{
- const [name,deck,loan,playerHP,enemyHP,terrain,family,aiLevel,a,b]=r;
- return Object.freeze({id:i+1,category:categories[Math.floor(i/5)],name,deck,loan:Object.freeze(loan),playerHP,enemyHP,terrain,family,aiLevel,goals:Object.freeze([Object.freeze({metric:"won",op:"=",value:1,label:"Remporter le duel"}),Object.freeze(a),Object.freeze(b)])});
+ const [name,deck,loan,originalPlayerHP,,terrain,family,,a,b]=r;
+ const balance=trialProfile(i);
+ // Gradually introduce endurance handicaps rather than sudden early walls.
+ const hardship={6:6000,8:6500,9:6000,20:6000,23:6000,24:3500,25:4500,26:4000,27:3000,28:3500,29:2000};
+ const playerHP=hardship[i]??Math.max(originalPlayerHP,i<10?7000:i<20?6500:5000);
+ return Object.freeze({id:i+1,category:categories[Math.floor(i/5)],name,deck,loan:Object.freeze(loan),playerHP,enemyHP:balance.enemyHP,terrain,family,aiLevel:balance.aiLevel,balance,goals:Object.freeze([Object.freeze({metric:"won",op:"=",value:1,label:"Remporter le duel"}),Object.freeze(a),Object.freeze(b)])});
 }));
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const empty=()=>({version:1,records:{}});
@@ -67,5 +93,5 @@ function record(s,id,won,metrics){
 }
 const pop=n=>((n&1)?1:0)+((n&2)?1:0)+((n&4)?1:0);
 function summary(s){const values=Object.values(state(s).records);return {completed:values.filter(r=>r.mask&1).length,mastery:values.reduce((n,r)=>n+pop(r.mask),0),total:90};}
-return Object.freeze({categories:Object.freeze(categories),missions,rewards,valid,state,evaluate,record,summary});
+return Object.freeze({categories:Object.freeze(categories),missions,rewards,postProfile,valid,state,evaluate,record,summary});
 });

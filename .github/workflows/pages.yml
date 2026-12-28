@@ -8,6 +8,7 @@ on:
       - 'patch26.py'
       - 'v13-source/**'
       - 'v14-tests/official-browser.cjs'
+      - 'v14-tests/trials.cjs'
       - 'v14-tests/crown-field*.cjs'
       - 'v14-tests/tournament.cjs'
       - 'v14-tests/tournament-browser.cjs'
@@ -58,6 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 v13-source/publish.py site
+          node v14-tests/trials.cjs v13-source/game "$RUNNER_TEMP/endgame.json"
           node v132-audit/rituals-pacts.cjs v13-source/game "$RUNNER_TEMP/rituals.json"
           test -f site/astralys-beta/index.html
           test -f site/astralys-rc12-test/index.html
@@ -128,7 +130,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           crown_files_match() {
-            for file in v13/domain/combat/field-fusion.js v13/presentation/combat/field-fusion-ui.js; do
+            for file in v13/domain/combat/field-fusion.js v13/presentation/combat/field-fusion-ui.js v13/domain/campaign/trials.js v13/domain/campaign/trial-decks.js v13/domain/campaign/trial-runtime.js; do
               curl -fsSL --retry 2 "${url}${file}?release=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-crown.js" || return 1
               cmp -s "$RUNNER_TEMP/live-crown.js" "site/astralys-beta/$file" || return 1
             done
