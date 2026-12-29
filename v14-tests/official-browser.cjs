@@ -975,7 +975,7 @@ async function checkFinalDeckPreparation(page){
    await p.getByRole("button",{name:"Fermer",exact:true}).last().click();
    const lab=await p.evaluate(()=>{
      window.labBackup=JSON.stringify(save);
-     save.fusionTrialsV134=30;
+     save.fusionTrialsV134=0;
      const owned=Object.keys(save.owned).filter(id=>save.owned[id]>0&&cards[id]?.type==="monster"&&id!=="CEL_X01");
      if(owned.length<5)throw Error("Not enough starter cards");
      const pair=owned.flatMap(a=>owned.filter(b=>a!==b&&fusePair(a,b).kind==="fusion").map(b=>[a,b]))[0];
@@ -998,13 +998,28 @@ async function checkFinalDeckPreparation(page){
    for(let j=0;j<2;j++)await p.getByRole("combobox",{name:"Carte "+(j+1),exact:true}).selectOption(lab.pair[j]);
    await p.getByRole("button",{name:"Tester la combinaison",exact:true}).click();
    await p.locator(".v134-lab-result").waitFor({state:"visible"});
+   assert.ok(await p.locator(".v134-lab").getByText("Essais illimités",{exact:false}).isVisible());
+   assert.ok(!(await p.locator(".v134-lab-meter").count()));
    const labCheck=await p.evaluate(pair=>{
      const prior=JSON.parse(window.labBackup);
-     const ok=save.discovered[key(...pair)]===fusePair(...pair).id&&JSON.stringify(save.owned)===JSON.stringify(prior.owned)&&save.stars===prior.stars;
-     save=prior;persist();closeModal();render();delete window.labBackup;
-     return ok;
+     const ok=save.discovered[key(...pair)]===fusePair(...pair).id&&JSON.stringify(save.owned)===JSON.stringify(prior.owned)&&save.stars===prior.stars&&!Object.hasOwn(save,"fusionTrialsV134");
+     closeModal();go("codex");
+     return {ok,result:fusePair(...pair).id,name:cards[fusePair(...pair).id].name};
    },lab.pair);
-   assert.ok(labCheck,"Lab discovers a genuine recipe while preserving cards and stars");
+   assert.ok(labCheck.ok,"Lab discovers a genuine recipe while preserving cards and stars with zero legacy credits");
+   await p.getByRole("heading",{name:/Atlas des fusions astrales/}).waitFor({state:"visible"});
+   await p.getByRole("textbox",{name:"Rechercher une fusion ou un ingrédient"}).fill(labCheck.name);
+   await p.getByRole("combobox",{name:"Nombre d’ingrédients"}).selectOption("2");
+   await p.getByText("Réalisables avec ma collection",{exact:true}).click();
+   const group=p.locator(".atlas-result").filter({has:p.getByRole("heading",{name:labCheck.name,exact:true})});
+   assert.equal(await group.count(),1,"One card per result");
+   await group.getByRole("button",{name:"Voir les recettes"}).click();
+   await group.getByRole("button",{name:"Reproduire au laboratoire"}).first().click();
+   assert.equal(await p.locator(".v134-lab-slot").count(),2);
+   await p.getByRole("button",{name:"Tester la combinaison",exact:true}).click();
+   await p.locator(".v134-lab-result").waitFor({state:"visible"});
+   await p.evaluate(()=>{save=JSON.parse(window.labBackup);persist();closeModal();go("home");delete window.labBackup;atlasFilter("query","");atlasFilter("size","all");atlasFilter("owned",false);});
+   console.log("PASS "+name+" unlimited lab and atlas: grouped discoveries, search, ownership, recipe replay.");
    console.log("PASS "+name+" fusion laboratory: five slots, reordering, real steps and persistent discoveries.");
    console.log("PASS V4 celestial home "+name+": cover, real crown artwork, dynamic stats, icons, responsive menu and canonical controls.");
    const gen=await p.evaluate(()=>{
@@ -1149,7 +1164,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-fusion-lab-five-1";
+  const releaseCache="astralys-beta-local-v18-official-fusion-atlas-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-lab-five-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-astral-events-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-frames-1"));
   const eventAssets=await p.evaluate(async(name)=>{const cache=await caches.open(name);return Promise.all(Array.from({length:15},(_,i)=>cache.match(new URL("./art/EV"+String(i+1).padStart(2,"0")+".webp",location.href)))).then(files=>files.every(Boolean));},releaseCache);

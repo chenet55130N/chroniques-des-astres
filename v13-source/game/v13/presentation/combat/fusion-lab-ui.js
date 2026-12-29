@@ -1,7 +1,7 @@
 /* Astralys: ordered 2–5-card laboratory. Real hand-placement engine, no card consumption. */
 (function(){
 "use strict";
-const api=AstralysFusionLab,field="fusionTrialsV134",chainField="fusionLabChainsV1",storageKey="v13phase1_astralys_alpha5_v1";
+const api=AstralysFusionLab,chainField="fusionLabChainsV1",storageKey="v13phase1_astralys_alpha5_v1";
 const allowed=id=>Object.hasOwn(cards,id)&&!["relic","pact"].includes(cards[id].type)&&id!=="CEL_X01"&&limitRC2(id)>0;
 const publicResult=id=>Object.hasOwn(cards,id)&&cards[id].type!=="relic";
 const blocked=()=>pendingMigrationB1||!!(game&&!game.over);
@@ -21,10 +21,10 @@ function simulate(ids){
  if(celExact(ids))return {result:{id:celUnique.id,equips:[]},steps:[{kind:"special",out:celUnique.id,materials:ids.slice()}],discarded:[]};
  return playerPlacement141(ids,null,false);
 }
-function input(s=save){return {balance:s[field],owned:s.owned,allowed,known:known(),chains:s[chainField]||{},specialKnown:!!s.celestial?.seen,simulate,publicResult};}
+function input(s=save){return {owned:s.owned,allowed,known:known(),chains:s[chainField]||{},specialKnown:!!s.celestial?.seen,simulate,publicResult};}
 function selectionStatus(){
  if(picks().some(id=>!id))return {complete:false,ready:false};
- try{const r=api.analyze(input(),picks());return {complete:true,ready:r.cost<=api.balance(save[field]),free:!r.cost};}
+ try{const r=api.analyze(input(),picks());return {complete:true,ready:true,known:r.known};}
  catch(e){return {complete:false,ready:false,error:e.message};}
 }
 const title=id=>esc(cards[id]?.name||id);
@@ -40,21 +40,20 @@ function reportHTML(r){
  return '<div class="v134-lab-result"><h3>Résultat final</h3>'+cardHTML(final,powers)+'<p>'+ (r.found?r.found+' fusion(s) réussie(s) dans la séquence.':r.kind==="equipment"?"Équipement compatible, sans fusion.":"Aucune fusion réussie ; la dernière carte subsiste.")+'</p>'+
  (r.equips.length?'<p>Équipements associés : '+r.equips.map(title).join(' · ')+'</p>':'')+
  (r.discarded.length?'<p class="lab-rejected">Équipements incompatibles rejetés : '+r.discarded.map(title).join(' · ')+'</p>':'')+
- '<h3>Étapes de la combinaison</h3><ol class="lab-steps">'+steps+'</ol><p>'+ (r.cost?"1 essai inconnu utilisé.":"Aucun essai utilisé.")+'</p>'+
+ '<h3>Étapes de la combinaison</h3><ol class="lab-steps">'+steps+'</ol>'+
  (r.found?'<p class="lab-success">Les recettes réussies sont enregistrées dans le grimoire.</p>':'')+'<small>Simulation sans terrain ni adversaire. Les effets des magies et pièges ne sont pas activés.</small></div>';
 }
 function open(message=""){
  if(blocked()){showModal('<h2>Laboratoire indisponible</h2><p>Termine le duel ou la migration avant d’expérimenter.</p><button onclick="closeModal()">Fermer</button>');return false;}
  try{
- const n=api.balance(save[field]);for(let i=0;i<size;i++)if(!allowed(selected[i])||!save.owned[selected[i]])selected[i]="";
+ for(let i=0;i<size;i++)if(!allowed(selected[i])||!save.owned[selected[i]])selected[i]="";
  const state=selectionStatus();
  const slots=picks().map((id,i)=>'<article class="v134-lab-slot"><div class="lab-slot-top"><h3>Carte '+(i+1)+'</h3><div class="lab-order"><button type="button" aria-label="Monter carte '+(i+1)+'" '+(i===0?'disabled':'')+' onclick="v134LabMove('+i+',-1)">↑</button><button type="button" aria-label="Descendre carte '+(i+1)+'" '+(i===size-1?'disabled':'')+' onclick="v134LabMove('+i+',1)">↓</button></div></div><input aria-label="Rechercher carte '+(i+1)+'" placeholder="Filtrer par nom" value="'+esc(filters[i])+'" onchange="v134LabFilter('+i+',this.value)"><select aria-label="Carte '+(i+1)+'" onchange="v134LabSelect('+i+',this.value)">'+choices(i)+'</select>'+(id?cardHTML(cards[id]):'<p class="muted">Aucune carte sélectionnée.</p>')+'</article>').join("");
- showModal('<section class="v134-lab"><h2>Laboratoire de fusion</h2><p>Essais inconnus disponibles : <strong>'+n+' / 30</strong></p><div class="v134-lab-meter" role="progressbar" aria-valuenow="'+n+'" aria-valuemax="30"><span style="width:'+(n/30*100)+'%"></span></div>'+
- '<p>Chaque victoire enregistrée rapporte 10 essais, jusqu’à 30. Une combinaison inconnue coûte 1 essai, quel que soit le nombre de cartes. Aucun exemplaire n’est consommé.</p>'+
+ showModal('<section class="v134-lab"><h2>Laboratoire de fusion</h2><p class="lab-success">Essais illimités · cartes de ta collection uniquement</p><p>Aucun exemplaire ni étoile n’est consommé.</p>'+
  '<div class="lab-size" role="group" aria-label="Nombre de cartes">'+[2,3,4,5].map(k=>'<button type="button" aria-pressed="'+(k===size)+'" class="'+(k===size?'active':'')+'" onclick="v134LabSize('+k+')">'+k+' cartes</button>').join('')+'</div>'+
  '<p>Ordre de sélection modifiable. Comme en duel, les équipements compatibles sont associés après les monstres.</p>'+
  (message?'<p role="status">'+esc(message)+'</p>':'')+'<div class="v134-lab-slots">'+slots+'</div>'+
- '<p>'+esc(state.error||(!state.complete?"Sélectionne "+size+" exemplaires de ta collection.":state.free?"Recette connue · essai gratuit.":"Combinaison inconnue · coût : 1 essai."))+'</p>'+
+ '<p>'+esc(state.error||(!state.complete?"Sélectionne "+size+" exemplaires de ta collection.":state.known?"Recette déjà découverte.":"Combinaison prête à tester."))+'</p>'+
  '<button class="primary" '+(!state.ready?'disabled':'')+' onclick="v134LabTry()">Tester la combinaison</button>'+(result?reportHTML(result):'')+
  '<small>Les résultats ne donnent ni carte ni étoile. Seules les recettes réellement réussies sont ajoutées au grimoire. Les pactes et les fragments narratifs se jouent uniquement en duel.</small><button onclick="closeModal()">Fermer</button></section>');
  return true;
@@ -68,15 +67,15 @@ function run(){
  working=true;
  try{
  const report=api.trialSequence(input(),picks());
- const old=save,next=JSON.parse(JSON.stringify(save));next[field]=report.balance;
+ const old=save,next=JSON.parse(JSON.stringify(save));delete next.fusionTrialsV134;
  next.discovered??={};
- for(const [k,id] of report.discovered)next.discovered[k]=id;
+ for(const [k,id] of report.discovered){const [a,b]=k.split("|");rememberFusionPair(next,a,b,id);}
  if(report.special){next.celestial??={completed:[],stats:{},final:false,seen:false};next.celestial.seen=true;}
- if(report.recordChain){next[chainField]??={};next[chainField][report.chainKey]={ids:report.ids,result:report.result};}
+ if(report.recordChain)rememberFusionChain(next,report.special?report.ids.slice().sort():report.ids,report.result);
  if(!validSaveB1(next))throw Error("Sauvegarde invalide.");
  save=next;
  try{persist();const raw=localStorage.getItem(storageKey);if(raw!==JSON.stringify(save)||!validSaveB1(JSON.parse(raw||"null")))throw Error("Écriture non confirmée");}
- catch(e){save=old;throw Error("Enregistrement impossible. Aucun essai utilisé.");}
+ catch(e){save=old;throw Error("Enregistrement impossible. Tes cartes restent intactes.");}
  if(report.special)celRefreshDiscovery();
  result=report;render();open();return true;
  }catch(e){result=null;open(e.message);return false;}finally{working=false;}
@@ -88,14 +87,80 @@ const oldValidSave=validSaveB1;
 validSaveB1=function(p){
  if(!oldValidSave(p))return false;
  const chains=p[chainField];
- return chains===undefined||!!chains&&typeof chains==="object"&&!Array.isArray(chains)&&Object.entries(chains).every(([k,x])=>chainShape(x,k));
+ const fields=p.fusionAtlasFieldV1,dates=p.fusionAtlasDatesV1;
+ const obj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+ return (chains===undefined||obj(chains)&&Object.entries(chains).every(([k,x])=>chainShape(x,k)))&&
+ (fields===undefined||obj(fields)&&Object.entries(fields).every(([k,x])=>x&&Array.isArray(x.ids)&&celExact(x.ids)&&x.result==="CEL_X01"&&k===JSON.stringify(x.ids)))&&
+ (dates===undefined||obj(dates)&&Object.values(dates).every(n=>Number.isSafeInteger(n)&&n>=0));
 };
-function chainsHTML(){
- const rows=Object.entries(save[chainField]||{}).filter(([k,x])=>{if(!chainShape(x,k))return false;try{const calc=simulate(x.ids);return calc.result.id===x.result&&calc.steps.findLastIndex(t=>t.kind==="fusion"||t.kind==="special")>calc.steps.findLastIndex(t=>t.kind==="fail");}catch{return false;}}).map(([,x])=>x);
- return rows.length?'<section class="panel lab-chain-book"><h3>Fusions en chaîne découvertes ('+rows.length+')</h3>'+rows.map(x=>'<div class="lab-chain-row"><div class="lab-ingredients">'+x.ids.map(id=>recipeCardThumbnail(id)).join('')+'</div><span aria-hidden="true">→</span>'+recipeCardThumbnail(x.result,true)+'</div>').join('')+'</section>':'';
+const atlas={query:"",type:"all",size:"all",owned:false,sort:"name",expanded:new Set()};
+const fieldName="fusionAtlasFieldV1",datesName="fusionAtlasDatesV1";
+const dateOf=k=>Number.isSafeInteger(save[datesName]?.[k])&&save[datesName][k]>0?save[datesName][k]:0;
+function atlasEntries(){
+ const rows=[];
+ const add=(k,ids,res,steps,field=false,replayable=true)=>{
+  const key=k.startsWith("chain:")&&celExact(ids)?"chain:"+JSON.stringify(ids.slice().sort()):k;
+  if(rows.some(r=>r.key===key))return;
+  rows.push({key,ids:ids.slice(),result:res,steps,date:dateOf(k)||dateOf(key),field,ready:!field&&replayable&&api.ownedEnough(save.owned,ids,allowed)});
+ };
+ for(const [k,id] of activeRecipes123()){
+  const ids=k.split("|"),calc=sequence(ids,null,false);
+  if(calc.result.id===id)add("pair:"+k,ids,id,calc.steps,false,simulate(ids).result.id===id);
+ }
+ for(const [k,x] of Object.entries(save[chainField]||{})){
+  if(!chainShape(x,k))continue;
+  try{const c=simulate(x.ids);if(c.result.id===x.result&&c.steps.findLastIndex(t=>t.kind==="fusion"||t.kind==="special")>c.steps.findLastIndex(t=>t.kind==="fail"))add("chain:"+k,x.ids,x.result,c.steps);}catch{}
+ }
+ for(const [k,x] of Object.entries(save[fieldName]||{})){
+  if(!x||!Array.isArray(x.ids)||!celExact(x.ids)||x.result!=="CEL_X01"||k!==JSON.stringify(x.ids)||!save.celestial?.seen)continue;
+  const [a,b,c,d]=x.ids;
+  add("field:"+k,x.ids,x.result,[{a,b,out:"CEL_X02",kind:"fusion"},{a:c,b:d,out:"CEL_X02",kind:"fusion"},{a:"CEL_X02",b:"CEL_X02",out:"CEL_X01",kind:"fusion"}],true);
+ }
+ return rows;
+}
+const typeOf=c=>c.effect==="equip"||c.effect==="equipShield"?"equip":c.effect==="terrain"?"terrain":c.type;
+const normalize=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("fr");
+const nameMatch=(id,q)=>normalize(cards[id]?.name).includes(q);
+function atlasModel(){
+ const entries=atlasEntries(),groups=api.groupAtlas(entries,save.celestial?.seen?["CEL_X01"]:[]);
+ const q=normalize(atlas.query.trim());
+ const filtered=groups.filter(g=>atlas.type==="all"||typeOf(cards[g.id])===atlas.type).map(g=>{
+  const resultMatches=!q||nameMatch(g.id,q);
+  const recipes=g.recipes.filter(r=>(atlas.size==="all"||r.ids.length===Number(atlas.size))&&(!atlas.owned||r.ready)&&(resultMatches||r.ids.some(id=>nameMatch(id,q))||r.steps.some(t=>nameMatch(t.out,q))));
+  return {...g,visible:recipes,match:recipes.length>0||!g.recipes.length&&resultMatches&&atlas.size==="all"&&!atlas.owned};
+ }).filter(g=>g.match);
+ const power=(id,k)=>Number(cards[id][k])||0;
+ filtered.sort((a,b)=>(atlas.sort==="atk"?power(b.id,"atk")-power(a.id,"atk"):atlas.sort==="def"?power(b.id,"def")-power(a.id,"def"):atlas.sort==="recent"?b.latest-a.latest:0)||cards[a.id].name.localeCompare(cards[b.id].name,"fr"));
+ return {entries,groups,filtered};
+}
+function atlasRecipe(r){
+ const step=r.steps.map((t,i)=>{
+  const ingredients=t.kind==="special"?t.materials:[t.a,t.b];
+  const label=t.kind==="fail"?"Remplacement":t.kind==="equip"||t.kind==="equipReverse"?"Équipement":t.kind==="special"?"Fusion spéciale":"Fusion";
+  return '<li><small>Étape '+(i+1)+' · '+label+'</small><div class="atlas-step-flow"><div class="atlas-step-ingredients">'+ingredients.map(id=>recipeCardThumbnail(id)).join('<span>+</span>')+'</div><span>→</span>'+recipeCardThumbnail(t.out,true)+'</div></li>';
+ }).join("");
+ const date=r.date?new Date(r.date).toLocaleDateString("fr-FR"):"";
+ return '<article class="atlas-recipe"><div class="atlas-recipe-head"><b>'+r.ids.length+' cartes'+(r.field?' · Fusion sur le terrain':'')+'</b><small class="'+(r.ready?'lab-success':'muted')+'">'+(r.field?"À réaliser en duel":r.ready?"Réalisable":"Exemplaires manquants")+'</small></div><div class="atlas-original">'+r.ids.map(id=>recipeCardThumbnail(id)).join('')+'</div><ol class="atlas-tree">'+step+'</ol>'+
+ (date?'<small>Découverte le '+date+'</small>':'')+(r.field?'':'<button class="primary" '+(!r.ready?'disabled':'')+' data-atlas-replay="'+esc(r.key)+'" onclick="atlasReplay(this.dataset.atlasReplay)">Reproduire au laboratoire</button>')+'</article>';
+}
+function atlasResults(m=atlasModel()){
+ return m.filtered.length?m.filtered.map(g=>{
+  const c=cards[g.id],expanded=atlas.expanded.has(g.id),n=g.recipes.length;
+  const stats=c.type==="monster"?'<div class="atlas-stats"><span>ATQ <b>'+(g.id==="CEL_X01"?"∞":c.atk.toLocaleString("fr-FR"))+'</b></span><span>DEF <b>'+(g.id==="CEL_X01"?"∞":c.def.toLocaleString("fr-FR"))+'</b></span></div>':('<small>'+esc(c.desc||"")+'</small>');
+  return '<article class="atlas-result '+(c.fusionOnly?'atlas-exclusive':'')+'"><div class="atlas-result-top">'+recipeCardThumbnail(g.id,true)+'<div class="atlas-summary"><h3>'+title(g.id)+'</h3><small>'+esc(c.rarity||"")+(c.fusionOnly?' · Fusion exclusive':'')+'</small>'+stats+'<small>'+n+' recette'+(n===1?'':'s')+' découverte'+(n===1?'':'s')+(g.visible.length!==n?' · '+g.visible.length+' affichée(s)':'')+'</small><button aria-expanded="'+expanded+'" data-atlas-result="'+esc(g.id)+'" onclick="atlasToggle(this.dataset.atlasResult)">'+(expanded?'Masquer les recettes':'Voir les recettes')+'</button></div></div>'+
+  (expanded?'<div class="atlas-recipes">'+(g.visible.length?g.visible.map(atlasRecipe).join(""):'<p class="muted">Carte déjà découverte, mais aucune recette enregistrée.</p>')+'</div>':'')+'</article>';
+ }).join(""):'<p class="muted">Aucune fusion découverte ne correspond à ces filtres.</p>';
 }
 const oldCodex=codex;
-codex=function(...args){const h=oldCodex.apply(this,args);if(pendingMigrationB1)return h;return '<section class="panel"><h2>Laboratoire de fusion</h2><p>'+api.balance(save[field])+' / 30 essais inconnus disponibles · 2 à 5 cartes</p><button class="primary" onclick="openV134Lab()">Expérimenter</button></section>'+chainsHTML()+h;};
+codex=function(...args){
+ if(pendingMigrationB1)return oldCodex.apply(this,args);
+ const m=atlasModel();
+ const options=(xs,value)=>xs.map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("");
+ return '<section class="panel astral-atlas"><div class="atlas-heading"><h2>✦ Atlas des fusions astrales</h2><button class="primary" onclick="openV134Lab()">Laboratoire</button></div><div class="atlas-counts"><div><strong>'+m.groups.length+'</strong><small>Cartes découvertes</small></div><div><strong>'+m.entries.length+'</strong><small>Recettes découvertes</small></div></div><div class="atlas-filters"><input aria-label="Rechercher une fusion ou un ingrédient" placeholder="Rechercher carte ou ingrédient" value="'+esc(atlas.query)+'" oninput="atlasFilter(&quot;query&quot;,this.value)"><div class="atlas-selects"><select aria-label="Type de carte" onchange="atlasFilter(&quot;type&quot;,this.value)">'+options([["all","Tous les types"],["monster","Monstres"],["magic","Magies"],["trap","Pièges"],["equip","Équipements"],["terrain","Terrains"]],atlas.type)+'</select><select aria-label="Nombre d’ingrédients" onchange="atlasFilter(&quot;size&quot;,this.value)">'+options([["all","Toutes tailles"],...([2,3,4,5].map(n=>[String(n),n+" cartes"]))],atlas.size)+'</select><select aria-label="Trier les fusions" onchange="atlasFilter(&quot;sort&quot;,this.value)">'+options([["name","Nom A–Z"],["atk","ATQ décroissante"],["def","DEF décroissante"],["recent","Dernières découvertes"]],atlas.sort)+'</select></div><label class="atlas-owned"><input type="checkbox" '+(atlas.owned?'checked':'')+' onchange="atlasFilter(&quot;owned&quot;,this.checked)"> Réalisables avec ma collection</label></div><div id="atlasResults" class="atlas-results">'+atlasResults(m)+'</div><details><summary>Indices anciens</summary><p>Les dragons réagissent à la foudre. Le feu transforme la roche. Les guerriers peuvent s’allier aux bêtes. Essaie aussi des créatures de même famille.</p></details></section>';
+};
+function atlasRefresh(){const el=document.getElementById("atlasResults");if(el)el.innerHTML=atlasResults();}
+function atlasReplay(k){const r=atlasEntries().find(x=>x.key===k);if(!r?.ready||blocked())return false;size=r.ids.length;selected=[...r.ids,...Array(5-r.ids.length).fill("")];filters=Array(5).fill("");result=null;return open();}
+Object.assign(globalThis,{atlasReplay,atlasToggle:id=>{if(atlas.expanded.has(id))atlas.expanded.delete(id);else atlas.expanded.add(id);atlasRefresh();},atlasFilter:(k,v)=>{if(k==="query")atlas.query=String(v).slice(0,100);else if(k==="owned")atlas.owned=!!v;else if(k==="type"&&["all","monster","magic","trap","equip","terrain"].includes(v)||k==="size"&&["all","2","3","4","5"].includes(v)||k==="sort"&&["name","atk","def","recent"].includes(v))atlas[k]=v;atlasRefresh();}});
 function start(){size=2;selected=Array(5).fill("");filters=Array(5).fill("");result=null;return open();}
 Object.assign(globalThis,{openV134Lab:start,v134LabSelect:select,v134LabSize:changeSize,v134LabMove:move,v134LabFilter:(i,v)=>{if(!Number.isInteger(i)||i<0||i>=size)return false;filters[i]=String(v).slice(0,100);return open();},v134LabTry:run});
 })();

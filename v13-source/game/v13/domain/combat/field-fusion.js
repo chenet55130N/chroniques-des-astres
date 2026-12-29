@@ -178,8 +178,9 @@ const AstralysFieldFusion = (() => {
     if (game.trialV14?.deck!=='loan') for (const step of fusions) {
       if (step.out==='CEL_X01') {
         celState().seen=true;
+        if(celExact(step.materials||[]))rememberFusionChain(save,step.materials,step.out,true);
         celRefreshDiscovery();
-      } else save.discovered[key(step.a,step.b)]=step.out;
+      } else rememberFusionPair(save,step.a,step.b,step.out);
     }
     game.fusions+=fusions.length;
     game.metrics11.chain=Math.max(game.metrics11.chain||0,fusions.length);

@@ -88,7 +88,6 @@ function settle(g){
  try{
   const result=api.record(save[field],t.id,g.won,z.metrics),next=JSON.parse(JSON.stringify(save));
   next[field]=result.state;next.stars+=result.stars;next.c11.stars+=result.stars;
-  if(g.won)next.fusionTrialsV134=AstralysFusionLab.credit(next.fusionTrialsV134);
   if(!validSaveB1(next))throw Error("Sauvegarde invalide.");
   save=next;persist();
   const raw=localStorage.getItem(storageKey);
