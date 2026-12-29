@@ -105,14 +105,14 @@ function tower(){
  const e=state11().economy,record=e.towerRecord,current=e.tower+1,checkpoint=Math.floor(record/5)*5;
  const lo=Math.max(1,current-5),hi=Math.min(Number.MAX_SAFE_INTEGER,lo+9);
  const tiers=[[10,'Sanctuaire astral','T3'],[25,'Citadelle céleste','T4'],[50,'Ruines cosmiques','T0'],[100,'Royaume des étoiles','T2'],[250,'Dimension du néant','T1'],[Infinity,'Au-delà de l’univers','T4']];
- const tier=tiers.find(t=>current<=t[0]),background='arenas114-real/'+tier[2]+'.webp';
+ const tier=tiers.find(t=>current<=t[0]),background='arenas114-real/'+tier[2]+'.webp',profile=api.towerProfile(current);
  const rows=Array.from({length:hi-lo+1},(_,i)=>hi-i).map((f,i)=>{
  const done=f<=e.tower,prior=f<=record&&!done,active=f===current;
  const classes=(done?' done':'')+(f%5===0?' checkpoint':'')+(active?' current':'');
  const label=(done?'✓ ':prior?'↻ ':'')+'Étage '+f;
  return '<div class="post-floor-row"><small>'+(active?'PROCHAIN':f===checkpoint?'PALIER':'')+'</small>'+(active?'<button class="post-floor'+classes+'" style="--floor-width:100%" onclick="startPost11(\'tower\','+current+')">'+label+'</button>':'<div class="post-floor'+classes+'" style="--floor-width:'+Math.min(100,77+i*3)+'%">'+label+'</div>')+'<small>'+(f===record?'RECORD':prior?'À refaire':f>current?'À venir':'')+'</small></div>';
  }).join('');
- return map('tower',hero('Tour de l’Infini',tier[1]+' · Gravis les étages sans limite.',background)+stats([record,'Record personnel'],[checkpoint,'Palier sauvegardé'])+'<div class="post-tower" style="'+art(background)+'"><div class="post-tower-note">▲ Les étages supérieurs ▲</div>'+rows+'<div class="post-tower-note">'+(lo>1?'▼ Étages précédents · 1 à '+(lo-1):'◇ Entrée de la Tour ◇')+'</div></div><button class="primary" onclick="startPost11(\'tower\','+current+')">Défier l’étage '+current+'</button><p class="post-legend">En cas de défaite, reprise après le dernier palier de 5 étages. Le record reste conservé.</p>');
+ return map('tower',hero('Tour de l’Infini',tier[1]+' · IA : '+profile.towerLabel+' · Niveau '+profile.aiLevel+'/7',background)+stats([record,'Record personnel'],[checkpoint,'Palier sauvegardé'])+'<div class="post-tower" style="'+art(background)+'"><div class="post-tower-note">▲ Les étages supérieurs ▲</div>'+rows+'<div class="post-tower-note">'+(lo>1?'▼ Étages précédents · 1 à '+(lo-1):'◇ Entrée de la Tour ◇')+'</div></div><button class="primary" onclick="startPost11(\'tower\','+current+')">Défier l’étage '+current+'</button><p class="post-legend">En cas de défaite, reprise après le dernier palier de 5 étages. Le record reste conservé.</p>');
 }
 function view(v){switch(v){case 'home':return overview();case 'trials':return open();case 'prim':return gallery(false);case 'guards':return gallery(true);case 'tower':return tower();default:return false;}}
 function open(){

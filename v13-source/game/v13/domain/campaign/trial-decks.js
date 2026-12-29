@@ -27,14 +27,21 @@ function build({mission,catalog,limit,validate,seed=1,enemy=false}){
    // At the high end, favor the strongest half of each tier; retain variety and legal copies.
    if(b.power>2){
     const ranked=candidates.filter(c=>deck.filter(id=>id===c.id).length<Math.min(3,limit(c.id))).sort((a,b)=>(b.atk+b.def)-(a.atk+a.def)||a.id.localeCompare(b.id));
-    const n=Math.max(1,Math.ceil(ranked.length*(1-(b.power-2)*.28)));
+    // Higher tower floors keep the same legal tiers but select stronger cards within them.
+    const fraction=Math.max(.12,1-(b.power-2)*.28-(b.rankBias||0)*.32);
+    const n=Math.max(1,Math.ceil(ranked.length*fraction));
     if(ranked.length)candidates=ranked.slice(0,n);
    }
    add(candidates,1,3);
   }
   const tc=pool.find(c=>c.id===mission.terrain&&c.effect==="terrain");
   if(tc)add([tc],1,1);
-  add(pool.filter(c=>c.type==="pact"),b.pacts,1);
+  const pactPool=pool.filter(c=>c.type==="pact");
+  // Late tower decks prioritize useful, complementary Pacts, not illegal copies.
+  const favoredPacts=pactPool.filter(c=>["K02","K06","K08","K09","K11","K17"].includes(c.id));
+  const preferred=b.rankBias?Math.min(b.pacts,favoredPacts.length,Math.floor(b.rankBias*b.pacts)):0;
+  if(preferred)add(favoredPacts,preferred,1);
+  add(pactPool,b.pacts-preferred,1);
   const support=pool.filter(c=>["magic","trap"].includes(c.type));
   const strong=support.filter(c=>["destroy","wipe","trapDestroy","judgmentTrap","heal2"].includes(c.effect)||c.type==="trap"||(c.effect==="equip"&&(c.a||0)+(c.d||0)>1000));
   const dangerous=strong.filter(c=>["destroy","trapDestroy","judgmentTrap","wipe"].includes(c.effect));

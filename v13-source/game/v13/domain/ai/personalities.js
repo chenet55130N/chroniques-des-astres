@@ -44,5 +44,29 @@
    return depth*clip(fusion*clip(x.futureFusion,180)+risk*clip(safety*.12,150)+reserve*clip(x.reserveDelta*scarcity,150)+equip*clip(x.equips*100,200)-penalty,240);
  }
  function equipment(p,x){if(!p||p.name!=="Artificier")return 0;return Math.max(-180,Math.min(180,(x.crossesThreat?160:0)+(x.defensive?80:0)));}
- return Object.freeze({profiles,assignments,profile,monster,support,threshold,target,plan,equipment});
+ // A bounded public-board search. No opponent card IDs, hidden stats, hand or deck.
+ // Evaluate each safe attack, then the best remaining response. On a clear field,
+ // remaining attackers may attack directly, so ordering matters.
+ function towerAttack(attackers,targets,hp,skill){
+   if(skill<.62||!attackers.length||!targets.length)return null;
+   let best=null;
+   const safe=(a,t)=>Number.isFinite(a.edge[t.slot])&&a.edge[t.slot]>0;
+   const hit=(a,t)=>t.mode==="atk"?a.edge[t.slot]:0;
+   for(const a of attackers)for(const t of targets){
+     if(t.hidden||!safe(a,t))continue;
+     const damage=hit(a,t),rest=targets.filter(x=>x.slot!==t.slot);
+     const others=attackers.filter(x=>x.slot!==a.slot);
+     let future=0;
+     if(!rest.length)future=others.reduce((sum,x)=>sum+x.atk,0);
+     else for(const b of others)for(const u of rest)if(!u.hidden&&safe(b,u)){
+       const direct=rest.length===1?others.filter(x=>x.slot!==b.slot).reduce((sum,x)=>sum+x.atk,0):0;
+       future=Math.max(future,hit(b,u)+direct+450);
+     }
+     const score=(damage>=hp?1000000:0)+damage+(t.mode==="atk"?t.power*.28:t.power*.12)
+       +skill*Math.min(18000,future)+(damage+future>=hp?2500:0)-a.atk*.08;
+     if(!best||score>best.score)best={attacker:a.slot,target:t.slot,score};
+   }
+   return best;
+ }
+ return Object.freeze({profiles,assignments,profile,monster,support,threshold,target,plan,equipment,towerAttack});
 });

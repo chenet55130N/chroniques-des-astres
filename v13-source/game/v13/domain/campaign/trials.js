@@ -49,6 +49,26 @@ function trialProfile(i){
  const level=i<4?0:i<9?1:i<16?2:i<23?3:4;
  return profile(curve[i],level,i<2?5000:i<4?6000:i<7?7000:8000);
 }
+// Two separate, bounded axes: legal card quality and tactical competence.
+const towerStages=Object.freeze([
+ [4,0,"Instinctif"],[10,1,"Apprenti"],[20,2,"Combattant"],[35,3,"Stratège"],
+ [50,4,"Tacticien"],[75,5,"Expert"],[100,6,"Maître stratège"],[Infinity,7,"Grand maître"]
+]);
+function interpolateTower(floor,anchors){
+ for(let i=1;i<anchors.length;i++)if(floor<=anchors[i][0]){
+  const [a,x]=anchors[i-1],[b,y]=anchors[i];return x+(y-x)*(floor-a)/(b-a);
+ }
+ return anchors[anchors.length-1][1];
+}
+function towerProfile(id){
+ if(!Number.isSafeInteger(id)||id<1)throw Error("Étage invalide");
+ const [,,label]=towerStages.find(t=>id<=t[0]),level=towerStages.find(t=>id<=t[0])[1];
+ const power=interpolateTower(id,[[1,.25],[5,.65],[10,1.24],[25,2.50],[50,3.25],[75,3.70],[100,4]]);
+ const skill=interpolateTower(id,[[1,0],[10,.18],[25,.40],[50,.62],[100,.85],[250,1]]);
+ const rankBias=interpolateTower(id,[[1,0],[50,0],[100,.30],[250,1]]);
+ return Object.freeze({...profile(power,level,Math.min(8000,5000+(id-1)*350)),
+  towerSkill:skill,towerLabel:label,rankBias,mistake:Math.max(0,.60*(1-skill/.62))});
+}
 function postProfile(mode,id){
  if(mode==="primordial"&&Number.isInteger(id)&&id>=0&&id<12){
   return profile(.65+id*.25,Math.min(4,Math.floor(id/3)),Math.min(8000,5500+id*500));
@@ -57,8 +77,7 @@ function postProfile(mode,id){
   return profile(1.05+id*.39,Math.min(4,1+Math.floor(id/2)),Math.min(8000,6500+id*500));
  }
  if(mode==="tower"&&Number.isSafeInteger(id)&&id>=1){
-  const n=id-1;
-  return profile(Math.min(4,.25+n*.11),Math.min(4,Math.floor(n/6)),Math.min(8000,5000+n*350));
+  return towerProfile(id);
  }
  throw Error("Épreuve invalide");
 }
@@ -93,5 +112,5 @@ function record(s,id,won,metrics){
 }
 const pop=n=>((n&1)?1:0)+((n&2)?1:0)+((n&4)?1:0);
 function summary(s){const values=Object.values(state(s).records);return {completed:values.filter(r=>r.mask&1).length,mastery:values.reduce((n,r)=>n+pop(r.mask),0),total:90};}
-return Object.freeze({categories:Object.freeze(categories),missions,rewards,postProfile,valid,state,evaluate,record,summary});
+return Object.freeze({categories:Object.freeze(categories),missions,rewards,postProfile,towerProfile,valid,state,evaluate,record,summary});
 });

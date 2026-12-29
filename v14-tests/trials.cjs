@@ -98,7 +98,48 @@ for(const [mode,ids] of [["primordial",Array.from({length:12},(_,i)=>i)],["exper
  }
 }
 assert.equal(postStarts,65);
-return {missions:30,objectives:90,recordTransactions:count,decks,postDecks,postStarts,scope:"mission declarations, legal deck generation, mastery accounting, real post-game launches; human win rates not measured"};
+
+// The tower keeps tactical growth separate from card quality, including late floors.
+const checkpoints=[1,4,5,10,11,20,21,35,36,50,51,75,76,100,101,250,1000,1000000];
+let lastTower=null,lateDecks=0,towerTurns=0;
+for(const floor of checkpoints){
+ const b=api.towerProfile(floor);
+ assert.deepEqual(b,api.postProfile("tower",floor));
+ if(lastTower){
+  for(const key of ["power","aiLevel","enemyHP","towerSkill","rankBias"])assert.ok(b[key]>=lastTower[key],key+floor);
+  assert.ok(b.mistake<=lastTower.mistake);
+ }
+ lastTower=b;
+ for(let seed=1;seed<=12;seed++){
+  const d=E11.postDeck(C11,"tower",floor,seed);
+  assert.equal(d.length,50);assert.ok(deckValid10(d));
+  assert.equal(d.filter(isPact10).length,b.pacts);assert.equal(new Set(d.filter(isPact10)).size,b.pacts);
+  assert.equal(d.filter(id=>cards[id].type==="monster").length,34);
+  assert.ok(d.every(id=>!cards[id].exclusive&&cards[id].type!=="relic"&&d.filter(x=>x===id).length<=3));
+  lateDecks++;
+ }
+ // Real start + AI turn on a fresh game (not a human win probability).
+ game=null;save=fresh();sync11();save.sound=false;fxSpeed=0;
+ pr12State().stage=12;save.c11.completed=Array.from({length:27},(_,i)=>i);save.c11.fragments=255;
+ celState().completed=[27,28,29,30,31,32,33,34];celState().final=true;
+ save.c11.economy.tower=floor-1;save.c11.economy.towerRecord=floor-1;sync11();
+ startPost11("tower",floor);assert.equal(game.i,b.aiLevel);
+ game.side="e";game.turn=2;busy=true;game.played=false;
+ aiTurn();assert.ok(game.e.hand.length<=5);assert.equal(game.i,b.aiLevel);towerTurns++;
+}
+assert.equal(api.towerProfile(1).aiLevel,0);
+assert.equal(api.towerProfile(100).power,4);
+assert.equal(api.towerProfile(250).aiLevel,7);
+assert.equal(api.towerProfile(250).towerSkill,1);
+const planner=AstralysPersonalities.towerAttack;
+const attackers=[{slot:0,atk:3500,edge:{0:2000}},{slot:1,atk:1800,edge:{0:300}}];
+const targets=[{slot:0,hidden:false,mode:"def",power:1500}];
+assert.equal(planner(attackers,targets,8000,.2),null,"early AI does not plan attack order");
+assert.equal(planner(attackers,targets,8000,1).attacker,1,"advanced AI clears with smaller attacker and reserves strongest for direct attack");
+assert.equal(planner(attackers,[{slot:0,hidden:true}],8000,1),null,"no hidden target analysis");
+assert.equal(planner(attackers,[{slot:0,hidden:false,mode:"atk",power:1500}],1800,1).attacker,0,"directly lethal battle takes priority");
+
+return {missions:30,objectives:90,recordTransactions:count,decks,postDecks,postStarts,lateDecks,towerTurns,scope:"mission declarations, legal deck generation, mastery accounting, real post-game launches; human win rates not measured"};
 `;
 const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert);
 fs.writeFileSync(output,JSON.stringify(report,null,2)+"\n");
