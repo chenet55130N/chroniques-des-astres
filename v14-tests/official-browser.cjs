@@ -138,9 +138,9 @@ async function checkCardReader(browser){
       if(el.querySelectorAll('.reader-star').length!==c.tier+2||el.querySelector('[data-reader-stat="atk"]').textContent!==(id==='CEL_X01'?'∞':String(c.atk))||el.querySelector('[data-reader-stat="def"]').textContent!==(id==='CEL_X01'?'∞':String(c.def)))throw Error('Incorrect stats '+id);
      }else if(el.querySelectorAll('.reader-star,[data-reader-stat]').length||el.querySelector('.reader-effect').textContent!==(c.desc||''))throw Error('Incorrect effect '+id);
     }
-    return ids.length;
+    return {legacy:ids.filter(id=>!cards[id].eventCard).length,events:ids.filter(id=>cards[id].eventCard).length};
    });
-   assert.equal(result,554);
+   assert.deepEqual(result,{legacy:554,events:15});
    for(const id of ['M9_0','M4_3','F0a','E0','T0','P0','X0','K01','R_COURONNE','CEL_X01','CEL_X02']){
     await p.evaluate(id=>{screen='collection';inspect(id);},id);
     const card=p.locator('.card-reader');await card.waitFor({state:'visible'});
@@ -175,7 +175,7 @@ async function checkCardReader(browser){
    await p.evaluate(()=>{screen='duel';inspect('M4_3',{atk:2575,def:1200});});
    assert.equal(await p.locator('[data-reader-stat="atk"]').textContent(),'2575');assert.equal(await p.locator('[data-reader-stat="def"]').textContent(),'1200');
    assert.deepEqual(errors,[]);
-   console.log('PASS '+name+' card reader: 554 lore entries, stars, all types, effective stats, gold texture and return.');
+   console.log('PASS '+name+' card reader: 554 legacy + 15 event lore entries, stars, all types, effective stats, gold texture and return.');
   }finally{await ctx.close();}
  }
 }
