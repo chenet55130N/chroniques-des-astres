@@ -21,10 +21,11 @@ function simulate(ids){
  if(celExact(ids))return {result:{id:celUnique.id,equips:[]},steps:[{kind:"special",out:celUnique.id,materials:ids.slice()}],discarded:[]};
  return playerPlacement141(ids,null,false);
 }
-function input(s=save){return {owned:s.owned,allowed,known:known(),chains:s[chainField]||{},specialKnown:!!s.celestial?.seen,simulate,publicResult};}
+const credits=()=>api.project(save,fusionOnlineWins()).balance;
+function input(s=save){return {balance:api.project(s,fusionOnlineWins()).balance,owned:s.owned,allowed,known:known(),chains:s[chainField]||{},specialKnown:!!s.celestial?.seen,simulate,publicResult};}
 function selectionStatus(){
  if(picks().some(id=>!id))return {complete:false,ready:false};
- try{const r=api.analyze(input(),picks());return {complete:true,ready:true,known:r.known};}
+ try{const r=api.analyze(input(),picks());return {complete:true,ready:r.cost<=credits(),known:r.known};}
  catch(e){return {complete:false,ready:false,error:e.message};}
 }
 const title=id=>esc(cards[id]?.name||id);
@@ -40,7 +41,7 @@ function reportHTML(r){
  return '<div class="v134-lab-result"><h3>Résultat final</h3>'+cardHTML(final,powers)+'<p>'+ (r.found?r.found+' fusion(s) réussie(s) dans la séquence.':r.kind==="equipment"?"Équipement compatible, sans fusion.":"Aucune fusion réussie ; la dernière carte subsiste.")+'</p>'+
  (r.equips.length?'<p>Équipements associés : '+r.equips.map(title).join(' · ')+'</p>':'')+
  (r.discarded.length?'<p class="lab-rejected">Équipements incompatibles rejetés : '+r.discarded.map(title).join(' · ')+'</p>':'')+
- '<h3>Étapes de la combinaison</h3><ol class="lab-steps">'+steps+'</ol>'+
+ '<h3>Étapes de la combinaison</h3><ol class="lab-steps">'+steps+'</ol><p>'+ (r.cost?'1 crédit utilisé.':'Recette connue · aucun crédit utilisé.')+'</p>'+
  (r.found?'<p class="lab-success">Les recettes réussies sont enregistrées dans le grimoire.</p>':'')+'<small>Simulation sans terrain ni adversaire. Les effets des magies et pièges ne sont pas activés.</small></div>';
 }
 function open(message=""){
@@ -49,11 +50,11 @@ function open(message=""){
  for(let i=0;i<size;i++)if(!allowed(selected[i])||!save.owned[selected[i]])selected[i]="";
  const state=selectionStatus();
  const slots=picks().map((id,i)=>'<article class="v134-lab-slot"><div class="lab-slot-top"><h3>Carte '+(i+1)+'</h3><div class="lab-order"><button type="button" aria-label="Monter carte '+(i+1)+'" '+(i===0?'disabled':'')+' onclick="v134LabMove('+i+',-1)">↑</button><button type="button" aria-label="Descendre carte '+(i+1)+'" '+(i===size-1?'disabled':'')+' onclick="v134LabMove('+i+',1)">↓</button></div></div><input aria-label="Rechercher carte '+(i+1)+'" placeholder="Filtrer par nom" value="'+esc(filters[i])+'" onchange="v134LabFilter('+i+',this.value)"><select aria-label="Carte '+(i+1)+'" onchange="v134LabSelect('+i+',this.value)">'+choices(i)+'</select>'+(id?cardHTML(cards[id]):'<p class="muted">Aucune carte sélectionnée.</p>')+'</article>').join("");
- showModal('<section class="v134-lab"><h2>Laboratoire de fusion</h2><p class="lab-success">Essais illimités · cartes de ta collection uniquement</p><p>Aucun exemplaire ni étoile n’est consommé.</p>'+
+ showModal('<section class="v134-lab"><h2>Laboratoire de fusion</h2><div class="lab-credit-count"><strong>'+credits().toLocaleString("fr-FR")+'</strong><span>Crédits de fusion disponibles</span></div><p>+'+api.WIN+' crédits par victoire, sans plafond. Une combinaison inconnue coûte 1 crédit, même si elle échoue. Les recettes connues sont gratuites. Aucun exemplaire ni étoile n’est consommé.</p>'+
  '<div class="lab-size" role="group" aria-label="Nombre de cartes">'+[2,3,4,5].map(k=>'<button type="button" aria-pressed="'+(k===size)+'" class="'+(k===size?'active':'')+'" onclick="v134LabSize('+k+')">'+k+' cartes</button>').join('')+'</div>'+
  '<p>Ordre de sélection modifiable. Comme en duel, les équipements compatibles sont associés après les monstres.</p>'+
  (message?'<p role="status">'+esc(message)+'</p>':'')+'<div class="v134-lab-slots">'+slots+'</div>'+
- '<p>'+esc(state.error||(!state.complete?"Sélectionne "+size+" exemplaires de ta collection.":state.known?"Recette déjà découverte.":"Combinaison prête à tester."))+'</p>'+
+ '<p>'+esc(state.error||(!state.complete?"Sélectionne "+size+" exemplaires de ta collection.":state.known?"Recette connue · essai gratuit.":state.ready?"Combinaison inconnue · 1 crédit.":"Plus de crédits : remporte un duel pour en gagner."))+'</p>'+
  '<button class="primary" '+(!state.ready?'disabled':'')+' onclick="v134LabTry()">Tester la combinaison</button>'+(result?reportHTML(result):'')+
  '<small>Les résultats ne donnent ni carte ni étoile. Seules les recettes réellement réussies sont ajoutées au grimoire. Les pactes et les fragments narratifs se jouent uniquement en duel.</small><button onclick="closeModal()">Fermer</button></section>');
  return true;
@@ -67,7 +68,7 @@ function run(){
  working=true;
  try{
  const report=api.trialSequence(input(),picks());
- const old=save,next=JSON.parse(JSON.stringify(save));delete next.fusionTrialsV134;
+ const old=save,next=JSON.parse(JSON.stringify(save));api.debit(next,fusionOnlineWins(),report.cost);
  next.discovered??={};
  for(const [k,id] of report.discovered){const [a,b]=k.split("|");rememberFusionPair(next,a,b,id);}
  if(report.special){next.celestial??={completed:[],stats:{},final:false,seen:false};next.celestial.seen=true;}
@@ -156,7 +157,7 @@ codex=function(...args){
  if(pendingMigrationB1)return oldCodex.apply(this,args);
  const m=atlasModel();
  const options=(xs,value)=>xs.map(([v,t])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+t+'</option>').join("");
- return '<section class="panel astral-atlas"><div class="atlas-heading"><h2>✦ Atlas des fusions astrales</h2><button class="primary" onclick="openV134Lab()">Laboratoire</button></div><div class="atlas-counts"><div><strong>'+m.groups.length+'</strong><small>Cartes découvertes</small></div><div><strong>'+m.entries.length+'</strong><small>Recettes découvertes</small></div></div><div class="atlas-filters"><input aria-label="Rechercher une fusion ou un ingrédient" placeholder="Rechercher carte ou ingrédient" value="'+esc(atlas.query)+'" oninput="atlasFilter(&quot;query&quot;,this.value)"><div class="atlas-selects"><select aria-label="Type de carte" onchange="atlasFilter(&quot;type&quot;,this.value)">'+options([["all","Tous les types"],["monster","Monstres"],["magic","Magies"],["trap","Pièges"],["equip","Équipements"],["terrain","Terrains"]],atlas.type)+'</select><select aria-label="Nombre d’ingrédients" onchange="atlasFilter(&quot;size&quot;,this.value)">'+options([["all","Toutes tailles"],...([2,3,4,5].map(n=>[String(n),n+" cartes"]))],atlas.size)+'</select><select aria-label="Trier les fusions" onchange="atlasFilter(&quot;sort&quot;,this.value)">'+options([["name","Nom A–Z"],["atk","ATQ décroissante"],["def","DEF décroissante"],["recent","Dernières découvertes"]],atlas.sort)+'</select></div><label class="atlas-owned"><input type="checkbox" '+(atlas.owned?'checked':'')+' onchange="atlasFilter(&quot;owned&quot;,this.checked)"> Réalisables avec ma collection</label></div><div id="atlasResults" class="atlas-results">'+atlasResults(m)+'</div><details><summary>Indices anciens</summary><p>Les dragons réagissent à la foudre. Le feu transforme la roche. Les guerriers peuvent s’allier aux bêtes. Essaie aussi des créatures de même famille.</p></details></section>';
+ return '<section class="panel astral-atlas"><div class="atlas-heading"><h2>✦ Atlas des fusions astrales</h2><button class="primary" onclick="openV134Lab()">Laboratoire · '+credits().toLocaleString("fr-FR")+' crédits</button></div><div class="atlas-counts"><div><strong>'+m.groups.length+'</strong><small>Cartes découvertes</small></div><div><strong>'+m.entries.length+'</strong><small>Recettes découvertes</small></div></div><div class="atlas-filters"><input aria-label="Rechercher une fusion ou un ingrédient" placeholder="Rechercher carte ou ingrédient" value="'+esc(atlas.query)+'" oninput="atlasFilter(&quot;query&quot;,this.value)"><div class="atlas-selects"><select aria-label="Type de carte" onchange="atlasFilter(&quot;type&quot;,this.value)">'+options([["all","Tous les types"],["monster","Monstres"],["magic","Magies"],["trap","Pièges"],["equip","Équipements"],["terrain","Terrains"]],atlas.type)+'</select><select aria-label="Nombre d’ingrédients" onchange="atlasFilter(&quot;size&quot;,this.value)">'+options([["all","Toutes tailles"],...([2,3,4,5].map(n=>[String(n),n+" cartes"]))],atlas.size)+'</select><select aria-label="Trier les fusions" onchange="atlasFilter(&quot;sort&quot;,this.value)">'+options([["name","Nom A–Z"],["atk","ATQ décroissante"],["def","DEF décroissante"],["recent","Dernières découvertes"]],atlas.sort)+'</select></div><label class="atlas-owned"><input type="checkbox" '+(atlas.owned?'checked':'')+' onchange="atlasFilter(&quot;owned&quot;,this.checked)"> Réalisables avec ma collection</label></div><div id="atlasResults" class="atlas-results">'+atlasResults(m)+'</div><details><summary>Indices anciens</summary><p>Les dragons réagissent à la foudre. Le feu transforme la roche. Les guerriers peuvent s’allier aux bêtes. Essaie aussi des créatures de même famille.</p></details></section>';
 };
 function atlasRefresh(){const el=document.getElementById("atlasResults");if(el)el.innerHTML=atlasResults();}
 function atlasReplay(k){const r=atlasEntries().find(x=>x.key===k);if(!r?.ready||blocked())return false;size=r.ids.length;selected=[...r.ids,...Array(5-r.ids.length).fill("")];filters=Array(5).fill("");result=null;return open();}
