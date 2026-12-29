@@ -1096,7 +1096,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-secret-enigmas-1";
+  const releaseCache="astralys-beta-local-v18-official-sovereigns-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-secret-enigmas-1"),"Clean up previous secret enigma cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-challenges-1"),"Clean up previous secret challenge cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-tower-ai-1"),"Clean up previous tower AI cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-postmap-1"),"Clean up previous postgame map cache");

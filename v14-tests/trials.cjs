@@ -180,6 +180,55 @@ assert.ok(validSaveB1(JSON.parse(JSON.stringify(save))),"new reward IDs survive 
 const invalidSecret=JSON.parse(JSON.stringify(save));invalidSecret.c11.economy.claims.push(52);assert.ok(!validSaveB1(invalidSecret));
 
 
+
+// Exclusive sovereigns: every condition, claim once, no other obtainment routes.
+game=null;busy=false;save=fresh();sync11();
+const pre=push11();
+assert.equal(SOVEREIGNS.length,5);
+for(const q of SOVEREIGNS){
+ const c=cards[q.id];assert.ok(c.exclusive&&c.sovereign&&C11.cards.includes(c));
+ assert.equal(limitRC2(c.id),1);assert.ok(!deckValid10([c.id,c.id]));
+ assert.equal(sovereignClaim(q.id,pre,s),null);
+ assert.ok(!E11.available(pre,c));assert.throws(()=>E11.buy(pre,C11,c.id));
+ assert.match(cardReaderHTML(q.id),/reader-sovereign/);
+ assert.match(cardHTML(c),/sovereign/);
+}
+save.c11.completed=Array.from({length:27},(_,i)=>i);save.c11.fragments=255;
+save.c11.economy.primordials=Array.from({length:12},(_,i)=>i);
+save.c11.economy.experts=Array.from({length:8},(_,i)=>i);
+save.c11.economy.tower=75;save.c11.economy.towerRecord=75;
+save.astralTrialsV14=s;sync11();
+const full=push11();
+for(const q of SOVEREIGNS){
+ assert.equal(sovereignReady(q,full,s),true);
+ assert.equal(sovereignClaim(q.id,full,undefined),null);
+ for(const [kind,a,b] of q.goals){
+  const less=JSON.parse(JSON.stringify(full)),t=JSON.parse(JSON.stringify(s));
+  if(kind==="trial")t.records[a].mask=3;
+  if(kind==="primordial")less.economy.primordials=less.economy.primordials.slice(0,a-1);
+  if(kind==="expert")less.economy.experts=less.economy.experts.slice(0,a-1);
+  if(kind==="tower"){less.economy.tower=70;less.economy.towerRecord=74;}
+  if(kind==="wins")delete t.records[30];
+  if(kind==="mastery")for(let i=1;i<=9;i++)t.records[i].mask=1;
+  assert.equal(sovereignClaim(q.id,less,t),null,q.id+" "+kind);
+ }
+ assert.equal(E11.available(full,cards[q.id]),false);
+ assert.throws(()=>E11.buy(full,C11,q.id));
+}
+let awarded=full;
+for(let i=0;i<80;i++){const r=E11.award(awarded,C11,{cards:1},{chapter:8},"S");awarded=r.state;assert.ok(r.cards.every(id=>!cards[id].sovereign));}
+assert.ok(pack124Pools().flat().every(c=>!c.sovereign));
+for(const q of SOVEREIGNS){
+ const n=sovereignClaim(q.id,push11(),s);assert.ok(n);save.c11=n;sync11();
+ assert.equal(save.owned[q.id],1);assert.equal(sovereignClaim(q.id,push11(),s),null);
+ const d=save.deck.slice();d[0]=q.id;assert.ok(legalDeck11(d));
+}
+assert.ok(validSaveB1(JSON.parse(JSON.stringify(save))));
+const duplicate=JSON.parse(JSON.stringify(save));duplicate.owned.SOV_01=2;duplicate.c11.economy.owned.SOV_01=2;assert.ok(!validSaveB1(duplicate));
+const noProgress=JSON.parse(JSON.stringify(save));delete noProgress.astralTrialsV14;assert.ok(!validSaveB1(noProgress));
+let sovereignModal="";showModal=h=>{sovereignModal=h;};openSovereigns();assert.match(sovereignModal,/5\/5/);assert.doesNotMatch(sovereignModal,/Récupérer la carte/);
+openQuests11();assert.match(sovereignModal,/Défis légendaires/);
+
 return {missions:30,objectives:90,recordTransactions:count,decks,postDecks,postStarts,lateDecks,towerTurns,scope:"mission declarations, legal deck generation, mastery accounting, real post-game launches; human win rates not measured"};
 `;
 const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert);
