@@ -1203,7 +1203,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-celestial-art-hd-1";
+  const releaseCache="astralys-beta-local-v18-official-classic-art-hd-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-celestial-art-hd-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-gallery-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-credits-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-atlas-1"));
@@ -1223,6 +1224,17 @@ async function checkFinalDeckPreparation(page){
   },releaseCache);
   assert.ok(celestialHD.every(x=>x.ok),JSON.stringify(celestialHD));
   console.log("PASS celestial HD artworks: "+JSON.stringify(celestialHD));
+  const classicHD=await p.evaluate(async({name,paths})=>{
+   const cache=await caches.open(name);
+   return Promise.all(paths.map(async path=>{
+    const response=await cache.match(new URL("./"+path,location.href));
+    if(!response)return {path,ok:false};
+    const image=await createImageBitmap(await response.blob()),w=image.width,h=image.height;image.close();
+    return {path,w,h,ok:Math.min(w,h)>=768};
+   }));
+  },{name:releaseCache,paths:["art/75be996856ed8f23345128c0.webp", "art/b842079abf7f6a6c7789e1ee.webp", "art/c3e2a9f2aa9487f5b3c8d08b.webp", "art/94da98766e807a2ed8fd5b90.webp", "art/8d568ca0bc3932ae1f51eaa8.webp", "art/5d5ab6f32d1f8cf6c3817414.webp", "art/a1c102dd17041e8b30909a89.webp", "art/7e1ded987e25579f4f047c09.webp", "art/27e9b6b106e23fac9f5b0156.webp"]});
+  assert.ok(classicHD.every(x=>x.ok),JSON.stringify(classicHD));
+  console.log("PASS classic HD artworks: "+JSON.stringify(classicHD));
   assert.ok(!names.includes("astralys-beta-local-v18-official-sovereigns-1"),"Clean up previous sovereign cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-enigmas-1"),"Clean up previous secret enigma cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-challenges-1"),"Clean up previous secret challenge cache");
