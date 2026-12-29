@@ -146,6 +146,11 @@ celState().completed=[27,28,29,30,31,32,33,34];celState().final=true;sync11();
 const secretIds=[50,51];
 const secretModel=()=>qd19Model(push11()).challenge.filter(q=>secretIds.includes(q.id));
 assert.deepEqual(secretModel().map(q=>[q.id,q.status,q.stars]),[[50,"active",50],[51,"active",100]]);
+const secretHTML=()=>secretModel().map(q=>qd19RenderRow(q,q.status,true)).join("");
+assert.match(secretHTML(),/Le Protecteur des royaumes/);
+assert.match(secretHTML(),/Au-delà de toute puissance/);
+assert.doesNotMatch(secretHTML(),/Gardien de la Confluence|Entité d’Union Astrale|maîtres célestes|deux Gardiens/i);
+
 assert.throws(()=>E11.claim(push11(),C11,50));
 assert.throws(()=>E11.claim(push11(),C11,51));
 startPost11("tower",1);game.p.hand=celIngredients.slice();game.p.mon=Array(5).fill(null);
@@ -154,12 +159,16 @@ assert.equal(ff.plan([ff.ref("hand",0),ff.ref("hand",1)]).calc.result.id,"CEL_X0
 assert.equal(secretModel()[0].status,"active","preview does not reveal recipe");
 assert.ok(pose([ff.ref("hand",0),ff.ref("hand",1)]));
 assert.deepEqual(secretModel().map(q=>q.status),["ready","active"]);
+assert.match(secretHTML(),/Gardien de la Confluence/);
+assert.doesNotMatch(secretHTML(),/Entité d’Union Astrale/);
+
 game.played=false;game.turn+=2;
 assert.ok(pose([ff.ref("hand",0),ff.ref("hand",1)]));
 game.played=false;game.turn+=2;
 assert.ok(pose([ff.ref("mon",0),ff.ref("mon",1)]));
 assert.equal(game.p.mon[0].id,"CEL_X01");
 assert.deepEqual(secretModel().map(q=>q.status),["ready","ready"]);
+assert.match(secretHTML(),/Entité d’Union Astrale/);
 const beforeSecretStars=push11().stars;
 save.c11=E11.claim(push11(),C11,50);sync11();
 save.c11=E11.claim(push11(),C11,51);sync11();
