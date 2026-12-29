@@ -966,6 +966,13 @@ async function checkFinalDeckPreparation(page){
    await p.getByRole("button",{name:"Campagne",exact:true}).click();await p.getByRole("heading",{name:"Parcours de campagne"}).waitFor({state:"visible"});
    await p.getByRole("button",{name:"Accueil",exact:true}).click();
    assert.ok(!(await p.locator("#astral-home-cover").isVisible()));
+   await p.getByRole("button",{name:"Calendrier et récompenses",exact:true}).click();
+   await p.getByRole("heading",{name:"Événements astraux",exact:true}).last().waitFor({state:"visible"});
+   assert.ok(await p.locator(".event-row").count()>0);
+   await p.locator(".event-row button").first().click();
+   await p.locator(".reader-event").waitFor({state:"visible"});
+   await p.getByRole("button",{name:"Retour aux événements",exact:true}).click();
+   await p.getByRole("button",{name:"Fermer",exact:true}).last().click();
    console.log("PASS V4 celestial home "+name+": cover, real crown artwork, dynamic stats, icons, responsive menu and canonical controls.");
    const gen=await p.evaluate(()=>{
      const before=JSON.stringify(save.deck),api=AstralysDeckAnalyzer;
@@ -980,7 +987,9 @@ async function checkFinalDeckPreparation(page){
    });
    assert.ok(gen,"Deck generator, unlock thresholds and active-deck preservation");
    const armory=await p.evaluate(async()=>{
-     const eq=C11.cards.filter(c=>c.effect==='equip');
+     const eq=C11.cards.filter(c=>c.effect==='equip'&&!c.eventCard);
+     const eventEq=C11.cards.filter(c=>c.effect==='equip'&&c.eventCard);
+     const exclusiveEquipment=eventEq.length===4&&eventEq.every(c=>c.exclusive&&!E11.available({completed:Array.from({length:27},(_,i)=>i)},c));
      const profiles=FAMILIES.map((_,i)=>eq.filter(c=>c.f.includes(i)));
      const balance=profiles.every(a=>a.length===8&&a.reduce((n,c)=>n+c.a,0)===3500&&a.reduce((n,c)=>n+c.d,0)===3500);
      const recipes=equipment30Defs.every(([id,n,f,a,d,rarity,shape,ingredients])=>fusePair(...ingredients).id===id&&art(cards[id])===`./art/equipment-${id.toLowerCase()}.webp`);
@@ -988,7 +997,7 @@ async function checkFinalDeckPreparation(page){
      const decks=['E0','K01','EQ29'].every(id=>v131DeckManager.validCards(Array(50).fill(id),owned));
      const terrain=C11.cards.filter(c=>c.effect==='terrain').every(c=>c.rarity==='Commune'&&E11.price(c)===5&&E11.available({completed:[]},c));
      const images=await Promise.all(equipment30Defs.map(([id])=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===576&&img.naturalHeight===576);img.onerror=()=>resolve(false);img.src=art(cards[id]);})));
-     return eq.length===30&&balance&&recipes&&decks&&terrain&&images.every(Boolean)&&!v131DeckManager.validCards(Array(51).fill('E0'),owned);
+     return eq.length===30&&exclusiveEquipment&&balance&&recipes&&decks&&terrain&&images.every(Boolean)&&!v131DeckManager.validCards(Array(51).fill('E0'),owned);
    });
    assert.ok(armory,"Balanced armory, free deck composition, recipes and terrain access");
    // Real fusion modal: compare effective power before and after the equipment,
@@ -1107,7 +1116,10 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-fusion-frames-1";
+  const releaseCache="astralys-beta-local-v18-official-astral-events-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-frames-1"));
+  const eventAssets=await p.evaluate(async(name)=>{const cache=await caches.open(name);return Promise.all(Array.from({length:15},(_,i)=>cache.match(new URL("./art/EV"+String(i+1).padStart(2,"0")+".webp",location.href)))).then(files=>files.every(Boolean));},releaseCache);
+  assert.ok(eventAssets,"All 15 event illustrations are cached");
   assert.ok(!names.includes("astralys-beta-local-v18-official-sovereigns-1"),"Clean up previous sovereign cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-enigmas-1"),"Clean up previous secret enigma cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-challenges-1"),"Clean up previous secret challenge cache");
