@@ -973,6 +973,39 @@ async function checkFinalDeckPreparation(page){
    await p.locator(".reader-event").waitFor({state:"visible"});
    await p.getByRole("button",{name:"Retour aux événements",exact:true}).click();
    await p.getByRole("button",{name:"Fermer",exact:true}).last().click();
+   const lab=await p.evaluate(()=>{
+     window.labBackup=JSON.stringify(save);
+     save.fusionTrialsV134=30;
+     const owned=Object.keys(save.owned).filter(id=>save.owned[id]>0&&cards[id]?.type==="monster"&&id!=="CEL_X01");
+     if(owned.length<5)throw Error("Not enough starter cards");
+     const pair=owned.flatMap(a=>owned.filter(b=>a!==b&&fusePair(a,b).kind==="fusion").map(b=>[a,b]))[0];
+     if(!pair)throw Error("No owned fusion pair");
+     openV134Lab();
+     return {ids:owned.slice(0,5),pair};
+   });
+   await p.getByRole("button",{name:"5 cartes",exact:true}).click();
+   assert.equal(await p.locator(".v134-lab-slot").count(),5);
+   for(let j=0;j<5;j++)await p.getByRole("combobox",{name:"Carte "+(j+1),exact:true}).selectOption(lab.ids[j]);
+   await p.getByRole("button",{name:"Descendre carte 1",exact:true}).click();
+   assert.equal(await p.getByRole("combobox",{name:"Carte 1",exact:true}).inputValue(),lab.ids[1]);
+   await p.getByRole("button",{name:"Tester la combinaison",exact:true}).click();
+   await p.locator(".v134-lab-result").waitFor({state:"visible"});
+   assert.equal(await p.locator(".lab-step").count(),4);
+   await p.getByRole("button",{name:"2 cartes",exact:true}).click();
+   // Clear both slots before selecting an owned pair, avoiding duplicate constraints.
+   await p.getByRole("combobox",{name:"Carte 1",exact:true}).selectOption("");
+   await p.getByRole("combobox",{name:"Carte 2",exact:true}).selectOption("");
+   for(let j=0;j<2;j++)await p.getByRole("combobox",{name:"Carte "+(j+1),exact:true}).selectOption(lab.pair[j]);
+   await p.getByRole("button",{name:"Tester la combinaison",exact:true}).click();
+   await p.locator(".v134-lab-result").waitFor({state:"visible"});
+   const labCheck=await p.evaluate(pair=>{
+     const prior=JSON.parse(window.labBackup);
+     const ok=save.discovered[key(...pair)]===fusePair(...pair).id&&JSON.stringify(save.owned)===JSON.stringify(prior.owned)&&save.stars===prior.stars;
+     save=prior;persist();closeModal();render();delete window.labBackup;
+     return ok;
+   },lab.pair);
+   assert.ok(labCheck,"Lab discovers a genuine recipe while preserving cards and stars");
+   console.log("PASS "+name+" fusion laboratory: five slots, reordering, real steps and persistent discoveries.");
    console.log("PASS V4 celestial home "+name+": cover, real crown artwork, dynamic stats, icons, responsive menu and canonical controls.");
    const gen=await p.evaluate(()=>{
      const before=JSON.stringify(save.deck),api=AstralysDeckAnalyzer;
@@ -1116,7 +1149,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-astral-events-1";
+  const releaseCache="astralys-beta-local-v18-official-fusion-lab-five-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-astral-events-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-frames-1"));
   const eventAssets=await p.evaluate(async(name)=>{const cache=await caches.open(name);return Promise.all(Array.from({length:15},(_,i)=>cache.match(new URL("./art/EV"+String(i+1).padStart(2,"0")+".webp",location.href)))).then(files=>files.every(Boolean));},releaseCache);
   assert.ok(eventAssets,"All 15 event illustrations are cached");
