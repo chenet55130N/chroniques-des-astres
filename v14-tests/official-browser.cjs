@@ -140,7 +140,7 @@ async function checkCardReader(browser){
     }
     return ids.length;
    });
-   assert.equal(result,549);
+   assert.equal(result,554);
    for(const id of ['M9_0','M4_3','E0','T0','P0','X0','K01','R_COURONNE','CEL_X01']){
     await p.evaluate(id=>{screen='collection';inspect(id);},id);
     const card=p.locator('.card-reader');await card.waitFor({state:'visible'});
@@ -161,10 +161,18 @@ async function checkCardReader(browser){
     assert.ok(info.texture&&!info.overflow&&!info.modalOverflow&&info.art<=info.viewport&&info.centered,name+' '+id+' layout and centered ATQ/DEF clear of frame');
     await p.getByRole('button',{name:'Retour en haut'}).click();assert.equal(await card.count(),0);
    }
+   for(const id of ['SOV_01','SOV_02','SOV_03','SOV_04','SOV_05']){
+    await p.evaluate(id=>{screen='collection';inspect(id);},id);
+    const card=p.locator('.reader-sovereign');await card.waitFor({state:'visible'});
+    await p.waitForFunction(()=>document.querySelector('.reader-sovereign .reader-art')?.complete&&document.querySelector('.reader-sovereign .reader-art').naturalWidth>0);
+    assert.ok(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.querySelector('.reader-power').getBoundingClientRect().right<=el.getBoundingClientRect().right&&el.querySelector('.reader-power').getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom));
+    assert.match(await card.locator('.reader-family').innerText(),/Souverain astral/i);
+    await p.getByRole('button',{name:'Retour en haut'}).click();assert.equal(await card.count(),0);
+   }
    await p.evaluate(()=>{screen='duel';inspect('M4_3',{atk:2575,def:1200});});
    assert.equal(await p.locator('[data-reader-stat="atk"]').textContent(),'2575');assert.equal(await p.locator('[data-reader-stat="def"]').textContent(),'1200');
    assert.deepEqual(errors,[]);
-   console.log('PASS '+name+' card reader: 549 lore entries, stars, all types, effective stats, gold texture and return.');
+   console.log('PASS '+name+' card reader: 554 lore entries, stars, all types, effective stats, gold texture and return.');
   }finally{await ctx.close();}
  }
 }
