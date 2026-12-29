@@ -1203,7 +1203,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-fusion-gallery-1";
+  const releaseCache="astralys-beta-local-v18-official-celestial-art-hd-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-gallery-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-credits-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-atlas-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-lab-five-1"));
@@ -1211,6 +1212,17 @@ async function checkFinalDeckPreparation(page){
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-frames-1"));
   const eventAssets=await p.evaluate(async(name)=>{const cache=await caches.open(name);return Promise.all(Array.from({length:15},(_,i)=>cache.match(new URL("./art/EV"+String(i+1).padStart(2,"0")+".webp",location.href)))).then(files=>files.every(Boolean));},releaseCache);
   assert.ok(eventAssets,"All 15 event illustrations are cached");
+  const celestialHD=await p.evaluate(async(name)=>{
+   const cache=await caches.open(name),paths=Array.from({length:8},(_,i)=>"CEL_M"+String(i+1).padStart(2,"0")+".webp").concat("z83.webp");
+   return Promise.all(paths.map(async path=>{
+    const response=await cache.match(new URL("./celestial/cards/"+path,location.href));
+    if(!response)return {path,ok:false};
+    const image=await createImageBitmap(await response.blob()),w=image.width,h=image.height;image.close();
+    return {path,w,h,ok:Math.min(w,h)>=768};
+   }));
+  },releaseCache);
+  assert.ok(celestialHD.every(x=>x.ok),JSON.stringify(celestialHD));
+  console.log("PASS celestial HD artworks: "+JSON.stringify(celestialHD));
   assert.ok(!names.includes("astralys-beta-local-v18-official-sovereigns-1"),"Clean up previous sovereign cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-enigmas-1"),"Clean up previous secret enigma cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-challenges-1"),"Clean up previous secret challenge cache");

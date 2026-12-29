@@ -132,7 +132,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           crown_files_match() {
-            for file in v13/domain/combat/fusion-lab.js v13/presentation/combat/fusion-lab-ui.js v13/domain/combat/field-fusion.js v13/presentation/combat/field-fusion-ui.js v13/domain/campaign/trials.js v13/domain/campaign/trial-decks.js v13/domain/campaign/trial-runtime.js; do
+            for file in celestial/cards/CEL_M01.webp celestial/cards/CEL_M02.webp celestial/cards/CEL_M03.webp celestial/cards/CEL_M04.webp celestial/cards/CEL_M05.webp celestial/cards/CEL_M06.webp celestial/cards/CEL_M07.webp celestial/cards/CEL_M08.webp celestial/cards/z83.webp v13/domain/combat/fusion-lab.js v13/presentation/combat/fusion-lab-ui.js v13/domain/combat/field-fusion.js v13/presentation/combat/field-fusion-ui.js v13/domain/campaign/trials.js v13/domain/campaign/trial-decks.js v13/domain/campaign/trial-runtime.js; do
               curl -fsSL --retry 2 "${url}${file}?release=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-crown.js" || return 1
               cmp -s "$RUNNER_TEMP/live-crown.js" "site/astralys-beta/$file" || return 1
             done
