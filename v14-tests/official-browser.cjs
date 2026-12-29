@@ -1079,7 +1079,7 @@ async function checkFinalDeckPreparation(page){
      const exclusiveEquipment=eventEq.length===4&&eventEq.every(c=>c.exclusive&&!E11.available({completed:Array.from({length:27},(_,i)=>i)},c));
      const profiles=FAMILIES.map((_,i)=>eq.filter(c=>c.f.includes(i)));
      const balance=profiles.every(a=>a.length===8&&a.reduce((n,c)=>n+c.a,0)===3500&&a.reduce((n,c)=>n+c.d,0)===3500);
-     const recipes=equipment30Defs.every(([id,n,f,a,d,rarity,shape,ingredients])=>fusePair(...ingredients).id===id&&art(cards[id])===`./art/equipment-${id.toLowerCase()}.webp`);
+     const recipes=equipment30Defs.every(([id,n,f,a,d,rarity,shape,ingredients])=>{const actual=new URL(art(cards[id]),location.href),expected=new URL(`./art/equipment-${id.toLowerCase()}.webp`,location.href);return fusePair(...ingredients).id===id&&actual.origin===expected.origin&&actual.pathname===expected.pathname&&/^[a-f0-9]{12}$/.test(actual.searchParams.get("v")||"");});
      const owned={...save.owned,E0:100,K01:100,EQ29:100};
      const decks=['E0','K01','EQ29'].every(id=>v131DeckManager.validCards(Array(50).fill(id),owned));
      const terrain=C11.cards.filter(c=>c.effect==='terrain').every(c=>c.rarity==='Commune'&&E11.price(c)===5&&E11.available({completed:[]},c));
