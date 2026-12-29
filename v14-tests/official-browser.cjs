@@ -985,17 +985,44 @@ async function checkFinalDeckPreparation(page){
    });
    await p.getByRole("button",{name:"5 cartes",exact:true}).click();
    assert.equal(await p.locator(".v134-lab-slot").count(),5);
-   for(let j=0;j<5;j++)await p.getByRole("combobox",{name:"Carte "+(j+1),exact:true}).selectOption(lab.ids[j]);
+   const chooseLabCard=async(slot,id)=>{
+     await p.locator('[data-lab-pick="'+slot+'"]').click();
+     await p.locator(".v134-lab-picker").waitFor({state:"visible"});
+     await p.locator('[data-lab-id="'+id+'"]').click();
+     assert.equal(await p.locator(".v134-lab-slot").nth(slot).getAttribute("data-lab-selected"),id);
+   };
+   await p.locator('[data-lab-pick="0"]').click();
+   await p.locator(".v134-lab-picker").waitFor({state:"visible"});
+   assert.ok(await p.locator(".lab-gallery-card .card img.art").count()>0,"Visual card gallery");
+   const gallery=await p.evaluate(()=>[...document.querySelectorAll(".lab-gallery-card")].map(b=>({id:b.dataset.labId,owned:save.owned[b.dataset.labId]>0,art:!!b.querySelector("img.art")?.getAttribute("src")})));
+   assert.ok(gallery.length>=5&&gallery.every(x=>x.owned&&x.art),"Only owned cards shown with artwork");
+   await p.getByRole("textbox",{name:"Rechercher une carte",exact:true}).fill("aucune carte 123 xyz");
+   assert.equal(await p.locator(".lab-gallery-card").count(),0);
+   await p.getByRole("textbox",{name:"Rechercher une carte",exact:true}).fill("");
+   await p.getByRole("combobox",{name:"Filtrer les cartes par type"}).selectOption("monster");
+   assert.ok(await p.locator(".lab-gallery-card").count()>0);
+   await p.locator('[data-lab-id="'+lab.ids[0]+'"]').click();
+   for(let j=1;j<5;j++)await chooseLabCard(j,lab.ids[j]);
    await p.getByRole("button",{name:"Descendre carte 1",exact:true}).click();
-   assert.equal(await p.getByRole("combobox",{name:"Carte 1",exact:true}).inputValue(),lab.ids[1]);
+   assert.equal(await p.locator(".v134-lab-slot").nth(0).getAttribute("data-lab-selected"),lab.ids[1]);
    await p.getByRole("button",{name:"Tester la combinaison",exact:true}).click();
    await p.locator(".v134-lab-result").waitFor({state:"visible"});
    assert.equal(await p.locator(".lab-step").count(),4);
    await p.getByRole("button",{name:"2 cartes",exact:true}).click();
    // Clear both slots before selecting an owned pair, avoiding duplicate constraints.
-   await p.getByRole("combobox",{name:"Carte 1",exact:true}).selectOption("");
-   await p.getByRole("combobox",{name:"Carte 2",exact:true}).selectOption("");
-   for(let j=0;j<2;j++)await p.getByRole("combobox",{name:"Carte "+(j+1),exact:true}).selectOption(lab.pair[j]);
+   await p.getByRole("button",{name:"Retirer carte 1",exact:true}).click();
+   await p.getByRole("button",{name:"Retirer carte 2",exact:true}).click();
+   for(let j=0;j<2;j++)await chooseLabCard(j,lab.pair[j]);
+   const single=await p.evaluate(()=>Object.keys(save.owned).find(id=>save.owned[id]===1&&cards[id]?.type==="monster"&&id!=="CEL_X01")||null);
+   if(single){
+     await p.getByRole("button",{name:"Retirer carte 2",exact:true}).click();
+     await chooseLabCard(0,single);
+     await p.locator('[data-lab-pick="1"]').click();
+     assert.ok(await p.locator('[data-lab-id="'+single+'"]').isDisabled(),"Cannot use a second copy of a singly owned card");
+     await p.getByRole("button",{name:"Retour au laboratoire",exact:true}).click();
+     await p.getByRole("button",{name:"Retirer carte 1",exact:true}).click();
+     for(let j=0;j<2;j++)await chooseLabCard(j,lab.pair[j]);
+   }
    await p.getByRole("button",{name:"Tester la combinaison",exact:true}).click();
    await p.locator(".v134-lab-result").waitFor({state:"visible"});
    assert.ok(await p.locator(".v134-lab").getByText("sans plafond",{exact:false}).isVisible());
@@ -1032,7 +1059,7 @@ async function checkFinalDeckPreparation(page){
    assert.ok(await p.getByRole("button",{name:"Tester la combinaison",exact:true}).isDisabled());
    await p.evaluate(()=>{save=JSON.parse(window.labBackup);persist();closeModal();go("home");delete window.labBackup;atlasFilter("query","");atlasFilter("size","all");atlasFilter("owned",false);});
    console.log("PASS "+name+" uncapped credits and atlas: exhaustion, free known replay, grouped discoveries, search, ownership.");
-   console.log("PASS "+name+" fusion laboratory: five slots, reordering, real steps and persistent discoveries.");
+   console.log("PASS "+name+" fusion gallery: images, owned-only cards, filters, exact copies, five slots and reordering.");
    console.log("PASS V4 celestial home "+name+": cover, real crown artwork, dynamic stats, icons, responsive menu and canonical controls.");
    const gen=await p.evaluate(()=>{
      const before=JSON.stringify(save.deck),api=AstralysDeckAnalyzer;
@@ -1176,7 +1203,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-fusion-credits-1";
+  const releaseCache="astralys-beta-local-v18-official-fusion-gallery-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-credits-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-atlas-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-lab-five-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-astral-events-1"));

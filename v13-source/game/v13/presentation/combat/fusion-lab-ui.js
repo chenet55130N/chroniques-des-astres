@@ -7,13 +7,35 @@ const publicResult=id=>Object.hasOwn(cards,id)&&cards[id].type!=="relic";
 const blocked=()=>pendingMigrationB1||!!(game&&!game.over);
 let size=2,selected=Array(5).fill(""),filters=Array(5).fill(""),result=null,working=false;
 const picks=()=>selected.slice(0,size);
-function choices(slot){
- const query=filters[slot].trim().toLocaleLowerCase("fr");
- const count=id=>picks().filter((x,i)=>i!==slot&&x===id).length;
- const list=Object.keys(save.owned).filter(id=>save.owned[id]>0&&allowed(id)&&(!query||cards[id].name.toLocaleLowerCase("fr").includes(query)||id===selected[slot]))
-  .sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
- return '<option value="">Choisir une carte</option>'+list.map(id=>'<option value="'+esc(id)+'" '+(id===selected[slot]?'selected ':'')+(count(id)>=save.owned[id]&&id!==selected[slot]?'disabled':'')+'>'+esc(cards[id].name)+' · '+save.owned[id]+' possédée(s)</option>').join("");
+let activePicker=-1,pickerType="all";
+const quantityAvailable=(slot,id)=>Math.max(0,(save.owned[id]||0)-picks().filter((x,i)=>i!==slot&&x===id).length);
+const pickerTypes=[["all","Tous les types"],["monster","Monstres"],["magic","Magies"],["trap","Pièges"],["equip","Équipements"],["terrain","Terrains"]];
+function galleryCards(slot){
+ const query=normalize(filters[slot].trim());
+ return Object.keys(save.owned).filter(id=>save.owned[id]>0&&allowed(id)&&(pickerType==="all"||typeOf(cards[id])===pickerType)&&(!query||normalize(cards[id].name).includes(query))).sort((a,b)=>cards[a].name.localeCompare(cards[b].name,"fr"));
 }
+function visualCard(id){return cardHTML(cards[id]).replace('<img class="art"','<img loading="lazy" decoding="async" class="art"');}
+function galleryHTML(slot,list=galleryCards(slot)){
+ return list.length?list.map(id=>{
+  const available=quantityAvailable(slot,id),current=selected[slot]===id;
+  return '<button type="button" class="lab-gallery-card'+(current?' lab-gallery-picked':'')+'" data-lab-id="'+esc(id)+'" aria-label="'+esc(cards[id].name+' · '+available+' disponible(s)')+'" aria-pressed="'+current+'" '+(!available?'disabled':'')+' onclick="v134LabSelect('+slot+',this.dataset.labId)">'+visualCard(id)+'<span class="lab-gallery-stock">'+(current?'✓ Sélectionnée · ':'')+available+' / '+save.owned[id]+' dispo.</span></button>';
+ }).join(""):'<p class="muted lab-gallery-empty">Aucune carte ne correspond à ces filtres.</p>';
+}
+function picker(slot){
+ if(blocked()||!Number.isInteger(slot)||slot<0||slot>=size)return false;
+ activePicker=slot;pickerType="all";filters[slot]="";
+ const list=galleryCards(slot);
+ showModal('<section class="v134-lab-picker"><div class="lab-gallery-head"><button type="button" onclick="v134LabPickerBack()">← Retour au laboratoire</button><h2>Choisir la carte '+(slot+1)+'</h2><p>Touche une miniature pour la sélectionner. Seules les cartes de ta collection sont affichées.</p><div class="lab-gallery-filters"><input aria-label="Rechercher une carte" placeholder="Rechercher par nom (facultatif)" value="" oninput="v134LabPickerFilter(this.value)"><select aria-label="Filtrer les cartes par type" onchange="v134LabPickerType(this.value)">'+pickerTypes.map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join("")+'</select></div><div class="lab-gallery-count" id="labGalleryCount" role="status">'+list.length+' carte(s) distincte(s)</div></div><div class="lab-gallery-grid" id="labGalleryGrid">'+galleryHTML(slot,list)+'</div><button type="button" onclick="v134LabPickerBack()">Retour au laboratoire</button></section>');
+ return true;
+}
+function pickerRefresh(){
+ if(activePicker<0||!document.querySelector(".v134-lab-picker"))return false;
+ const list=galleryCards(activePicker),grid=document.getElementById("labGalleryGrid"),count=document.getElementById("labGalleryCount");
+ if(!grid||!count)return false;
+ grid.innerHTML=galleryHTML(activePicker,list);count.textContent=list.length+" carte(s) distincte(s)";return true;
+}
+function pickerFilter(value){if(activePicker<0)return false;filters[activePicker]=String(value).slice(0,100);return pickerRefresh();}
+function pickerSetType(value){if(activePicker<0||!pickerTypes.some(([k])=>k===value))return false;pickerType=value;return pickerRefresh();}
 function known(){return Object.fromEntries(activeRecipes123());}
 // Same exception as the real hand invocation, otherwise the canonical placement
 // function preserves monster order and applies compatible equipment at the end.
@@ -45,11 +67,12 @@ function reportHTML(r){
  (r.found?'<p class="lab-success">Les recettes réussies sont enregistrées dans le grimoire.</p>':'')+'<small>Simulation sans terrain ni adversaire. Les effets des magies et pièges ne sont pas activés.</small></div>';
 }
 function open(message=""){
+ activePicker=-1;
  if(blocked()){showModal('<h2>Laboratoire indisponible</h2><p>Termine le duel ou la migration avant d’expérimenter.</p><button onclick="closeModal()">Fermer</button>');return false;}
  try{
  for(let i=0;i<size;i++)if(!allowed(selected[i])||!save.owned[selected[i]])selected[i]="";
  const state=selectionStatus();
- const slots=picks().map((id,i)=>'<article class="v134-lab-slot"><div class="lab-slot-top"><h3>Carte '+(i+1)+'</h3><div class="lab-order"><button type="button" aria-label="Monter carte '+(i+1)+'" '+(i===0?'disabled':'')+' onclick="v134LabMove('+i+',-1)">↑</button><button type="button" aria-label="Descendre carte '+(i+1)+'" '+(i===size-1?'disabled':'')+' onclick="v134LabMove('+i+',1)">↓</button></div></div><input aria-label="Rechercher carte '+(i+1)+'" placeholder="Filtrer par nom" value="'+esc(filters[i])+'" onchange="v134LabFilter('+i+',this.value)"><select aria-label="Carte '+(i+1)+'" onchange="v134LabSelect('+i+',this.value)">'+choices(i)+'</select>'+(id?cardHTML(cards[id]):'<p class="muted">Aucune carte sélectionnée.</p>')+'</article>').join("");
+ const slots=picks().map((id,i)=>'<article class="v134-lab-slot" data-lab-selected="'+esc(id)+'"><div class="lab-slot-top"><h3>Carte '+(i+1)+'</h3><div class="lab-order"><button type="button" aria-label="Monter carte '+(i+1)+'" '+(i===0?'disabled':'')+' onclick="v134LabMove('+i+',-1)">↑</button><button type="button" aria-label="Descendre carte '+(i+1)+'" '+(i===size-1?'disabled':'')+' onclick="v134LabMove('+i+',1)">↓</button></div></div><button type="button" class="lab-slot-picker" data-lab-pick="'+i+'" aria-label="'+esc((id?'Modifier':'Choisir')+' la carte '+(i+1)+(id?' · '+cards[id].name:''))+'" onclick="v134LabPicker('+i+')">'+(id?visualCard(id)+'<span>Modifier la carte</span>':'<span class="lab-placeholder"><strong>+</strong><span>Choisir une carte</span></span>')+'</button>'+(id?'<button type="button" class="lab-slot-remove" aria-label="Retirer carte '+(i+1)+'" onclick="v134LabSelect('+i+',&quot;&quot;)">Retirer</button>':'')+'</article>').join("");
  showModal('<section class="v134-lab"><h2>Laboratoire de fusion</h2><div class="lab-credit-count"><strong>'+credits().toLocaleString("fr-FR")+'</strong><span>Crédits de fusion disponibles</span></div><p>+'+api.WIN+' crédits par victoire, sans plafond. Une combinaison inconnue coûte 1 crédit, même si elle échoue. Les recettes connues sont gratuites. Aucun exemplaire ni étoile n’est consommé.</p>'+
  '<div class="lab-size" role="group" aria-label="Nombre de cartes">'+[2,3,4,5].map(k=>'<button type="button" aria-pressed="'+(k===size)+'" class="'+(k===size?'active':'')+'" onclick="v134LabSize('+k+')">'+k+' cartes</button>').join('')+'</div>'+
  '<p>Ordre de sélection modifiable. Comme en duel, les équipements compatibles sont associés après les monstres.</p>'+
@@ -163,5 +186,5 @@ function atlasRefresh(){const el=document.getElementById("atlasResults");if(el)e
 function atlasReplay(k){const r=atlasEntries().find(x=>x.key===k);if(!r?.ready||blocked())return false;size=r.ids.length;selected=[...r.ids,...Array(5-r.ids.length).fill("")];filters=Array(5).fill("");result=null;return open();}
 Object.assign(globalThis,{atlasReplay,atlasToggle:id=>{if(atlas.expanded.has(id))atlas.expanded.delete(id);else atlas.expanded.add(id);atlasRefresh();},atlasFilter:(k,v)=>{if(k==="query")atlas.query=String(v).slice(0,100);else if(k==="owned")atlas.owned=!!v;else if(k==="type"&&["all","monster","magic","trap","equip","terrain"].includes(v)||k==="size"&&["all","2","3","4","5"].includes(v)||k==="sort"&&["name","atk","def","recent"].includes(v))atlas[k]=v;atlasRefresh();}});
 function start(){size=2;selected=Array(5).fill("");filters=Array(5).fill("");result=null;return open();}
-Object.assign(globalThis,{openV134Lab:start,v134LabSelect:select,v134LabSize:changeSize,v134LabMove:move,v134LabFilter:(i,v)=>{if(!Number.isInteger(i)||i<0||i>=size)return false;filters[i]=String(v).slice(0,100);return open();},v134LabTry:run});
+Object.assign(globalThis,{openV134Lab:start,v134LabSelect:select,v134LabSize:changeSize,v134LabMove:move,v134LabPicker:picker,v134LabPickerBack:()=>open(),v134LabPickerFilter:pickerFilter,v134LabPickerType:pickerSetType,v134LabTry:run});
 })();
