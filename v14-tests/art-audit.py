@@ -36,3 +36,8 @@ lowest=sorted(rows,key=lambda r:(r['min'],r['detail']))[:25]
 summary={'cards':len(cards),'unique_sources':len(set(c['src'] for c in cards)),'checked':len(rows),'missing':missing,'resolution':dict(counts),'by_type':by_type,'median_min':statistics.median(r['min'] for r in rows),'median_detail':round(statistics.median(r['detail'] for r in rows),2),'lowest_resolution':lowest,'lowest_detail':candidates[:25]}
 Path(sys.argv[3]).write_text(json.dumps({'summary':summary,'all':rows},ensure_ascii=False,indent=2))
 print('AUDIT_SUMMARY '+json.dumps(summary,ensure_ascii=False))
+
+# Compact machine-readable catalogue, split into small lines for subsequent restoration batches.
+ordered=sorted(rows,key=lambda r:(r['min'],r['detail'],r['id']))
+for i in range(0,len(ordered),20):
+    print('AUDIT_BATCH '+json.dumps(ordered[i:i+20],ensure_ascii=False,separators=(',',':')))
