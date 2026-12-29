@@ -141,9 +141,12 @@ async function checkCardReader(browser){
     return ids.length;
    });
    assert.equal(result,554);
-   for(const id of ['M9_0','M4_3','E0','T0','P0','X0','K01','R_COURONNE','CEL_X01']){
+   for(const id of ['M9_0','M4_3','F0a','E0','T0','P0','X0','K01','R_COURONNE','CEL_X01','CEL_X02']){
     await p.evaluate(id=>{screen='collection';inspect(id);},id);
     const card=p.locator('.card-reader');await card.waitFor({state:'visible'});
+    assert.equal(await card.evaluate(el=>el.classList.contains('reader-fusion-only')),['CEL_X01','CEL_X02'].includes(id));
+    if(id==='F0a'||id.startsWith('CEL_X'))assert.equal(await p.evaluate(id=>new DOMParser().parseFromString(cardHTML(cards[id]),'text/html').querySelector('.card').classList.contains('fused'),id),id.startsWith('CEL_X'));
+
     await p.waitForFunction(()=>document.querySelector('.reader-art')?.complete&&document.querySelector('.reader-art').naturalWidth>0);
     const info=await p.evaluate(async()=>{
      const el=document.querySelector('.card-reader'),modal=document.querySelector('#overlay .modal');
@@ -1104,7 +1107,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-sovereigns-1";
+  const releaseCache="astralys-beta-local-v18-official-fusion-frames-1";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-sovereigns-1"),"Clean up previous sovereign cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-enigmas-1"),"Clean up previous secret enigma cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-secret-challenges-1"),"Clean up previous secret challenge cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-tower-ai-1"),"Clean up previous tower AI cache");

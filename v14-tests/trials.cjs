@@ -229,6 +229,26 @@ const noProgress=JSON.parse(JSON.stringify(save));delete noProgress.astralTrials
 let sovereignModal="";showModal=h=>{sovereignModal=h;};openSovereigns();assert.match(sovereignModal,/5\/5/);assert.doesNotMatch(sovereignModal,/Récupérer la carte/);
 openQuests11();assert.match(sovereignModal,/Défis légendaires/);
 
+
+// Frames are an acquisition rule, not a recipe or a rarity rule.
+const frameOnly=Object.values(cards).filter(fusionOnlyFrame);
+assert.deepEqual(frameOnly.map(c=>c.id).sort(),["CEL_X01","CEL_X02"]);
+const previouslyViolet=C11.cards.filter(c=>c.id.startsWith("F"));
+assert.equal(previouslyViolet.length,144);
+for(const c of previouslyViolet){
+ assert.ok(E11.available(full,c),"classic fusion output still purchasable: "+c.id);
+ assert.doesNotMatch(cardHTML(c),/\bfused\b/);
+ assert.doesNotMatch(cardReaderHTML(c.id),/reader-fusion-only/);
+}
+for(const c of frameOnly){
+ assert.ok(!C11.cards.some(x=>x.id===c.id),"exclusive fusion not in market/reward catalogue");
+ assert.match(cardHTML(c),/\bfused\b/);
+ assert.match(cardReaderHTML(c.id),/reader-fusion-only/);
+}
+for(const c of C11.cards){assert.ok(!fusionOnlyFrame(c));}
+for(const q of SOVEREIGNS){assert.match(cardHTML(cards[q.id]),/\bsovereign\b/);assert.doesNotMatch(cardHTML(cards[q.id]),/\bfused\b/);}
+assert.equal(fusePair(celIngredients[0],celIngredients[1]).id,"CEL_X02");
+
 return {missions:30,objectives:90,recordTransactions:count,decks,postDecks,postStarts,lateDecks,towerTurns,scope:"mission declarations, legal deck generation, mastery accounting, real post-game launches; human win rates not measured"};
 `;
 const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert);
