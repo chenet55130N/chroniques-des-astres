@@ -139,6 +139,38 @@ assert.equal(planner(attackers,targets,8000,1).attacker,1,"advanced AI clears wi
 assert.equal(planner(attackers,[{slot:0,hidden:true}],8000,1),null,"no hidden target analysis");
 assert.equal(planner(attackers,[{slot:0,hidden:false,mode:"atk",power:1500}],1800,1).attacker,0,"directly lethal battle takes priority");
 
+// Existing saves and genuine fusion discoveries drive the two new secret challenges.
+game=null;busy=false;save=fresh();sync11();save.sound=false;fxSpeed=0;
+pr12State().stage=12;save.c11.completed=Array.from({length:27},(_,i)=>i);save.c11.fragments=255;
+celState().completed=[27,28,29,30,31,32,33,34];celState().final=true;sync11();
+const secretIds=[50,51];
+const secretModel=()=>qd19Model(push11()).challenge.filter(q=>secretIds.includes(q.id));
+assert.deepEqual(secretModel().map(q=>[q.id,q.status,q.stars]),[[50,"active",50],[51,"active",100]]);
+assert.throws(()=>E11.claim(push11(),C11,50));
+assert.throws(()=>E11.claim(push11(),C11,51));
+startPost11("tower",1);game.p.hand=celIngredients.slice();game.p.mon=Array(5).fill(null);
+const ff=AstralysFieldFusion,pose=(refs)=>ff.commit(refs,{mode:"atk"});
+assert.equal(ff.plan([ff.ref("hand",0),ff.ref("hand",1)]).calc.result.id,"CEL_X02");
+assert.equal(secretModel()[0].status,"active","preview does not reveal recipe");
+assert.ok(pose([ff.ref("hand",0),ff.ref("hand",1)]));
+assert.deepEqual(secretModel().map(q=>q.status),["ready","active"]);
+game.played=false;game.turn+=2;
+assert.ok(pose([ff.ref("hand",0),ff.ref("hand",1)]));
+game.played=false;game.turn+=2;
+assert.ok(pose([ff.ref("mon",0),ff.ref("mon",1)]));
+assert.equal(game.p.mon[0].id,"CEL_X01");
+assert.deepEqual(secretModel().map(q=>q.status),["ready","ready"]);
+const beforeSecretStars=push11().stars;
+save.c11=E11.claim(push11(),C11,50);sync11();
+save.c11=E11.claim(push11(),C11,51);sync11();
+assert.equal(save.stars,beforeSecretStars+150);
+assert.deepEqual(secretModel().map(q=>q.status),["archive","archive"]);
+assert.throws(()=>E11.claim(push11(),C11,50));
+assert.throws(()=>E11.claim(push11(),C11,51));
+assert.ok(validSaveB1(JSON.parse(JSON.stringify(save))),"new reward IDs survive save validation");
+const invalidSecret=JSON.parse(JSON.stringify(save));invalidSecret.c11.economy.claims.push(52);assert.ok(!validSaveB1(invalidSecret));
+
+
 return {missions:30,objectives:90,recordTransactions:count,decks,postDecks,postStarts,lateDecks,towerTurns,scope:"mission declarations, legal deck generation, mastery accounting, real post-game launches; human win rates not measured"};
 `;
 const report=new Function("document","window","localStorage","setTimeout","clearTimeout","navigator","module","assert",engine+"\n"+test)(doc,{},storage,()=>0,()=>{},{},undefined,assert);
