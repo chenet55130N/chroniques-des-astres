@@ -1203,7 +1203,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-classic-art-hd-2";
+  const releaseCache="astralys-beta-local-v18-official-classic-art-hd-3";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-classic-art-hd-2"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-classic-art-hd-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-celestial-art-hd-1"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-fusion-gallery-1"));
@@ -1233,7 +1234,7 @@ async function checkFinalDeckPreparation(page){
     const image=await createImageBitmap(await response.blob()),w=image.width,h=image.height;image.close();
     return {path,w,h,ok:Math.min(w,h)>=768};
    }));
-  },{name:releaseCache,paths:["art/75be996856ed8f23345128c0.webp", "art/b842079abf7f6a6c7789e1ee.webp", "art/c3e2a9f2aa9487f5b3c8d08b.webp", "art/94da98766e807a2ed8fd5b90.webp", "art/8d568ca0bc3932ae1f51eaa8.webp", "art/5d5ab6f32d1f8cf6c3817414.webp", "art/a1c102dd17041e8b30909a89.webp", "art/7e1ded987e25579f4f047c09.webp", "art/27e9b6b106e23fac9f5b0156.webp", "art/bda99bb62331ac2a2ccccd71.webp", "art/4326deb2ec4d8b171f32a036.webp", "art/d22ed603384a94d64b2d6694.webp", "art/c9ebda0d6fc475c34f721a36.webp", "art/dcddabdad959f042c3518352.webp", "art/34f6224d380ecf97c2ea9f8c.webp", "art/4818cff79fa4070d0580fe69.webp", "art/79259ef753df6bd13de61886.webp", "art/d7c3d7653a154f7eb5748fba.webp", "art/13b5ef313edf1e3e933ced2f.webp"]});
+  },{name:releaseCache,paths:["art/75be996856ed8f23345128c0.webp", "art/b842079abf7f6a6c7789e1ee.webp", "art/c3e2a9f2aa9487f5b3c8d08b.webp", "art/94da98766e807a2ed8fd5b90.webp", "art/8d568ca0bc3932ae1f51eaa8.webp", "art/5d5ab6f32d1f8cf6c3817414.webp", "art/a1c102dd17041e8b30909a89.webp", "art/7e1ded987e25579f4f047c09.webp", "art/27e9b6b106e23fac9f5b0156.webp", "art/bda99bb62331ac2a2ccccd71.webp", "art/4326deb2ec4d8b171f32a036.webp", "art/d22ed603384a94d64b2d6694.webp", "art/c9ebda0d6fc475c34f721a36.webp", "art/dcddabdad959f042c3518352.webp", "art/34f6224d380ecf97c2ea9f8c.webp", "art/4818cff79fa4070d0580fe69.webp", "art/79259ef753df6bd13de61886.webp", "art/d7c3d7653a154f7eb5748fba.webp", "art/13b5ef313edf1e3e933ced2f.webp", "art/c0c4aa17137e0e187bd38946.webp", "art/8b30be2cabb0537de800fd06.webp", "art/721d8a35e16f17e1568f8c62.webp", "art/09c87a4df850c6295abd98a0.webp", "art/0ad9272d93806c242f1280ba.webp", "art/e8abf4e6f710e10611f13067.webp", "art/49af249f17a74dd674f4d43a.webp", "art/4b4d1b126c32e1e7c6b95c80.webp", "art/560cd8f477edf1c133209740.webp"]});
   assert.ok(classicHD.every(x=>x.ok),JSON.stringify(classicHD));
   console.log("PASS classic HD artworks: "+JSON.stringify(classicHD));
   assert.ok(!names.includes("astralys-beta-local-v18-official-sovereigns-1"),"Clean up previous sovereign cache");
