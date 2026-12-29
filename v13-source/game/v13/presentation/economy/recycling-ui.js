@@ -5,7 +5,7 @@ const api=AstralysRecycling,key="v13phase1_astralys_alpha5_v1",lockField="recycl
 let pending=null,working=false,selection=Object.create(null),page=0,search="";
 const guarded=()=>pendingMigrationB1||!!(game&&!game.over);
 const ordinary=new Set(C11.cards.map(c=>c.id));
-const protectedId=id=>!ordinary.has(id)||limitRC2(id)<=1||cards[id]?.type==="relic"||relicIds11.includes(id)||crownIds7.includes(id)||celestialIds.has(id)||id===PR12_ID;
+const protectedId=id=>cards[id]?.eventCard||!ordinary.has(id)||limitRC2(id)<=1||cards[id]?.type==="relic"||relicIds11.includes(id)||crownIds7.includes(id)||celestialIds.has(id)||id===PR12_ID;
 const oldValid=validSaveB1;
 validSaveB1=function(s){try{return oldValid(s)&&(s[lockField]===undefined||Array.isArray(s[lockField])&&new Set(s[lockField]).size===s[lockField].length&&s[lockField].every(id=>ordinary.has(id)&&s.owned[id]>0&&!protectedId(id)));}catch(_){return false;}};
 function input(){

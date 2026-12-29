@@ -26,6 +26,7 @@ function battleCore(s, ai, di = null, onClash) {
   }
   if (d) d.hidden = false;
   const powers = combatPower(s, a, d);
+  if(game.eventCurseAttack){powers.attacker.atk=Math.max(0,powers.attacker.atk-game.eventCurseAttack);delete game.eventCurseAttack;}
   const {attacker, defender, mode, bonusA, bonusD} = powers;
   const ap = attacker.atk, dp = defender?.[mode];
   const result = AstralysCombatOutcome.resolve(ap, defender ? {power: dp, mode} : null);

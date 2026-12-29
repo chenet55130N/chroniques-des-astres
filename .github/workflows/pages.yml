@@ -60,6 +60,7 @@ jobs:
           set -euo pipefail
           python3 v13-source/publish.py site
           node v14-tests/trials.cjs v13-source/game "$RUNNER_TEMP/endgame.json"
+          node v14-tests/events.cjs v13-source/game "$RUNNER_TEMP/events.json"
           node v132-audit/rituals-pacts.cjs v13-source/game "$RUNNER_TEMP/rituals.json"
           test -f site/astralys-beta/index.html
           test -f site/astralys-rc12-test/index.html

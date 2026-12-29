@@ -101,7 +101,7 @@
    let changed=0;
    for(const x of candidates){
      if(changed>=count)break;
-     const pool=catalog.filter(c=>c.type==="monster"&&!protectedSet.has(c.id)&&c.f===x.c.f&&c.tier===tier&&
+     const pool=catalog.filter(c=>c.type==="monster"&&!c.eventCard&&!protectedSet.has(c.id)&&c.f===x.c.f&&c.tier===tier&&
        next.filter(id=>id===c.id).length<limit(c.id)&&(strengthen?c.atk+c.def>x.c.atk+x.c.def:c.atk+c.def<x.c.atk+x.c.def))
        .sort((a,b)=>(b.atk+b.def)-(a.atk+a.def)||a.id.localeCompare(b.id));
      if(pool.length){next[x.i]=pool[0].id;changed++;}
