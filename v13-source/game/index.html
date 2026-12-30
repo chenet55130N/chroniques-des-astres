@@ -1205,6 +1205,56 @@ body.astral-home-bg>footer{color:#e7dfed;text-shadow:0 2px 5px #08091a}
 #overlay .modal:has(>.fusionanim)>.inv91:has(#invHidden91:disabled)>small.hint91{display:none}
 #overlay .modal:has(>.fusionanim)>.inv91:has(#invHidden91:disabled)>.fusion-actions123{grid-area:actions;margin-top:3px;gap:8px}
 #overlay .modal:has(>.fusionanim)>.inv91>.fusion-actions123 button{min-height:44px;padding:8px 5px;font-size:clamp(12px,3.45vw,15px)}
+</style><style id="fusion-review-tree">
+/* Fusion review: a scrollable branching ladder and a separate pose dialog. */
+#overlay .modal:has(>.fusion-review){display:flex;flex-direction:column;gap:7px;min-width:0;max-height:calc(100dvh - 30px);overflow:hidden;padding:clamp(10px,2.7vw,16px)}
+#overlay .modal:has(>.fusion-review)>.modalBackBarV4{flex:none;padding:0 0 4px;position:static}
+#overlay .modal:has(>.fusion-review)>.modalBackBarV4 button{min-height:40px;padding:7px 12px;font-size:13px}
+#overlay .fusion-review{display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0;flex:1 1 auto}
+#overlay .fusion-review>h2{font-size:clamp(19px,5vw,25px);line-height:1.16;margin:0;text-align:center;flex:none}
+#overlay .fusion-review-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:9px;padding:4px 3px 8px;flex:1 1 auto}
+#overlay .fusion-review-tree{width:100%;max-width:430px;margin:0 auto;display:flex;flex-direction:column;align-items:stretch}
+#overlay .fusion-review-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;justify-items:center;align-items:start}
+#overlay .fusion-review-node{width:min(100%,clamp(82px,29vw,128px));min-width:0;justify-self:center;display:grid;justify-items:center}
+#overlay .fusion-review-node .card{width:100%;min-width:0;height:auto;aspect-ratio:auto;margin:0;display:flex;flex-direction:column;gap:2px;cursor:default;padding:4px}
+#overlay .fusion-review-node .card .art{display:block;width:100%;height:auto;min-height:0;flex:none;aspect-ratio:1;object-fit:cover;filter:none;background:#221a2b}
+#overlay .fusion-review-node .cardname{font-size:clamp(9px,2.7vw,12px);line-height:1.12;min-height:2.24em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#overlay .fusion-review-node .cardstars{font-size:clamp(7px,1.9vw,9px);line-height:1}
+#overlay .fusion-review-node .kind{font-size:clamp(8px,2.15vw,10px);line-height:1.15}
+#overlay .fusion-review-node .numbers{display:flex;flex-wrap:wrap;justify-content:center;gap:1px 5px;font-size:clamp(8px,2.25vw,11px);line-height:1.1;margin-top:auto;text-align:center}
+#overlay .fusion-review-node.is-final .card{outline:2px solid #ffdc91;outline-offset:2px;box-shadow:0 0 14px #f4c67590}
+#overlay .fusion-review-node.is-intermediate .card{box-shadow:0 0 8px #c7baff65}
+#overlay .fusion-review-link{--link:#9be2ae;position:relative;display:grid;justify-items:center;align-items:center;min-height:43px;color:var(--link);font-size:11px;font-weight:700;line-height:1.1;padding:8px 0}
+#overlay .fusion-review-link.fail{--link:#f2a4a8}
+#overlay .fusion-review-link.equip{--link:#f3d9a1}
+#overlay .fusion-review-link::before{content:"";position:absolute;left:25%;right:25%;top:0;height:9px;border:1px solid var(--link);border-top:0;border-radius:0 0 5px 5px}
+#overlay .fusion-review-link::after{content:"";position:absolute;left:25%;top:9px;bottom:0;border-left:1px solid var(--link)}
+#overlay .fusion-review-link.last::after{left:50%}
+#overlay .fusion-review-link>span{position:relative;z-index:1;background:#1a2030;border:1px solid var(--link);border-radius:8px;padding:4px 7px;text-align:center;max-width:96%}
+#overlay .fusion-review-result{display:flex;flex-direction:column;align-items:center;gap:7px;padding:4px 0}
+#overlay .fusion-review-result>small{font-size:12px;color:#ffe0a2;text-align:center;font-weight:700}
+#overlay .fusion-review-warnings{display:grid;gap:5px}
+#overlay .fusion-review-warnings p{margin:0;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+#overlay .fusion-review-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;flex:none}
+#overlay .fusion-review-actions:has(>button:only-child){grid-template-columns:minmax(0,1fr)}
+#overlay .fusion-review-actions button{width:100%;min-width:0;min-height:44px;font-size:clamp(12px,3.55vw,15px);padding:8px 5px;line-height:1.2}
+#overlay .fusion-review-actions .fusion-cancel123{background:linear-gradient(145deg,#41272d,#231c28);border-color:#a66a69;color:#f5c2be}
+#overlay .fusion-review-setup-card{display:flex;justify-content:center;padding:4px}
+#overlay .fusion-review-setup-card .fusion-review-node{width:min(100%,clamp(100px,32vw,145px))}
+#overlay .fusion-review .details{font-size:13px;line-height:1.35;padding:3px 6px}
+#overlay .fusion-review-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;align-items:stretch}
+#overlay .fusion-review-choice{display:grid;grid-template-rows:auto 1fr;gap:4px;min-width:0;text-align:center;padding:5px;border:1px solid #a68a5055;border-radius:8px;background:#0a102077}
+#overlay .fusion-review-choice label{font-size:12px;font-weight:700;color:#e6c88d}
+#overlay .fusion-review-choice button{min-height:44px;width:100%;min-width:0;padding:5px;font-size:clamp(12px,3.5vw,15px);line-height:1.2;color:#ffe9b8;font-weight:700;background:linear-gradient(145deg,#39435b,#151b2d);border-color:#ac8b54}
+#overlay .fusion-review-options .hint91,#overlay .fusion-review-visible,#overlay .fusion-review-choice:has(#invHidden91){grid-column:1/-1}
+#overlay .fusion-review-options .hint91{font-size:12px;color:#e0d1b3;line-height:1.3;text-align:center}
+#overlay .fusion-review-options .hint91 .adv{color:#a6e4b7}
+#overlay .fusion-review-options .hint91 .weak{color:#f3a5ab}
+#overlay .fusion-review-visible{font-size:12px;color:#e0d1b3;text-align:center}
+#overlay .fusion-review-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+#overlay .fusion-review-targets button{min-width:0;padding:4px}
+#overlay .fusion-review-targets .card{width:100%;height:auto;aspect-ratio:auto;margin:0}
+#overlay .fusion-review-targets .art{width:100%;height:auto;aspect-ratio:1;flex:none}
 </style></head><body><header><div><div class="brand">ASTRALYS</div><div class="sub">LA COURONNE BRISÉE • V18.3</div></div><nav id="nav"></nav></header><main id="app"></main><div id="overlay"></div><div id="cinema" aria-live="polite"></div><footer>Jeu original indépendant • sauvegarde locale • jouable hors connexion</footer><script src="./v13/domain/ai/mirror-profile.js"></script><script src="./v13/presentation/cinema/timing.js"></script><script src="./v13/domain/campaign/filter.js"></script><script src="./v13/domain/combat/outcome.js"></script><script src="./v13/domain/combat/rules.js"></script><script src="./v13/domain/economy/packs.js"></script><script src="./v13/domain/economy/rewards.js"></script><script src="./v13/presentation/cinema/render.js"></script><script src="./v13/presentation/cinema/celestial18.js"></script><script src="./v13/presentation/cinema/harmony183.js"></script><script src="./v13/domain/ai/personalities.js"></script><script src="./v13/domain/ai/deck-balance.js"></script><script src="./v13/domain/combat/fusion-lab.js"></script><script src="./v13/domain/campaign/trials.js"></script><script src="./v13/domain/campaign/trial-decks.js"></script><script src="./v13/infrastructure/storage/duel-checkpoint.js"></script><script src="./v13/domain/combat/field-fusion.js"></script><script src="./v13/core.js"></script><script src="./v13/infrastructure/storage/backup.js"></script><script src="./v13/infrastructure/storage/integrate.js"></script><script src="./v13/infrastructure/storage/recovery.js"></script><script src="./v13/presentation/storage/recovery-ui.js"></script><script src="./v13/domain/decks/book.js"></script><script src="./v13/domain/decks/analyzer.js"></script><script src="./v13/presentation/decks/manager.js"></script><script src="./v13/presentation/combat/preview.js"></script><script src="./v13/domain/combat/history.js"></script><script src="./v13/presentation/combat/history-ui.js"></script><script src="./v13/domain/economy/recycling.js"></script><script src="./v13/presentation/economy/recycling-ui.js"></script><script src="./v13/presentation/combat/fusion-lab-ui.js"></script><script src="./v13/domain/campaign/route.js"></script><script src="./v13/presentation/campaign/route-ui.js"></script><script src="./v13/domain/campaign/trial-runtime.js"></script><script src="./v13/presentation/campaign/trial-ui.js"></script><script src="./v13/presentation/home/dashboard.js"></script><script src="./v13/domain/decks/performance.js"></script><script src="./v13/presentation/decks/performance-ui.js"></script><script src="./v13/domain/combat/duel-report.js"></script><script src="./v13/presentation/combat/duel-report-ui.js"></script><script src="./v13/domain/campaign/tournament.js"></script><script src="./v13/presentation/campaign/tournament-ui.js"></script><script src="./v13/presentation/combat/field-fusion-ui.js"></script><script src="./v13/domain/profile/player.js"></script><script src="./v13/presentation/home/profile-ui.js"></script><script>if(location.protocol!=="file:" && "serviceWorker" in navigator){navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Mode hors connexion indisponible",e));}</script><div hidden aria-label="Version de test" style="position:fixed;top:2px;right:4px;z-index:999999;pointer-events:none;background:#573c13;color:#fff4ce;font:700 10px/1.5 system-ui;padding:1px 5px;border-radius:4px">V18.3 · TEST HARMONISATION</div><script id="pr12-portrait-sync">
 (()=>{const mq=window.matchMedia?.('(orientation:portrait)');if(!mq)return;let expanded=false,lastKey='';
 function sync(){const app=document.getElementById('app');const stage=app?.querySelector('.stage3');const mentor=app?.querySelector('.pr12mentor');if(!stage||!mentor)return;const compact=mq.matches;

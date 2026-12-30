@@ -90,9 +90,63 @@ const assert=require("node:assert/strict");
       await slot('mon',0).click();await slot('mon',2).click();await hand(0).click();if(shield)await slot('sup',1).click();
       assert.match(await controls().textContent(),new RegExp('2400 ATQ / '+(shield?2350:1850)+' DÉF'));
       await button('Valider la fusion').click();
+      assert.equal(await modal().locator('.fusion-review[data-stage="tree"]').count(),1);
+      const oldHand=await page.evaluate(()=>game.p.hand.slice());
+      const oldBoard=await page.evaluate(()=>game.p.mon.map(m=>m?.id||null));
+      assert.equal(await modal().locator('.fusion-review-row').count(),shield?3:2);
+      await modal().getByRole('button',{name:'Continuer',exact:true}).click();
+      assert.equal(await modal().locator('#invStar91').count(),1);
+      await modal().getByRole('button',{name:'Retour',exact:true}).click();
+      assert.equal(await modal().locator('.fusion-review[data-stage="tree"]').count(),1);
+      assert.deepEqual(await page.evaluate(()=>game.p.hand.slice()),oldHand);
+      assert.deepEqual(await page.evaluate(()=>game.p.mon.map(m=>m?.id||null)),oldBoard);
+      await modal().getByRole('button',{name:'Continuer',exact:true}).click();
       await modal().getByRole('button',{name:'Valider la fusion',exact:true}).click();
       assert.deepEqual(await page.evaluate(()=>[game.p.mon[0].id,game.p.mon[2],effective(game.p.mon[0],'p'),game.p.sup[1]]),['F34a',null,{atk:2400,def:shield?2350:1850},shield?null:'EQ20']);
     }
+    // Real three-card hand sequence: success followed by failure. All four
+    // displayed identities come from the engine, and the draft stays uncommitted.
+    await page.setViewportSize({width:360,height:740});await seed('monster');
+    const expected=await page.evaluate(()=>{
+      game.p.mon.fill(null);game.terrain=null;game.p.hand=['S6','M3_3','N3_15'];game.played=false;
+      selected=[0,1,2];fieldTarget='placing';busy=false;
+      const calc=placementCalc93(game.p,'mon',0);
+      pickSlot('mon',0);
+      return {ids:game.p.hand.slice(),steps:calc.steps.map(s=>({a:cards[s.a].name,b:cards[s.b].name,out:cards[s.out].name,kind:s.kind})),result:calc.result.id};
+    });
+    assert.deepEqual(expected.steps.map(s=>s.kind),['fusion','fail']);
+    assert.match(await modal().locator('h2').innerText(),/partiellement réussie/);
+    const rows=modal().locator('.fusion-review-row');
+    assert.equal(await rows.count(),2);
+    for(let i=0;i<expected.steps.length;i++){
+      assert.deepEqual(await rows.nth(i).locator('.card').evaluateAll(els=>els.map(e=>e.getAttribute('aria-label'))),[expected.steps[i].a,expected.steps[i].b]);
+    }
+    assert.equal(await modal().locator('.fusion-review-link.fail').count(),1);
+    assert.equal(await modal().locator('.fusion-review-result .card').getAttribute('aria-label'),expected.steps[1].out);
+    const visuals=await modal().evaluate(async m=>{
+      const imgs=[...m.querySelectorAll('.fusion-review-tree .art')];
+      await Promise.all(imgs.map(img=>img.decode()));
+      const controls=m.querySelector('.fusion-review-actions').getBoundingClientRect();
+      return imgs.every(img=>img.naturalWidth>0&&img.getBoundingClientRect().width>=75&&img.getBoundingClientRect().height>=75)&&m.scrollWidth<=m.clientWidth+2&&controls.bottom<=window.innerHeight;
+    });
+    assert.ok(visuals,'Mobile tree has illustrated cards, no horizontal overflow and visible actions');
+    await modal().getByRole('button',{name:'Continuer',exact:true}).click();
+    assert.match(await modal().locator('#invHidden91').innerText(),/Visible/);
+    await modal().locator('#invStar91').click();await modal().locator('#invMode91').click();
+    const choices=await page.evaluate(()=>[invocation91.star,invocation91.mode]);
+    await modal().getByRole('button',{name:'Retour',exact:true}).click();
+    await modal().getByRole('button',{name:'Continuer',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>[invocation91.star,invocation91.mode]),choices);
+    await modal().getByRole('button',{name:'Retour',exact:true}).click();
+    await modal().getByRole('button',{name:'Annuler la fusion',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>[game.p.hand.slice(),selected.slice(),game.p.mon[0]]),[expected.ids,[0,1,2],null]);
+    await page.evaluate(()=>pickSlot('mon',0));
+    await modal().getByRole('button',{name:'Continuer',exact:true}).click();
+    await modal().locator('#invMode91').click();
+    await modal().getByRole('button',{name:'Valider la fusion',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>[game.p.mon[0].id,game.p.mon[0].mode,game.p.mon[0].hidden,game.p.hand.length]),[expected.result,'def',false,0]);
+    console.log('PASS three-card fusion review: actual intermediate, partial failure, mobile artwork, reversible choices, cancel and commit.');
+
     const profileContext=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:"block"});
     try{
       const p=await profileContext.newPage();p.on("pageerror",e=>errors.push(String(e)));

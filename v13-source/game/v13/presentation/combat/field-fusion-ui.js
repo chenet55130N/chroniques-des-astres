@@ -90,6 +90,21 @@ const FieldFusionUI = (() => {
     }
     const c=cards[plan.calc.result.id];
     const warning=plan.discarded.length?'<p>Équipement envoyé au cimetière après validation · '+esc(rules.title(plan.discarded))+'</p>':'';
+    if(plan.calc.steps.some(step=>step.kind==='fusion')){
+      const refs=draft.refs.slice(), currentDraft=draft, ordered=refs.filter(r=>cards[r.id].type==='monster').concat(refs.filter(r=>cards[r.id].effect==='equip'));
+      const ingredients=ordered.slice(1).filter(r=>!plan.discarded.includes(r.id));
+      AstralysFusionReview.open({
+        calc:plan.calc,power:plan.power||{},notices:warning,zone:'mon',i:plan.slot,forced:true,
+        mode:plan.kind==='equipment'?'targets':plan.reuse?'reuse':'monster',targets:plan.targets,
+        ingredientPower:(id,step,left)=>{
+          const ref=left?ordered[0]:ingredients[step];
+          return ref?.id===id&&ref.unit?effective(ref.unit,'p'):handCardPower(cards[id])||{};
+        },
+        valid:()=>active()&&draft===currentDraft&&draft.refs.length===refs.length&&draft.refs.every((r,i)=>r===refs[i])&&rules.valid(refs)&&!rules.plan(refs).error,
+        commit:options=>commitMonster(options.target)
+      });
+      return;
+    }
     if (plan.kind==='equipment') {
       showModal('<h2>'+esc(c.name)+'</h2>'+cardHTML(c)+'<p>Choisis le monstre à équiper.</p>'+
         plan.targets.map(i=>'<button onclick="FieldFusionUI.commitMonster('+i+')">'+esc(cards[game.p.mon[i].id].name)+'</button>').join('')+'<button onclick="closeModal()">Annuler</button>');
