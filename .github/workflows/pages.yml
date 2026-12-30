@@ -132,7 +132,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           crown_files_match() {
-            for file in art/8812533f49f7798d44e1629e.webp art/97a17a6641da14951222069d.webp art/51536312919b604ccd7aa826.webp art/bd5fb6575e61366c2c512905.webp art/9cd5220170d42710a76db1e3.webp art/fa544587d1089f7ce5417764.webp art/5565e8055b5ffafe9a4c0441.webp art/2567f74161a78da69cf030b5.webp art/2ee310ff870f76f091e0da9d.webp; do
+            for file in art/6d909609c8be1ba4f138ed70.webp art/5fe6c730d6e674917dfa949d.webp art/ab4639fa7f350e845e537bf8.webp art/1d0cb428c612e55b241b97ae.webp art/8234e80aeb28661c46bb3ae8.webp art/5fe8152601cb1ef770f9d6bd.webp art/7b7f29491db31dca4433443c.webp art/86807603fef3bb0f8690c94d.webp art/79080c9ec482aac75d32d2ab.webp; do
               curl -fsSL --retry 2 "${url}${file}?release=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-crown.js" || return 1
               cmp -s "$RUNNER_TEMP/live-crown.js" "site/astralys-beta/$file" || return 1
             done
