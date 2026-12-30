@@ -74,7 +74,13 @@ const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=r
    }catch(error){console.warn("Diagnostic screenshot unavailable: "+name+"-"+tag+": "+error.message);}
    finally{clearTimeout(timer);if(session)await session.detach().catch(()=>{});}
   };
-  const choose=async()=>{await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();await p.getByRole("button",{name:/^Valider (la fusion|l.invocation)$/}).click();};
+  const choose=async()=>{
+   await p.locator('[data-side="p"][data-zone="mon"][data-slot="0"]').click();
+   // A real fusion is now reviewed before selecting its astral stance.
+   const tree=p.locator('#overlay .fusion-review[data-stage="tree"]');
+   if(await tree.isVisible())await tree.getByRole("button",{name:"Continuer",exact:true}).click();
+   await p.locator("#overlay").getByRole("button",{name:/^Valider (la fusion|l.invocation|la pose)$/}).click();
+  };
   // Two real, distinct rejected accessories. They must be absorbed by the same scene, not repeated in a second animation.
   await p.evaluate(()=>{const x=c18pair;c18prepare([x.a,x.b,x.no,x.no2]);});
   await choose();await scene().waitFor();await freeze();
