@@ -133,7 +133,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           crown_files_match() {
-            for file in art/e19098f13a0bd4488e2dcdf5.webp art/3507c2050537acadcffda5a9.webp art/bef7ee05c030e0e60dbb38e1.webp art/a378781a077cdfbbafce3a78.webp art/0606819f10d823e1049cd993.webp art/a124eabe491d4563d3f7a92e.webp art/31d4dd0e889e45b156c35ee6.webp art/21d4e83bec99ec98373744e1.webp art/31d8b5adb3effaa8d393db41.webp art/c36ca26a538c508cd24768c5.webp art/e6b4c56d4ea54a5250b138c7.webp art/5cb14818d948f968eb806b20.webp art/68b84768c5113425c86d9d9d.webp; do
+            for file in art/7741220a3e9608acd5743394.webp art/5a59256fd978031f378372e5.webp art/22b6fe013173a828e08f6234.webp art/583829bc00c59995091788ee.webp art/3b8a78d3eb36e43cc73ff46b.webp art/1cc4116a91c18c28a7e461f2.webp art/18f538bb1c29bf7f06c5320c.webp art/e01a4bc9a9254dfb71a0111d.webp art/77c3afde3136b7f657113b08.webp art/6746a9719e9abf2fc04a909c.webp art/a026487d7944af967e60e349.webp art/0ef6c678e17fde54930e1c25.webp; do
               curl -fsSL --retry 2 "${url}${file}?release=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-crown.js" || return 1
               cmp -s "$RUNNER_TEMP/live-crown.js" "site/astralys-beta/$file" || return 1
             done
