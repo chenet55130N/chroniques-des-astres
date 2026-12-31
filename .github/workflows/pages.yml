@@ -133,7 +133,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           crown_files_match() {
-            for file in art/418c535f460ff4ac289217ee.webp art/bb30f33cbd6bbdcfaf4adc87.webp art/57532553b5c8f2dbe99449e4.webp art/e67ee0a336bdba50f041292d.webp art/f327b6e11838cbf6ff0e4546.webp art/34e1b271e7861acecbb1580d.webp art/5dc2059336701c2f8221886b.webp art/ef119e59be5db7770d354941.webp art/b8ce315caab2a51f564d6968.webp art/ae626383864b0f5552bed7db.webp art/19f70ee5fd7951b0a317355a.webp art/36645b9db8fdd56314153e6e.webp art/b70e42a40e652110cb94f105.webp art/8952defbeba82cd5ee0ea0eb.webp art/e50360852f67b588c023d8d3.webp art/0b6e9a1a778532cd959bcd84.webp art/e67acd240ea9277a9a37dd8a.webp art/cfa1cf1d6a3fa9a765af03a7.webp art/7f52a2ac3c60689db99026cb.webp art/01f742bb8885ecab9b0125b2.webp art/db7ddc3bc580dab5c227a967.webp art/412eaa46c9729c375038fcf8.webp art/04173cf1f3acbddd9a878e3b.webp art/874d0b3f6d8db61315134b7e.webp art/c7040e4de92cec328a635392.webp art/2343981dc73c66e46361077b.webp; do
+            for file in art/5af620d7ed430d0295e268b6.webp art/59f54c14c656ed2b1d693692.webp art/f468d5e65798c9118e4771f0.webp art/5b3fac79f49c42c05a6bfbf7.webp art/66610de31257af1ff775204b.webp art/c533fee275a0ca8ad58f746f.webp art/50157337dbd1382fb60c5079.webp art/b6b985870da84b5398564275.webp; do
               curl -fsSL --retry 2 "${url}${file}?release=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-crown.js" || return 1
               cmp -s "$RUNNER_TEMP/live-crown.js" "site/astralys-beta/$file" || return 1
             done
