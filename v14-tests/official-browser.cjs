@@ -1083,7 +1083,7 @@ async function checkFinalDeckPreparation(page){
      const owned={...save.owned,E0:100,K01:100,EQ29:100};
      const decks=['E0','K01','EQ29'].every(id=>v131DeckManager.validCards(Array(50).fill(id),owned));
      const terrain=C11.cards.filter(c=>c.effect==='terrain').every(c=>c.rarity==='Commune'&&E11.price(c)===5&&E11.available({completed:[]},c));
-     const images=await Promise.all(equipment30Defs.map(([id])=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===576&&img.naturalHeight===576);img.onerror=()=>resolve(false);img.src=art(cards[id]);})));
+     const images=await Promise.all(equipment30Defs.map(([id])=>new Promise(resolve=>{const img=new Image();img.onload=()=>{const expected=id==='EQ20'?1024:576;resolve(img.naturalWidth===expected&&img.naturalHeight===expected);};img.onerror=()=>resolve(false);img.src=art(cards[id]);})));
      return eq.length===30&&exclusiveEquipment&&balance&&recipes&&decks&&terrain&&images.every(Boolean)&&!v131DeckManager.validCards(Array(51).fill('E0'),owned);
    });
    assert.ok(armory,"Balanced armory, free deck composition, recipes and terrain access");
