@@ -133,7 +133,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           crown_files_match() {
-            for file in art/885ad3a229ae71b34dd16658.webp art/cda62bb6713e924c946aa0f8.webp art/56bd8f820b5c750439327eeb.webp art/84278aceda3bd301883bc19d.webp art/42457050d05cf3f8ebbbaa91.webp art/057ca66f6a67d0efc36c8e6b.webp art/c3fed4e507f41e66ca924fbd.webp art/0a51352121125388285ec402.webp art/b4d359ad8ec4ee08507197c5.webp art/a24d9e64a7a3b24c476f7d87.webp art/67fbe4a13d4b90bb2ae5c91d.webp art/7d6955b553b95ffa27605771.webp; do
+            for file in art/6c37071ac2a3cbcb50ef0c30.webp art/a6ae4a6b4aafaf0627908cc8.webp art/acc034b5ef620b43f0bb7046.webp art/028b428b83a1612f7e33ed96.webp art/4e1cf9ecacfeb4ae7229d05d.webp art/9c8b26c554a1013158fb355d.webp art/8eacd1ec201a0c737112bb57.webp art/26f2870d8e12735fc62cb91e.webp art/01daa80aff8c92c6d80f690e.webp art/8d2f176436876f3cdf14656a.webp art/9b00c5c205ea6026e7ff279f.webp art/SOV_01.webp; do
               curl -fsSL --retry 2 "${url}${file}?release=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-crown.js" || return 1
               cmp -s "$RUNNER_TEMP/live-crown.js" "site/astralys-beta/$file" || return 1
             done
