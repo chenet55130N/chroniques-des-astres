@@ -133,7 +133,7 @@ jobs:
           set -euo pipefail
           url="${PAGE_URL%/}/astralys-beta/"
           crown_files_match() {
-            for file in art/equipment-eq21.webp art/equipment-eq22.webp art/equipment-eq23.webp art/equipment-eq24.webp art/equipment-eq25.webp art/equipment-eq26.webp art/equipment-eq27.webp art/equipment-eq28.webp art/equipment-eq29.webp art/equipment-eq30.webp art/ec55cb503a8b15356dbadebd.webp art/cae02c8da9560255f18014b4.webp; do
+            for file in art/56823bbb63b2dc2f24ba38b4.webp art/fb6763274a2884ae818fc026.webp art/108cb924bf15854bcacd8897.webp art/4bd35e9d628c809be585d6db.webp art/a5d5145f9eecd4c478d54988.webp art/b271b65fd16e6bdd38a96551.webp art/f1733115055bedd33f0914b2.webp art/964f3008ea22b02d3cd92dc9.webp art/8a326933f12121e3af961607.webp art/f6df468d860ffaf0626625d5.webp art/b493e5dea697438bf81c7227.webp art/6e2ba7c98cdf6d7ec583da64.webp; do
               curl -fsSL --retry 2 "${url}${file}?release=${GITHUB_SHA}" -o "$RUNNER_TEMP/live-crown.js" || return 1
               cmp -s "$RUNNER_TEMP/live-crown.js" "site/astralys-beta/$file" || return 1
             done
