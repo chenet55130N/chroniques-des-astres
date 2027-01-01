@@ -1203,7 +1203,8 @@ async function checkFinalDeckPreparation(page){
   await p.evaluate(()=>navigator.serviceWorker.ready);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   const names=await p.evaluate(()=>caches.keys());
-  const releaseCache="astralys-beta-local-v18-official-classic-art-hd-55";
+  const releaseCache="astralys-beta-local-v18-official-classic-art-hd-55-final";
+  assert.ok(!names.includes("astralys-beta-local-v18-official-classic-art-hd-55"),"Clean up interim final artwork cache");
   assert.ok(!names.includes("astralys-beta-local-v18-official-classic-art-hd-22"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-classic-art-hd-12"));
   assert.ok(!names.includes("astralys-beta-local-v18-official-classic-art-hd-11"));
@@ -1253,7 +1254,7 @@ async function checkFinalDeckPreparation(page){
   await p.context().setOffline(true);
   try{
    const versionedArt=await p.evaluate(async(name)=>{
-    const cache=await caches.open(name),ids=["M0_1","N4_2","M4_0","N5_0","N5_4","CEL_M01"];
+    const cache=await caches.open(name),ids=["M0_1","N4_2","M4_0","N5_0","N5_4","CEL_M01","CEL_X02","V11X0","V11E0","V11H0","V11X1","V11E1"];
     return Promise.all(ids.map(async id=>{
      const url=new URL(art(cards[id]),location.href),rev=url.searchParams.get("v");
      const canonical=new URL(url);canonical.search="";

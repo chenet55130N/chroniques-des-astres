@@ -58,6 +58,11 @@ def official(dest):
     before=inventory(dest)
     # Content-address artwork URLs so updated images bypass older browser/PWA caches.
     art_versions={"./"+p.relative_to(dest).as_posix():sha256(p)[:12] for directory in (dest/"art",dest/"celestial/cards") for p in sorted(directory.glob("*.webp"))}
+    special_art=("V11X0","V11E0","V11H0","V11X1","V11E1")
+    for card in special_art:
+        p=dest/"assets"/(card+".webp")
+        require(p.is_file(),"Missing special fusion artwork: "+card)
+        art_versions["./"+p.relative_to(dest).as_posix()]=sha256(p)[:12]
     art_json=json.dumps(art_versions,separators=(",",":"))
     for p in [dest/"index.html",*sorted((dest/"v13").rglob("*.js"))]:
         s=p.read_text(encoding="utf-8")
@@ -104,7 +109,7 @@ def official(dest):
     sw=dest/"sw.js"
     s=sw.read_text(encoding="utf-8")
     require("astralys-v13-phase1-only-" in s,"Missing cache prefix")
-    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v18-endgame-ramp-test-1","v18-official-classic-art-hd-55")
+    s=s.replace("astralys-v13-phase1-only-","astralys-beta-local-").replace("v18-endgame-ramp-test-1","v18-official-classic-art-hd-55-final")
     files=["./assets/profile-portraits.webp","./assets/duel-jcj.svg","./duel/arena.css?v=3","./duel/power-view.js?v=2","./duel/arena-view.js?v=power1","./duel/solo-cine.css?v=1",
         "./duel/pose-cine.css?v=1","./duel/cinematics.js?v=3","./duel/touch.css?v=online1",
         "./v13/domain/ai/deck-balance.js?v=starter1","./duel/deck-source.js?v=online2","./duel/touch.js?v=online1","./duel/client.js?v=profile1","./duel/guide.js?v=2"]
